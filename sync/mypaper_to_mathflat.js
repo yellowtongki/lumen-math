@@ -116,6 +116,7 @@ try { require('./mf_login_guard.js'); } catch (e) {}   /* 🛡 매쓰플랫 로�
  *     --local <폴더>        수학비서 문제지 대신 «직접 만든 문항 그림»으로 (폴더/items.json — runPaper 설명)
  *                          2026-11-30 윤서연 숫자변형 18문항(학습지 86965422)을 이렇게 만들었다
  *     --assign "이름,…"     --local 과 함께: 학습지를 만들면서 그 학생에게 바로 배정 (매쓰플랫 학생 이름 그대로)
+ *                          items.json 의 문항 src → 문항 위 출처(tagTop) · showConcept:false → 유형 이름 안 찍음 (86966091)
  *     ⚠ 매쓰플랫 학습지 제목은 45자까지 (넘으면 VALIDATION_FAIL)
  *
  * 계정: MATHSECR_ID/PASSWORD, MATHFLAT_ID/PASSWORD (환경변수만, 커밋 금지)
@@ -464,7 +465,9 @@ function toPixelBoxes(pdf, imgW, imgH) {
 
 /* ── 매쓰플랫 ────────────────────────────────────────────────── */
 let MF_TOKEN = null;
-let ASSIGN_IDS = [];   /* --assign 으로 정한 매쓰플랫 학생 id (학습지 만들 때 바로 배정) */
+let ASSIGN_IDS = [];
+let SRC_BY_NO = {};    /* --local items.json 의 src → 매쓰플랫 tagTop(«연관 문항 정보», 문항 위에 인쇄되는 출처) */
+let CONCEPT_FLAG = true; /* items.json showConcept:false → 문항마다 찍히는 유형(개념) 이름 끄기 */   /* --assign 으로 정한 매쓰플랫 학생 id (학습지 만들 때 바로 배정) */
 const mfH = () => ({ 'content-type': 'application/json', accept: 'application/json, text/plain, */*',
   'x-platform': 'TEACHER_WEB', 'x-freewheelin-host': 'mathflat.com',
   authorization: `Bearer ${MF_TOKEN}`, 'x-auth-token': MF_TOKEN, origin: MF_BASE, referer: MF_BASE + '/' });
@@ -834,13 +837,13 @@ async function runPart(part, cur, title, workDir, made) {
         conceptIdList: [], littleChapterConceptIdList: [],
         assignStudentIdList: ASSIGN_IDS, shareScope: 'ACADEMY', writer: '루멘수학',
         layoutType: 0, layoutColor: 'BLUE', partitionType: 0,
-        wrongAnswerNoteFlag: false, conceptNameFlag: true, answerRateFlag: false,
+        wrongAnswerNoteFlag: false, conceptNameFlag: CONCEPT_FLAG, answerRateFlag: false,
         relationWorkbookFlag: false, includeProblemFlag: false, conceptSortType: 'CHAPTER',
         schoolType: cur.schoolType, revision: cur.rev, grade: cur.grade,
         problemPadding: 60, pdfDateType: 'TODAY', pdfDate: null,
         designTemplateId: null, qrFlag: false, problemTrendFlag: false,
         filterId: flt.filterId || flt,
-        problemList: detailIds.map((d, i) => ({ id: cp.copied[d], boxIndex: i + 1 })),
+        problemList: detailIds.map((d, i) => ({ id: cp.copied[d], boxIndex: i + 1, ...(SRC_BY_NO[(part.recs[i] || {}).no] ? { tagTop: SRC_BY_NO[part.recs[i].no] } : {}) })),
         myDbProblemDetailIds: detailIds,
         title, tag: 'MY_DB_ORIGINAL',
       });
@@ -923,13 +926,13 @@ async function makeOneWorksheet(preps, cur, title, made) {
         conceptIdList: [], littleChapterConceptIdList: [],
         assignStudentIdList: ASSIGN_IDS, shareScope: 'ACADEMY', writer: '루멘수학',
         layoutType: 0, layoutColor: 'BLUE', partitionType: 0,
-        wrongAnswerNoteFlag: false, conceptNameFlag: true, answerRateFlag: false,
+        wrongAnswerNoteFlag: false, conceptNameFlag: CONCEPT_FLAG, answerRateFlag: false,
         relationWorkbookFlag: false, includeProblemFlag: false, conceptSortType: 'CHAPTER',
         schoolType: cur.schoolType, revision: cur.rev, grade: cur.grade,
         problemPadding: 60, pdfDateType: 'TODAY', pdfDate: null,
         designTemplateId: null, qrFlag: false, problemTrendFlag: false,
         filterId: (flt && flt.filterId) || flt,
-        problemList: problemIds.map((id, k) => ({ id, boxIndex: k + 1 })),
+        problemList: problemIds.map((id, k) => ({ id, boxIndex: k + 1, ...(SRC_BY_NO[(recs[k] || {}).no] ? { tagTop: SRC_BY_NO[recs[k].no] } : {}) })),
         myDbProblemDetailIds: detailIds,
         title, tag: 'MY_DB_ORIGINAL',
       });
@@ -1000,6 +1003,8 @@ async function runPaper(paperId, opt) {
    *   items.json = { title, items:[{ no, img:"q01.png", type:"single_choice|integer_answer|…", answer:["2"], chapters:[수학비서 cells 의 chapters 그대로] }] }
    *   chapters 는 교육과정·학년을 정하는 데만 쓴다 — 원본 문항의 것을 복사해 넣으면 된다 */
   const LOCAL = opt.local ? JSON.parse(fs.readFileSync(path.join(opt.local, 'items.json'), 'utf8')) : null;
+  /* items 의 src(예 「소사고 2025 기말 10번 · 숫자변형」)는 문항 위 출처로 찍는다(80자까지). showConcept:false 면 유형 이름은 안 찍는다 */
+  if (LOCAL) { LOCAL.items.forEach((it) => { if (it.src) SRC_BY_NO[it.no] = String(it.src).slice(0, 80); }); CONCEPT_FLAG = LOCAL.showConcept !== false; }
   const meta = LOCAL ? { title: LOCAL.title, questionCount: LOCAL.items.length } : ((await msGet(`/bms/api/v1/my-papers/${paperId}`)).data || {});
   const title = String(meta.title || '').trim();
   log(`\n■ ${paperId} 「${title}」 (수학비서 ${meta.questionCount}문항)`);
