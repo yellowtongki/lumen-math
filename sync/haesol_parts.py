@@ -22,7 +22,8 @@ import html as _html
 import os
 
 __all__ = ['sec', 'ps', 'step', 'P', 'M', 'res', 'miss', 'cond', 'aside', 'warn',
-           'figure', 'tbl', 'grading', 'write_parts']
+           'figure', 'tbl', 'grading', 'write_parts',
+           'ME', 'chk', 'alt', 'anstable', 'V2_CSS']
 
 
 def ps(t):
@@ -109,3 +110,45 @@ def write_parts(out_dir, Q):
     if bad:
         raise SystemExit(f'제어 문자(탭 등)가 든 문항: {bad} — r\'…\' 로 쓰세요')
     return len(Q)
+
+
+# ───────── 2판 형식 (2026-11-30 — 서울 기출 해설과 견주어 보강) ─────────
+#   · ME(식, '㉠')    — 번호 붙은 식. 뒤에서 「㉠에 대입」처럼 부른다
+#   · chk(글)         — ✔ 조건 확인 줄 (자연수·정의역·등호 조건·검산)
+#   · alt(제목, 내용) — 💡 다른 풀이 (킬러·빠른 풀이)
+#   · anstable(목록)  — 표지의 «정답 한눈에» 표. 목록은 [(번호, 정답, 킬러?)]
+#   · V2_CSS          — 위 블록들의 모양. head.html 의 </style> 앞에 한 번 넣는다
+def ME(t, tag):
+    return f'        <div class="mathrow eqn">$${t}$$<span class="eqtag">{tag}</span></div>\n'
+
+
+def chk(t):
+    return f'        <p class="chk">✔ {t}</p>\n'
+
+
+def alt(title, inner):
+    return (f'      <div class="alt">\n        <div class="t">💡 다른 풀이 — {title}</div>\n'
+            f'{inner}      </div>\n')
+
+
+def anstable(rows):
+    cells = ''.join(f'<a href="#q{n}" class="{"k" if k else ""}"><span>{n}</span><b>{a}</b></a>' for n, a, k in rows)
+    return f'  <div class="anstbl" aria-label="정답 한눈에"><div class="h">정답 한눈에</div><div class="g">{cells}</div></div>\n'
+
+
+V2_CSS = """
+/* ── 2판 블록 (번호 식·조건 확인·다른 풀이·정답표) ── */
+.mathrow.eqn{position:relative;padding-right:30px}
+.eqtag{position:absolute;right:2px;top:50%;transform:translateY(-50%);font-weight:700;color:var(--indigo);font-size:15px}
+.sol-body .chk,.chk{color:var(--green);font-weight:600;margin:6px 0}
+.alt{border:1.5px dashed var(--line);border-radius:12px;padding:10px 14px;margin:14px 0 6px;background:var(--paper)}
+.alt .t{font-weight:700;color:var(--indigo-ink);margin-bottom:6px}
+.anstbl{margin:0 0 18px;border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--paper)}
+.anstbl .h{font-weight:700;margin-bottom:8px}
+.anstbl .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px}
+.anstbl a{display:flex;flex-direction:column;align-items:center;padding:4px 0;border-radius:8px;text-decoration:none;color:var(--ink);background:var(--ground)}
+.anstbl a span{font-size:11px;color:var(--ink-soft)}
+.anstbl a b{font-size:15px}
+.anstbl a.k b{color:var(--red)}
+@media print{.anstbl a{background:none;border:1px solid var(--line)}}
+"""
