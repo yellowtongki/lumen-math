@@ -113,6 +113,10 @@ try { require('./mf_login_guard.js'); } catch (e) {}   /* 🛡 매쓰플랫 로�
  *     --force              이미 옮긴 문제지도 다시 옮김
  *     --no-placeholder     OCR 이 끝내 실패한 문항을 «자리 표시»로 대체하지 않음
  *                          (기본은 대체함 — 그래야 번호가 1:1로 유지된다)
+ *     --local <폴더>        수학비서 문제지 대신 «직접 만든 문항 그림»으로 (폴더/items.json — runPaper 설명)
+ *                          2026-11-30 윤서연 숫자변형 18문항(학습지 86965422)을 이렇게 만들었다
+ *     --assign "이름,…"     --local 과 함께: 학습지를 만들면서 그 학생에게 바로 배정 (매쓰플랫 학생 이름 그대로)
+ *     ⚠ 매쓰플랫 학습지 제목은 45자까지 (넘으면 VALIDATION_FAIL)
  *
  * 계정: MATHSECR_ID/PASSWORD, MATHFLAT_ID/PASSWORD (환경변수만, 커밋 금지)
  * 저장: SUPABASE_URL, SUPABASE_SERVICE_KEY (lumen_store)
@@ -460,6 +464,7 @@ function toPixelBoxes(pdf, imgW, imgH) {
 
 /* ── 매쓰플랫 ────────────────────────────────────────────────── */
 let MF_TOKEN = null;
+let ASSIGN_IDS = [];   /* --assign 으로 정한 매쓰플랫 학생 id (학습지 만들 때 바로 배정) */
 const mfH = () => ({ 'content-type': 'application/json', accept: 'application/json, text/plain, */*',
   'x-platform': 'TEACHER_WEB', 'x-freewheelin-host': 'mathflat.com',
   authorization: `Bearer ${MF_TOKEN}`, 'x-auth-token': MF_TOKEN, origin: MF_BASE, referer: MF_BASE + '/' });
@@ -827,7 +832,7 @@ async function runPart(part, cur, title, workDir, made) {
       const { data: flt } = await mf(MF_API, 'POST', '/v2/worksheet/filter/school-test-paper/original', { myDbProblemDetailIds: detailIds });
       const { data } = await mf(MF_API, 'POST', '/worksheet', {
         conceptIdList: [], littleChapterConceptIdList: [],
-        assignStudentIdList: [], shareScope: 'ACADEMY', writer: '루멘수학',
+        assignStudentIdList: ASSIGN_IDS, shareScope: 'ACADEMY', writer: '루멘수학',
         layoutType: 0, layoutColor: 'BLUE', partitionType: 0,
         wrongAnswerNoteFlag: false, conceptNameFlag: true, answerRateFlag: false,
         relationWorkbookFlag: false, includeProblemFlag: false, conceptSortType: 'CHAPTER',
@@ -916,7 +921,7 @@ async function makeOneWorksheet(preps, cur, title, made) {
       const { data: flt } = await mf(MF_API, 'POST', '/v2/worksheet/filter/school-test-paper/original', { myDbProblemDetailIds: detailIds });
       const { data } = await mf(MF_API, 'POST', '/worksheet', {
         conceptIdList: [], littleChapterConceptIdList: [],
-        assignStudentIdList: [], shareScope: 'ACADEMY', writer: '루멘수학',
+        assignStudentIdList: ASSIGN_IDS, shareScope: 'ACADEMY', writer: '루멘수학',
         layoutType: 0, layoutColor: 'BLUE', partitionType: 0,
         wrongAnswerNoteFlag: false, conceptNameFlag: true, answerRateFlag: false,
         relationWorkbookFlag: false, includeProblemFlag: false, conceptSortType: 'CHAPTER',
@@ -991,11 +996,16 @@ async function makeOneWorksheet(preps, cur, title, made) {
 /* ═══ 문제지 하나 ═══════════════════════════════════════════════ */
 async function runPaper(paperId, opt) {
   const t0 = Date.now();
-  const meta = (await msGet(`/bms/api/v1/my-papers/${paperId}`)).data || {};
+  /* --local <폴더>: 수학비서 문제지 대신 «직접 만든 문항 그림»(items.json)으로 학습지를 만든다 (2026-11-30)
+   *   items.json = { title, items:[{ no, img:"q01.png", type:"single_choice|integer_answer|…", answer:["2"], chapters:[수학비서 cells 의 chapters 그대로] }] }
+   *   chapters 는 교육과정·학년을 정하는 데만 쓴다 — 원본 문항의 것을 복사해 넣으면 된다 */
+  const LOCAL = opt.local ? JSON.parse(fs.readFileSync(path.join(opt.local, 'items.json'), 'utf8')) : null;
+  const meta = LOCAL ? { title: LOCAL.title, questionCount: LOCAL.items.length } : ((await msGet(`/bms/api/v1/my-papers/${paperId}`)).data || {});
   const title = String(meta.title || '').trim();
   log(`\n■ ${paperId} 「${title}」 (수학비서 ${meta.questionCount}문항)`);
 
-  const cells = await msCells(paperId);
+  const cells = LOCAL ? LOCAL.items.map((it) => ({ questionNumber: it.no, chapters: it.chapters || [],
+    answers: [{ type: it.type, answer: it.answer }], _file: path.resolve(opt.local, it.img) })) : await msCells(paperId);
   if (!cells.length) throw new Error('문항이 없습니다');
   const nums = cells.map((c) => c.questionNumber);
   const gaps = nums.filter((n, i) => i && n !== nums[i - 1] + 1);
@@ -1012,8 +1022,9 @@ async function runPaper(paperId, opt) {
   fs.mkdirSync(imgDir, { recursive: true });
   const recs = [];
   for (const c of cells) {
-    const f = path.join(imgDir, `${String(c.questionNumber).padStart(3, '0')}.img`);
+    const f = c._file || path.join(imgDir, `${String(c.questionNumber).padStart(3, '0')}.img`);
     if (!fs.existsSync(f)) {
+      if (c._file) throw new Error(`문항 ${c.questionNumber} 그림 파일이 없습니다: ${f}`);
       const grab = () => fetch(c.imagePath, { headers: { cookie: MS_CDN_COOKIE, origin: MS_ORIGIN, referer: MS_ORIGIN + '/' } });
       let r = await grab();
       /* CDN 서명 쿠키는 한 시간 남짓이면 만료된다 → cells 를 다시 불러 쿠키를 새로 받는다 */
@@ -1192,11 +1203,34 @@ async function main() {
     splitWorksheets: args.includes('--split-worksheets'),
     /* OCR 이 끝내 못 읽은 문항을 «자리 표시»로 채울지 (기본 켬 — 그래야 번호가 1:1) */
     placeholder: !args.includes('--no-placeholder') && arg('placeholder', 'on') !== 'off',
+    /* --local <폴더> : 직접 만든 문항 그림으로 학습지 만들기 (위 runPaper 설명)
+     * --assign "이름,이름" : 만들면서 그 학생들에게 바로 배정 (매쓰플랫 학생 이름과 똑같이) */
+    local: arg('local', ''),
+    assign: arg('assign', ''),
   };
   fs.mkdirSync(OUT_DIR, { recursive: true });
   log(`수학비서 → 매쓰플랫${opt.dry ? ' (미리보기)' : ''} · 폴더 「${opt.folder}」 · 마이리스트 「${opt.mylist}」`
     + ` · 자리 표시 ${opt.placeholder ? '켬' : '끔'}`);
 
+  if (opt.local) {
+    if (!opt.dry) { await mfLogin(); log('매쓰플랫 로그인 OK'); }
+    if (opt.assign && !opt.dry) {
+      const st = await mf(MF_API, 'GET', '/students?size=500');
+      const all = ((st.data && (st.data.content || st.data)) || []).filter((s) => s.status === 'ACTIVE');
+      opt.assignIds = opt.assign.split(',').map((n) => n.trim()).filter(Boolean).map((n) => {
+        const hit = all.filter((s) => s.name === n);
+        if (hit.length !== 1) throw new Error(`매쓰플랫 학생 「${n}」 을 ${hit.length ? '하나로 정할 수 없습니다' : '찾지 못했습니다'}`);
+        return hit[0].id;
+      });
+      ASSIGN_IDS = opt.assignIds;
+      log(`배정할 학생: ${opt.assign} (${opt.assignIds.join(',')})`);
+    }
+    const r = await runPaper('local_' + path.basename(path.resolve(opt.local)), opt);
+    log('\n═══ 결과 ═══');
+    (r.parts || []).forEach((x) => log(`· 학습지 ${x.worksheetId} 「${x.title}」 문항 ${x.problemCount}/${x.n} · 번호순서 ${x.orderOk ? '일치' : '불일치'} · 정답 ${x.withAnswer} · 자동채점 ${x.autoScored}${opt.assignIds ? ` · 배정 ${opt.assign}` : ''}`));
+    if (r.dry) log(`· (미리보기) ${r.n}문항 → ${r.parts.map((x) => `${x.n}문항 ${x.pages}쪽`).join(' + ')}`);
+    return;
+  }
   await msLogin();
   log('수학비서 로그인 OK');
   const tree = (await msGet('/bms/api/v1/folders?folderType=mypaper')).data;
