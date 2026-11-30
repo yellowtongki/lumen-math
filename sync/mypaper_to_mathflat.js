@@ -838,7 +838,7 @@ async function runPart(part, cur, title, workDir, made) {
         assignStudentIdList: ASSIGN_IDS, shareScope: 'ACADEMY', writer: '루멘수학',
         layoutType: 0, layoutColor: 'BLUE', partitionType: 0,
         wrongAnswerNoteFlag: false, conceptNameFlag: CONCEPT_FLAG, answerRateFlag: false,
-        relationWorkbookFlag: false, includeProblemFlag: false, conceptSortType: 'CHAPTER',
+        relationWorkbookFlag: Object.keys(SRC_BY_NO).length > 0, includeProblemFlag: false, conceptSortType: 'CHAPTER',   /* 출처(tagTop)는 이 칸이 켜져야 인쇄된다 (2026-11-30 실측) */
         schoolType: cur.schoolType, revision: cur.rev, grade: cur.grade,
         problemPadding: 60, pdfDateType: 'TODAY', pdfDate: null,
         designTemplateId: null, qrFlag: false, problemTrendFlag: false,
@@ -927,7 +927,7 @@ async function makeOneWorksheet(preps, cur, title, made) {
         assignStudentIdList: ASSIGN_IDS, shareScope: 'ACADEMY', writer: '루멘수학',
         layoutType: 0, layoutColor: 'BLUE', partitionType: 0,
         wrongAnswerNoteFlag: false, conceptNameFlag: CONCEPT_FLAG, answerRateFlag: false,
-        relationWorkbookFlag: false, includeProblemFlag: false, conceptSortType: 'CHAPTER',
+        relationWorkbookFlag: Object.keys(SRC_BY_NO).length > 0, includeProblemFlag: false, conceptSortType: 'CHAPTER',   /* 출처(tagTop)는 이 칸이 켜져야 인쇄된다 (2026-11-30 실측) */
         schoolType: cur.schoolType, revision: cur.rev, grade: cur.grade,
         problemPadding: 60, pdfDateType: 'TODAY', pdfDate: null,
         designTemplateId: null, qrFlag: false, problemTrendFlag: false,
