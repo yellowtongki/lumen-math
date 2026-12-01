@@ -1,4 +1,4 @@
-# 🔁 세션 인수인계 (마지막 갱신 2026-12-01 KST · 세션 01VfKuf45GpebJco7LkyG4J4 — 학원앱 v19-206 · 학생앱 v2-164(v2-165 배포 대기) · 학부모앱 v1-42 · 📚 숙제 점수 → 플래너 랭킹 · 💳 결제선생 반자동 · 🛡 매쓰플랫 user-agent · 플래너 연도 오독)
+# 🔁 세션 인수인계 (마지막 갱신 2026-12-01 KST · 세션 01VfKuf45GpebJco7LkyG4J4 — 학원앱 v19-206 · 학생앱 v2-165 · 학부모앱 v1-42 · 📚 숙제 점수 → 플래너 랭킹 · 💳 결제선생 반자동 · 🛡 매쓰플랫 user-agent · 플래너 연도 오독)
 
 새 세션은 **이 문서를 먼저 읽고** 시작한다. 설명은 원장님께 한국어로, 비개발자가 알아듣게 한다(CLAUDE.md).
 큰 주제 하나가 끝나거나 자동 압축이 1~2번 일어나면 원장님이 「인수인계해줘」라고 한다. 그때 이 문서를 갱신하고 새 세션으로 넘긴다.
@@ -7,7 +7,7 @@
 | 앱 | 최신 파일 | 고정 주소(사용자가 여는 곳) |
 |---|---|---|
 | 학원앱 | `lumen_v19-206.html` | `lumen_v1.html` = **v19-206** (12/1 📚 숙제 점수 → 플래너 랭킹 합산 144점 — `modules/plhw206_teacher.js` · 검사 `tests/test_v19206.js` 26/26 · 앞 판 v19-205 12/1 💳 결제선생 자료 가져오기 반자동·임시 — `modules/paysend205_teacher.js` · 검사 `tests/test_v19205.js` 26/26 · 앞 판 v19-204 플래너 날짜 연도 오독 — `modules/pldate204_teacher.js` · v19-203 숙제체크 창 잘림 · v19-202 이탈 방지) |
-| 학생앱 | `student_v2-165.html`(파일만 · **배포 대기**) | `student_v1.html` = v2-164 · app_latest student = v2-164 — v2-165 = 📚 숙제 점수 표시 · 📢 바뀐 규칙 · 플래너 제출 화면 안내(`build_student_v2165.py` · `modules/plhwstu165.js` · 검사 `tests/test_v2165.js` 17/17). 원장 「학생앱 배포해」 대기 |
+| 학생앱 | `student_v2-165.html` | `student_v1.html` = **v2-165** · app_latest student = v2-165 (12/1 원장 「학생앱 배포해」) — v2-165 = 📚 숙제 점수 표시 · 📢 바뀐 규칙 · 플래너 제출 화면 안내(`build_student_v2165.py` · `modules/plhwstu165.js` · 검사 `tests/test_v2165.js` 17/17). |
 | 학부모앱 | `parent_v1-42.html` | `parent.html` = **v1-42** (11/28 원장 «A안 만들어. 배포» — 홈 📈 성적 추이 카드(리포트 아래) · 더보기 레이스 카드 겹침 고침(vRace 안 `var top` 이 매개변수를 덮던 버그) · 칸 설명, `build_parent_v142.py` · 검사 `tests/test_p142.js` 18/18) |
 
 ## 1-1. 📚 숙제 점수 → 플래너 랭킹 (2026-12-01 원장 「144점 합산으로 하자. 추천대로 만들어」 · 세션 01VfKuf2q4HD8aKqFFhqNqB7)

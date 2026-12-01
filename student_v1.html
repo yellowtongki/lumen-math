@@ -3063,6 +3063,22 @@ body.lyp-lock{overflow:hidden;}
 .h3-tiles4.hm4{display:grid!important;grid-template-columns:repeat(4,1fr)!important;grid-template-rows:auto!important;min-height:0!important;flex:none!important;gap:8px!important}
 .h3-tiles4.hm4 .h3-tile{min-height:0!important;height:auto!important;padding:10px 4px!important;text-align:center!important;border-radius:16px!important}
 .h3-tiles4.hm4 .fd3,.h3-tiles4.hm4 .bdg3{display:none!important}.h3-tiles4.hm4 .ic3{font-size:26px!important;margin:0 auto 4px!important}.h3-tiles4.hm4 .fn3{font-size:12px!important;white-space:nowrap;letter-spacing:-.3px}
+/* v2-165: 📚 숙제 점수 */
+.phs-note{margin-bottom:12px;padding:11px 13px;background:rgba(16,185,129,.2);border:1.5px solid rgba(52,211,153,.75);border-radius:12px;font-size:13.5px;color:#d1fae5;font-weight:700;line-height:1.7}
+.phs-note .t{font-size:15px;font-weight:900;color:#fff;margin-bottom:4px}.phs-note b{color:#fff}
+.phs-note button{display:block;margin-top:7px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.4);color:#fff;font-weight:800;font-size:12.5px;border-radius:9px;padding:6px 11px;font-family:inherit}
+.phs-note .phs-rule{color:#ecfdf5;margin:8px 0 0}.phs-note .phs-rule b{color:#fff}
+.phs-rule{margin:0;padding-left:20px;font-size:13.5px;line-height:1.75;color:#334155;font-weight:600}.phs-rule b{color:#0d2240;font-weight:900}.phs-rule li{margin-bottom:3px}
+#ps-sum-big{white-space:nowrap;flex:none}#ps-sum-split{min-width:0;line-height:1.35}
+.phs-split{font-size:11px;font-weight:700;color:#94a3b8;margin-top:1px}.phs-split b{color:#0f9d6b;font-weight:900}
+.phs-new{font-size:10px;font-weight:900;color:#fff;background:#0f9d6b;border-radius:99px;padding:1px 7px;margin-left:4px;vertical-align:middle}
+.phs-sum{float:right;font-size:13px;font-weight:900;color:#0f9d6b}
+.phs-free{font-size:12.5px;font-weight:800;color:#b45309;background:#fff7ed;border-radius:9px;padding:7px 10px;margin-bottom:6px}
+.phs-row{display:flex;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px dashed #e6eaf1;font-size:13px;font-weight:700}
+.phs-row .dt{width:62px;flex:none;font-weight:900;color:#0d2240}.phs-row .st{flex:1;min-width:0;color:#8693a8;font-size:12px}
+.phs-row .pt{flex:none;font-weight:900;color:#0f9d6b}.phs-row .wait{flex:none;font-size:11px;font-weight:900;color:#b45309;background:#fff4e0;border-radius:99px;padding:2px 8px}
+.phs-empty{font-size:13px;color:#94a3b8;font-weight:700;text-align:center;padding:14px 0;line-height:1.6}
+.phs-tip{font-size:11.5px;color:#94a3b8;font-weight:700;margin-top:8px;text-align:center}
 </style>
 <style>
 /* ══ v2-116: K안 홈 — 공지 크게 · 오늘 · 리그 4종목 · 큰 칸 4 · 🔔 서랍 · 아래 탭 (원장 결정 2026-09-29) ══ */
@@ -3770,6 +3786,13 @@ html.btabh-on .tab-body{padding-bottom:calc(var(--btabh) + 24px)}
   <div class="rec-body">
     <!-- 안내 -->
     <div class="rcard" style="background:linear-gradient(135deg,#0d2240,#1d3a60);border:none">
+      <!-- v2-165: 📚 숙제 점수 안내 (원장 2026-12-01) -->
+      <div id="phs-note" class="phs-note">
+        <div class="t">📚 12월부터 랭킹에 숙제 점수가 들어가요</div>
+        플래너만 내면 순위가 안 올라요. <b>수업마다 숙제 체크를 내고 선생님 확인</b>을 받아야 숙제 점수가 쌓여요 (한 달 최대 144점).
+        <button type="button" id="phs-note-btn" onclick="phsNoteToggle()">바뀐 규칙 보기 ▾</button>
+        <div id="phs-note-rule" hidden></div>
+      </div>
       <!-- v2-149: 모트모트 안내 (원장 결정 2026-10-26 「모트모트로 계속 쓴다」) -->
       <div id="pl-mottmott" style="margin-bottom:12px;padding:11px 13px;background:rgba(52,211,153,0.16);border:1.5px solid rgba(52,211,153,0.6);border-radius:12px;font-size:13.5px;color:#d1fae5;font-weight:700;line-height:1.7">
         <div style="font-size:15px;font-weight:900;color:#fff;margin-bottom:4px">📒 플래너는 모트모트로 내요</div>
@@ -5539,7 +5562,7 @@ const SUPA_KEY = 'sb_publishable_D3ryC0YXrf5Fq2Buu8IA8A_OvmCQbbi';
  *   · 「🙋 스스로 해결」 점수를 +4 → +2 로 낮췄습니다(원장 결정 2026-09-08).
  *     규칙 칸에 「🎲 선생님이 무작위로 설명을 시킬 수 있어요」 안내를 넣었습니다.
  * ══════════════════════════════════════════════════════════════ */
-var STU_VER = 'v2-164';
+var STU_VER = 'v2-165';
 /* ═══ v2-128: 🌐 전국 등수 — 보고 싶은 학생만 (원장 결정 2026-10-07) ═══
  *   원장님 설정(wk_pub.natMode): 'all' 모두 · 'optin' 신청한 학생만 · nat:false 끔
  *   신청 = lumen_store natopt_<내 코드> { on, at, by:'student' } — 원장님도 학원앱에서 켜고 끌 수 있다
@@ -7130,8 +7153,8 @@ async function renderPlannerScoreScreen() {
   html += '<div class="ps-summary">';
   html += '<div class="ps-summary-label">' + rg.label + ' 내 점수</div>';
   html += '<div style="display:flex;align-items:baseline;gap:10px;margin-bottom:6px">';
-  html += '<div class="ps-summary-big">' + my.total + '<span class="unit">점</span></div>';
-  if (range === 'month' && (my.weeks.length || rg.ym >= '2026-10')) html += '<div style="font-size:12.5px;color:#fde68a;font-weight:800">매일 ' + my.daily + ' + 주간 ' + my.weekly + '</div>';   /* v2-115 */
+  html += '<div class="ps-summary-big" id="ps-sum-big">' + my.total + '<span class="unit">점</span></div>';
+  if (range === 'month' && (my.weeks.length || rg.ym >= '2026-10')) html += '<div id="ps-sum-split" style="font-size:12.5px;color:#fde68a;font-weight:800">매일 ' + my.daily + ' + 주간 ' + my.weekly + '</div>';   /* v2-115 */
   if (my.days > 0) {
     html += '<div style="background:rgba(251,191,36,0.25);padding:3px 10px;border-radius:12px;font-size:13px;color:#fde68a;font-weight:700">평균 ' + my.avg + '점 / 일</div>';
   }
@@ -7154,7 +7177,7 @@ async function renderPlannerScoreScreen() {
   // ── 월간이면 Top 5 랭킹 ──
   if (range === 'month' && rg.ym) {
     html += '<div class="ps-rank-card" id="ps-rank-container">';
-    html += '<div class="ps-rank-title">🏆 ' + psMon + ' Top 5' + (rg.ym >= '2026-10' ? ' <span style="font-size:11px;color:#94a3b8;font-weight:700">매일 + 주간 점수</span>' : '') + '</div>';
+    html += '<div class="ps-rank-title">🏆 ' + psMon + ' Top 5' + (rg.ym >= '2026-10' ? ' <span style="font-size:11px;color:#94a3b8;font-weight:700">' + (rg.ym >= '2026-12' ? '매일 + 주간 + 숙제 점수' : '매일 + 주간 점수') + '</span>' : '') + '</div>';
     html += '<div id="ps-rank-list"><div class="ps-empty" style="padding:20px">⏳ 불러오는 중...</div></div>';
     html += '<div style="margin-top:10px;font-size:12px;color:#94a3b8;text-align:center;line-height:1.6">💪 원장님이 승인할 때마다 업데이트돼요</div>';
     html += '</div>';
@@ -7197,6 +7220,7 @@ async function renderPlannerScoreScreen() {
       var rankData = res[0];
       var listEl = document.getElementById('ps-rank-list');
       var myRankEl = document.getElementById('ps-my-rank');
+      try { if (window.phsAfter) phsAfter(rg.ym, rankData, my); } catch(ePhs){}   /* ★ v2-165: 숙제 점수 */
       if (!rankData || !rankData.ranking || rankData.ranking.length === 0) {
         if (listEl) listEl.innerHTML = '<div class="ps-empty" style="padding:20px;font-size:14px">아직 랭킹이 없어요</div>';
         if (myRankEl) myRankEl.textContent = '-';
@@ -7218,7 +7242,7 @@ async function renderPlannerScoreScreen() {
         var isMe = r.id === myId;
         listHtml += '<div class="ps-rank-row ' + (isMe ? 'me' : rankClass) + '">';
         listHtml += '<div class="ps-rank-num ' + (isMe ? 'me' : numClass) + '">' + r.rank + '</div>';
-        listHtml += '<div class="ps-rank-name">' + (isMe ? '나 (' + r.maskedName + ')' : r.maskedName) + blkTinyOf(r.code, 14) + '</div>';
+        listHtml += '<div class="ps-rank-name">' + (isMe ? '나 (' + r.maskedName + ')' : r.maskedName) + blkTinyOf(r.code, 14) + (window.phsSplit ? phsSplit(r) : '') + '</div>';
         listHtml += '<div class="ps-rank-score">' + r.total + '점</div>';
         listHtml += '</div>';
       });
@@ -7227,7 +7251,7 @@ async function renderPlannerScoreScreen() {
         listHtml += '<div style="height:1px;background:#e2e8f0;margin:4px 0"></div>';
         listHtml += '<div class="ps-rank-row me">';
         listHtml += '<div class="ps-rank-num me">' + myRow.rank + '</div>';
-        listHtml += '<div class="ps-rank-name">나 (' + myRow.maskedName + ')' + blkTinyOf(myRow.code, 14) + '</div>';
+        listHtml += '<div class="ps-rank-name">나 (' + myRow.maskedName + ')' + blkTinyOf(myRow.code, 14) + (window.phsSplit ? phsSplit(myRow) : '') + '</div>';
         listHtml += '<div class="ps-rank-score">' + myRow.total + '점</div>';
         listHtml += '</div>';
       }
@@ -25099,7 +25123,7 @@ window.plscPaint=async function(){
   try{
     if(!window.plannerData && typeof loadMyPlannerData==='function') await loadMyPlannerData();
     var ym=new Date(Date.now()+9*3600000).toISOString().slice(0,7);
-    var daily=0, weekly=0;
+    var daily=0, weekly=0, hwp=null;   /* v2-165: hwp = 숙제 점수(랭킹 줄) */
     if(typeof aggregateMyScores==='function'){ daily=Number((aggregateMyScores('month')||{}).total)||0; }
     if(window.plannerData && plannerData.weekly && window.PW){
       Object.keys(plannerData.weekly).forEach(function(W){ var sun=PW.add(W,6); if(sun.slice(0,7)!==ym) return; weekly+=Number((plannerData.weekly[W]||{}).t)||0; });
@@ -25107,11 +25131,11 @@ window.plscPaint=async function(){
     var rank=null;
     if(typeof loadPlannerRanking==='function'){
       var rk=await loadPlannerRanking(ym); var rows=(rk&&rk.ranking)||[]; var c=myCode(), myId=(plannerData&&plannerData.studentId)!=null?plannerData.studentId:(studentInfo.id!=null?studentInfo.id:null);
-      for(var i=0;i<rows.length;i++){ var r=rows[i]; if((r.code&&String(r.code)===c)||(myId!=null&&r.id===myId)){ rank=r.rank; if(typeof r.weekly==='number'&&isFinite(r.weekly)) weekly=r.weekly; break; } }   /* ★ v2-134: 주간 점수는 랭킹 줄 값 — 홈 숫자 = 랭킹 숫자 */
+      for(var i=0;i<rows.length;i++){ var r=rows[i]; if((r.code&&String(r.code)===c)||(myId!=null&&r.id===myId)){ rank=r.rank; if(typeof r.weekly==='number'&&isFinite(r.weekly)) weekly=r.weekly; if(typeof r.hw==='number'&&isFinite(r.hw)) hwp=r.hw; break; } }   /* ★ v2-134: 주간 점수는 랭킹 줄 값 — 홈 숫자 = 랭킹 숫자 */
     }
-    var t=daily+weekly;
+    var t=daily+weekly+(hwp||0);
     if(!t && rank==null){ el.textContent='이번 달 점수 · 랭킹'; return; }
-    el.textContent='매일 '+daily+' + 주간 '+weekly+' = '+t+'점'+(rank?(' · '+rank+'위'):'');
+    el.textContent='매일 '+daily+' + 주간 '+weekly+(hwp!=null?' + 숙제 '+hwp:'')+' = '+t+'점'+(rank?(' · '+rank+'위'):'');
     var ps=$('plan-sc-sub'); if(ps) ps.textContent='이번 달 '+t+'점'+(rank?(' · '+rank+'위'):'');
   }catch(e){ el.textContent='이번 달 점수 · 랭킹'; }
 };
@@ -25692,6 +25716,89 @@ function stkRender(){
   box.innerHTML = h;
 }
 window.stkLoad = stkLoad; window.stkRender = stkRender;
+
+
+/* ═══════════════════════════════════════════════════════════════════
+ * v2-165: 📚 숙제 점수 — 플래너 랭킹에 더하기 (원장 결정 2026-12-01 「144점 합산」 · 학원앱 v19-206 과 짝)
+ *   랭킹 줄(planner_ranking_<달>.ranking[])의 hw · hwN · hwPer 를 읽어 보여 준다(계산은 학원앱).
+ *   내 날짜별 숙제 점수 = hw_teach_<코드>.byDate(선생님 확인값) × 회당 만점 — 학원앱 phwCellPt 와 같은 식.
+ *   냈지만 선생님 확인 전인 날 = hw_self_<코드>.byDate[날짜].sub 가 있고 hw_teach 에 없는 날 → 「선생님 확인 전」(0점).
+ *   12월 전 달에는 아무것도 안 보인다. ES5 · 문자열 연결만.
+ * ═══════════════════════════════════════════════════════════════════ */
+var PHS = { FROM: '2026-12', MAX: 144, FREE: 300, FREE_OLD: 200 };
+function phsOn(ym){ return String(ym || '') >= PHS.FROM; }
+function phsEsc(t){ return String(t == null ? '' : t).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function phsMyCode(){ return (window.studentInfo && studentInfo.lumen_rec_code) ? String(studentInfo.lumen_rec_code) : ''; }
+/* 회당 만점 — 랭킹 줄 값이 먼저, 없으면 내 반 수업 요일(2일이면 18, 아니면 12) */
+function phsPer(row){
+  if (row && typeof row.hwPer === 'number' && row.hwPer > 0) return row.hwPer;
+  var d = null; try { d = (typeof hwDays === 'function') ? hwDays() : null; } catch(e){}
+  return (d && d.length && d.length <= 2) ? 18 : 12;
+}
+function phsCellPt(v, per){ return Math.round(per * ((Number(v.p) || 0) + (Number(v.c) || 0) + (Number(v.w) || 0)) / 300); }
+/* 랭킹 줄 아래 작은 나눔 글 */
+function phsSplit(r){
+  if (!r || typeof r.hw !== 'number') return '';
+  return '<div class="phs-split">매일 ' + (Number(r.daily) || 0) + ' · 주간 ' + (Number(r.weekly) || 0) + ' · <b>숙제 ' + r.hw + '</b></div>';
+}
+/* 바뀐 규칙 — 플래너 제출 화면 · 점수 화면 두 곳에서 같은 글 */
+function phsRuleHtml(){
+  return '<ol class="phs-rule">'
+    + '<li><b>랭킹 점수 = 매일 플래너 + 주간 점수 + 숙제 점수</b> (숙제 점수가 새로 생겼어요)</li>'
+    + '<li>수업마다 <b>숙제 체크를 내고 선생님이 확인</b>하면 숙제 점수가 들어와요. 풀이 · 채점 · 오답을 다 하면 만점이에요.</li>'
+    + '<li>한 번에 최대 12점(주 2번 오는 반은 18점) · 한 달 최대 ' + PHS.MAX + '점</li>'
+    + '<li>숙제 체크를 안 냈거나 선생님 확인 전이면 <b>0점</b>이에요.</li>'
+    + '<li>무료 플래너 기준이 ' + PHS.FREE_OLD + '점에서 <b>' + PHS.FREE + '점</b>으로 바뀌어요.</li>'
+    + '</ol>';
+}
+function phsMyRow(rankData){
+  var rows = (rankData && rankData.ranking) || [], c = phsMyCode();
+  var myId = (window.plannerData && plannerData.studentId != null) ? plannerData.studentId : (window.studentInfo ? studentInfo.id : null);
+  for (var i = 0; i < rows.length; i++){ var r = rows[i]; if ((r.code && c && String(r.code) === c) || (myId != null && r.id === myId)) return r; }
+  return null;
+}
+/* 점수 화면: 랭킹을 받은 뒤 — 큰 숫자·나눔 글 고치고 📚 숙제 점수 카드 · 바뀐 규칙 카드 */
+window.phsAfter = function(ym, rankData, my){
+  try {
+    if (!phsOn(ym)) return;
+    var row = phsMyRow(rankData), per = phsPer(row);
+    var paint = function(){
+      var teach = (window.HW && HW.teach && HW.teach.byDate) || {}, self = (window.HW && HW.self && HW.self.byDate) || {};
+      var rows = [], sum = 0;
+      Object.keys(teach).forEach(function(d){ if (d.slice(0, 7) !== ym || !teach[d]) return; var pt = phsCellPt(teach[d], per); sum += pt; rows.push({ d: d, v: teach[d], pt: pt }); });
+      Object.keys(self).forEach(function(d){ if (d.slice(0, 7) !== ym || teach[d] || !self[d] || !self[d].sub) return; rows.push({ d: d, wait: 1 }); });
+      rows.sort(function(a, b){ return a.d < b.d ? 1 : -1; });
+      if (sum > PHS.MAX) sum = PHS.MAX;
+      var hw = (row && typeof row.hw === 'number') ? row.hw : sum;   /* 랭킹 줄 값 = 랭킹 숫자 */
+      var total = (Number(my && my.daily) || 0) + (Number(my && my.weekly) || 0) + hw;
+      var big = document.getElementById('ps-sum-big'); if (big) big.innerHTML = total + '<span class="unit">점</span>';
+      var sp = document.getElementById('ps-sum-split'); if (sp) sp.textContent = '매일 ' + (Number(my && my.daily) || 0) + ' + 주간 ' + (Number(my && my.weekly) || 0) + ' + 숙제 ' + hw;
+      var old = document.getElementById('phs-card'); if (old && old.parentNode) old.parentNode.removeChild(old);
+      var dn = ['일', '월', '화', '수', '목', '금', '토'];
+      var h = '<div id="phs-card"><div class="ps-rank-card"><div class="ps-rank-title">📚 숙제 점수 <span class="phs-new">새로</span><span class="phs-sum">' + hw + '점 / ' + PHS.MAX + '</span></div>';
+      h += '<div class="phs-free">' + (total >= PHS.FREE ? '🎁 무료 플래너 기준 ' + PHS.FREE + '점을 넘었어요!' : '🎁 무료 플래너까지 ' + (PHS.FREE - total) + '점 남았어요 (기준 ' + PHS.FREE + '점)') + '</div>';
+      if (!rows.length) h += '<div class="phs-empty">아직 선생님이 확인한 숙제가 없어요.<br>수업 날 숙제 체크를 내면 여기에 점수가 쌓여요.</div>';
+      rows.forEach(function(x){
+        var dt = new Date(x.d + 'T00:00:00Z'), lab = (+x.d.slice(5, 7)) + '/' + (+x.d.slice(8, 10)) + ' ' + dn[dt.getUTCDay()];
+        if (x.wait) h += '<div class="phs-row"><div class="dt">' + lab + '</div><div class="st">숙제 체크를 냈어요</div><div class="wait">선생님 확인 전</div></div>';
+        else h += '<div class="phs-row"><div class="dt">' + lab + '</div><div class="st">풀이 ' + (Number(x.v.p) || 0) + ' · 채점 ' + (Number(x.v.c) || 0) + ' · 오답 ' + (Number(x.v.w) || 0) + '</div><div class="pt">+' + x.pt + '</div></div>';
+      });
+      h += '<div class="phs-tip">선생님이 확인하면 한 번에 최대 ' + (Math.round(per * 10) / 10) + '점이 들어와요.</div></div>';
+      h += '<div class="ps-rank-card"><div class="ps-rank-title">📢 12월부터 바뀐 규칙</div>' + phsRuleHtml() + '</div></div>';
+      var anchor = document.getElementById('ps-rank-container');
+      if (anchor) anchor.insertAdjacentHTML('afterend', h);
+    };
+    paint();
+    if (typeof hwLoad === 'function' && !(window.HW && HW.loaded)){ var p = hwLoad(); if (p && p.then) p.then(paint, function(){}); }
+  } catch(e){}
+};
+/* 플래너 제출 화면 안내 — 「바뀐 규칙 보기」 펼침 */
+window.phsNoteToggle = function(){
+  var b = document.getElementById('phs-note-rule'); if (!b) return;
+  if (!b.innerHTML) b.innerHTML = phsRuleHtml();
+  b.hidden = !b.hidden;
+  var t = document.getElementById('phs-note-btn'); if (t) t.textContent = b.hidden ? '바뀐 규칙 보기 ▾' : '접기 ▴';
+};
 
 </script>
 </body>
