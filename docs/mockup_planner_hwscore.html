@@ -1,0 +1,129 @@
+<title>플래너 랭킹 숙제 점수 시안</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&display=swap">
+<style>
+/* 배치: 위에 한 줄 설명 → 휴대폰 화면 3개(지금 / 바뀐 뒤 / 눌렀을 때)를 나란히, 좁으면 세로로 */
+:root{
+  --bg:#e4e9f2; --fg:#0d2240; --sub:#51607a; --line:#c9d2e0; --note:#fff; --hl:#b45309; --hlbg:#fff4e0;
+  /* 휴대폰 속(학생앱 그대로 — 테마와 상관없이 밝은 화면) */
+  --p-bg:#f3f6fb; --p-card:#fff; --p-ink:#0d2240; --p-mute:#8693a8; --p-line:#e6eaf1; --p-navy:#0d2240;
+  --c-day:#64748b; --c-plan:#1d4ed8; --c-sg:#7c3aed; --c-hw:#0f9d6b; --c-hwbg:#e3f7ee; --c-me:#fff7ed; --c-wait:#b45309;
+  --font:"Noto Sans KR",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --bg:#131a26; --fg:#eef2f8; --sub:#a9b4c6; --line:#2c384c; --note:#1c2636; --hl:#fbbf24; --hlbg:#3a2c10; color-scheme:dark } }
+:root[data-theme="dark"]{ --bg:#131a26; --fg:#eef2f8; --sub:#a9b4c6; --line:#2c384c; --note:#1c2636; --hl:#fbbf24; --hlbg:#3a2c10; color-scheme:dark }
+body{background:var(--bg);color:var(--fg);font-family:var(--font);padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1{font-size:20px;font-weight:900;margin:0;text-wrap:balance}
+.lead{font-size:14px;line-height:1.7;color:var(--sub);margin:0;max-width:62ch;font-weight:500}
+.lead b{color:var(--fg)}
+.row{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start}
+.col{flex:1 1 320px;min-width:0;max-width:380px;display:flex;flex-direction:column;gap:8px}
+.cap{font-size:14px;font-weight:900}
+.cap small{display:block;font-size:12px;font-weight:500;color:var(--sub);margin-top:2px;line-height:1.5}
+.ph{background:var(--p-bg);color:var(--p-ink);border-radius:26px;overflow:hidden;box-shadow:0 8px 24px rgba(13,34,64,.2)}
+.top{background:var(--p-navy);color:#fff;padding:13px 16px;font-weight:900;font-size:15px;display:flex;align-items:center;gap:8px}
+.top small{margin-left:auto;font-size:11px;opacity:.65;font-weight:700}
+.w{padding:12px;display:flex;flex-direction:column;gap:10px}
+.card{background:var(--p-card);border-radius:18px;padding:12px;border:1px solid var(--p-line)}
+.card h4{margin:0 0 8px;font-size:13.5px;font-weight:900}
+.rk{display:flex;align-items:center;gap:8px;padding:8px 6px;border-bottom:1px dashed var(--p-line)}
+.rk:last-child{border-bottom:none}
+.rk .no{width:24px;text-align:center;font-size:15px;font-weight:900;flex:none}
+.rk .nm{flex:1;min-width:0;font-size:13.5px;font-weight:900}
+.rk .nm span{display:block;font-size:10.5px;font-weight:700;color:var(--p-mute);margin-top:2px;white-space:nowrap}
+.rk .v{font-size:17px;font-weight:900;font-variant-numeric:tabular-nums;flex:none}
+.rk .v small{font-size:10.5px;color:var(--p-mute);margin-left:1px}
+.rk.me{background:var(--c-me);border-radius:12px;border-bottom:none}
+.d{color:var(--c-day)}.pl{color:var(--c-plan)}.sg{color:var(--c-sg)}
+.hw{color:var(--c-hw);background:var(--c-hwbg);border-radius:6px;padding:1px 5px}
+.up{font-size:10.5px;font-weight:900;color:var(--c-hw);margin-left:4px}
+.dn{font-size:10.5px;font-weight:900;color:#dc2626;margin-left:4px}
+.sum{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}
+.sum div{border-radius:12px;padding:8px 2px;background:var(--p-bg);font-size:10.5px;font-weight:700;color:var(--p-mute)}
+.sum div b{display:block;font-size:18px;font-weight:900;font-variant-numeric:tabular-nums}
+.sum .h{background:var(--c-hwbg)}
+.tot{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:8px}
+.tot b{font-size:30px;font-weight:900;font-variant-numeric:tabular-nums}
+.tot span{font-size:12px;font-weight:700;color:var(--p-mute)}
+.hr{display:flex;align-items:center;gap:8px;padding:7px 2px;border-bottom:1px dashed var(--p-line);font-size:12.5px;font-weight:700}
+.hr:last-child{border-bottom:none}
+.hr .dt{width:64px;flex:none;font-weight:900}
+.hr .st{flex:1;min-width:0;color:var(--p-mute);font-size:11.5px;font-variant-numeric:tabular-nums}
+.hr .pt{flex:none;font-weight:900;color:var(--c-hw);font-variant-numeric:tabular-nums}
+.hr .wait{flex:none;font-size:11px;font-weight:900;color:var(--c-wait);background:#fff4e0;border-radius:99px;padding:2px 8px}
+.tip{font-size:11.5px;font-weight:700;color:var(--p-mute);line-height:1.6;margin:0}
+.new{display:inline-block;font-size:10px;font-weight:900;color:#fff;background:var(--c-hw);border-radius:99px;padding:1px 7px;margin-left:5px;vertical-align:middle}
+.note{background:var(--note);border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-size:13.5px;line-height:1.75;font-weight:500}
+.note b{font-weight:900}
+.note em{font-style:normal;background:var(--hlbg);color:var(--hl);font-weight:900;border-radius:5px;padding:0 5px}
+</style>
+
+<div class="wrap">
+  <h1>학생앱 랭킹에 «숙제» 점수가 보이는 모습</h1>
+  <p class="lead">숙제 점수를 합계에만 조용히 더하면 학생은 <b>순위가 왜 바뀌었는지 모릅니다.</b> 그래서 랭킹 줄마다 «숙제 몇 점»을 따로 적어 주자는 것이 5번입니다. 숫자는 11월 실제 점수에 «수업 1회당 최대 15점»을 넣어 본 것이고, 이름은 학생앱처럼 별명입니다.</p>
+
+  <div class="row">
+    <div class="col">
+      <div class="cap">① 지금 학생앱 랭킹<small>매일 + 주간(계획·순공)만 더합니다</small></div>
+      <div class="ph">
+        <div class="top">🏆 플래너 랭킹 <small>11월</small></div>
+        <div class="w"><div class="card">
+          <div class="rk"><div class="no">🥇</div><div class="nm">하얀 다람쥐<span><i class="d">매일 272</i> · <i class="pl">주간 86</i></span></div><div class="v">358<small>점</small></div></div>
+          <div class="rk"><div class="no">🥈</div><div class="nm">느긋한 확률<span><i class="d">매일 235</i> · <i class="pl">주간 87</i></span></div><div class="v">322<small>점</small></div></div>
+          <div class="rk me"><div class="no">🥉</div><div class="nm">작은 돌고래 (나)<span><i class="d">매일 248</i> · <i class="pl">주간 44</i></span></div><div class="v">292<small>점</small></div></div>
+          <div class="rk"><div class="no">4</div><div class="nm">포근한 햄스터<span><i class="d">매일 240</i> · <i class="pl">주간 38</i></span></div><div class="v">278<small>점</small></div></div>
+          <div class="rk"><div class="no">5</div><div class="nm">무적 사자<span><i class="d">매일 219</i> · <i class="pl">주간 48</i></span></div><div class="v">267<small>점</small></div></div>
+        </div></div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="cap">② 바뀐 뒤 랭킹<small>줄마다 초록 «숙제» 점수가 하나 더 붙습니다</small></div>
+      <div class="ph">
+        <div class="top">🏆 플래너 랭킹 <small>11월</small></div>
+        <div class="w"><div class="card">
+          <div class="rk me"><div class="no">🥇</div><div class="nm">작은 돌고래 (나)<span class="up" style="display:inline">▲2</span><span><i class="d">매일 248</i> · <i class="pl">주간 44</i> · <i class="hw">숙제 154</i></span></div><div class="v">446<small>점</small></div></div>
+          <div class="rk"><div class="no">🥈</div><div class="nm">느긋한 확률<span><i class="d">매일 235</i> · <i class="pl">주간 87</i> · <i class="hw">숙제 84</i></span></div><div class="v">406<small>점</small></div></div>
+          <div class="rk"><div class="no">🥉</div><div class="nm">하얀 다람쥐<span class="dn" style="display:inline">▼2</span><span><i class="d">매일 272</i> · <i class="pl">주간 86</i> · <i class="hw">숙제 35</i></span></div><div class="v">393<small>점</small></div></div>
+          <div class="rk"><div class="no">4</div><div class="nm">무적 사자<span><i class="d">매일 219</i> · <i class="pl">주간 48</i> · <i class="hw">숙제 108</i></span></div><div class="v">375<small>점</small></div></div>
+          <div class="rk"><div class="no">5</div><div class="nm">웃는 좌표<span><i class="d">매일 193</i> · <i class="pl">주간 40</i> · <i class="hw">숙제 131</i></span></div><div class="v">364<small>점</small></div></div>
+        </div>
+        <p class="tip">📚 숙제 점수는 선생님이 숙제 체크를 확인한 수업마다 최대 15점씩 들어와요.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="cap">③ 내 점수를 눌렀을 때<small>어느 수업 숙제가 몇 점이었는지 (날짜별 점수는 예시)</small></div>
+      <div class="ph">
+        <div class="top">📊 내 플래너 점수 <small>11월</small></div>
+        <div class="w">
+          <div class="card">
+            <div class="tot"><b>446점</b><span>11월 1등</span></div>
+            <div class="sum">
+              <div><b class="d">248</b>매일</div>
+              <div><b class="pl">26</b>계획</div>
+              <div><b class="sg">18</b>순공</div>
+              <div class="h"><b style="color:var(--c-hw)">154</b>숙제</div>
+            </div>
+          </div>
+          <div class="card">
+            <h4>📚 숙제 점수 <span class="new">새로</span></h4>
+            <div class="hr"><div class="dt">11/26 목</div><div class="st">낸 것만 있어요</div><div class="wait">선생님 확인 전</div></div>
+            <div class="hr"><div class="dt">11/24 화</div><div class="st">풀이 100 · 채점 100 · 오답 100</div><div class="pt">+15</div></div>
+            <div class="hr"><div class="dt">11/19 목</div><div class="st">풀이 100 · 채점 100 · 오답 60</div><div class="pt">+13</div></div>
+            <div class="hr"><div class="dt">11/17 화</div><div class="st">풀이 100 · 채점 60 · 오답 60</div><div class="pt">+11</div></div>
+            <div class="hr"><div class="dt">11/12 목</div><div class="st">풀이 100 · 채점 100 · 오답 100</div><div class="pt">+15</div></div>
+          </div>
+          <p class="tip">숙제 체크를 내도 선생님이 확인하기 전에는 점수가 0점이에요. 확인되는 순간 랭킹에 들어가요.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="note">
+    <b>5번에서 정하실 것은 하나입니다.</b> ②·③처럼 학생앱에 숙제 점수를 <em>보여 줄지</em>, 아니면 학생앱은 그대로 두고 <em>합계 숫자만</em> 바뀌게 할지입니다.<br>
+    보여 주는 쪽을 추천합니다. 플래너만 내던 학생이 «숙제 35»라는 숫자를 직접 봐야 행동이 바뀝니다. 다만 이쪽은 학생앱 새 버전이 필요해서, 새 버전 파일까지만 만들어 두고 학생들이 쓰는 주소에 올리는 것은 원장님이 말씀하실 때 합니다.
+  </div>
+</div>
