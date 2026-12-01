@@ -787,6 +787,19 @@ iframe.rep{width:100%;height:calc(100vh - 130px);border:none;background:#f0f4f8}
 /* v1-42: 홈 성적 추이 카드 · 더보기 칸 높이 맞춤 */
 .p42trend .p40card{margin:0;border:2px solid #fed7aa;background:linear-gradient(135deg,#fff,#fff7ed);box-shadow:0 3px 12px rgba(13,34,64,.05)}
 .p35more .grid button{min-height:104px;justify-content:flex-end}
+/* v1-43: 플래너 점수 · 숙제 점수 */
+.p43{display:flex;flex-direction:column;gap:10px;margin:12px 16px 0}
+.p43sum{background:linear-gradient(135deg,#0d2240,#1d3a60);color:#fff;border-radius:14px;padding:14px 16px}
+.p43sum .l{font-size:11.5px;font-weight:800;opacity:.75}.p43sum .b{font-size:32px;font-weight:900;line-height:1.15}.p43sum .b small{font-size:14px;opacity:.7;margin-left:3px}
+.p43sum .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.p43sum .chips span{background:rgba(255,255,255,.14);border-radius:99px;padding:3px 10px;font-size:11.5px;font-weight:700}
+.p43sum .chips .hw{background:rgba(52,211,153,.28);color:#d1fae5}.p43sum .chips b{font-weight:900}
+.p43sum .free{margin-top:9px;font-size:11.5px;font-weight:800;color:#fde68a}
+.p43card{background:#fff;border:1.5px solid #eef2f7;border-radius:14px;padding:12px 14px}
+.p43card .t{font-size:13px;font-weight:900;color:#0d2240;margin-bottom:6px;display:flex;justify-content:space-between;align-items:baseline}.p43card .t small{font-size:12px;color:#0f9d6b;font-weight:900}
+.p43card .r{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px dashed #e6eaf1;font-size:12.5px;font-weight:700}
+.p43card .dt{width:60px;flex:none;font-weight:900;color:#0d2240}.p43card .st{flex:1;min-width:0;color:#8693a8;font-size:11.5px}.p43card .pt{flex:none;font-weight:900;color:#0f9d6b}
+.p43card .emp{font-size:12px;color:#94a3b8;font-weight:700;padding:10px 0;text-align:center}
+.p43note{background:#f0fdf7;border:1px solid #c7eedb;border-radius:12px;padding:11px 13px;font-size:11.5px;color:#3f6f5a;font-weight:600;line-height:1.7}.p43note b{color:#0b6b4a;font-weight:900}
 </style>
 </head>
 <body>
@@ -812,7 +825,7 @@ function db(){ if(!sb && window.supabase) sb = window.supabase.createClient(SUPA
 
 /* ★ v1-29: 화면에 보이는 버전을 한 곳(PAR_VER)에서만 가져온다.
  * 예전에는 <title>에 손으로 적어 두어 v1-18에 멈춰 있었다. */
-var PAR_VER = 'v1-42';
+var PAR_VER = 'v1-43';
 window.PAR_VER = PAR_VER;
 try{ document.title = '루멘수학 학부모 ' + PAR_VER; }catch(e){}
 
@@ -845,11 +858,11 @@ async function loadAll(code){
     P.st=st; P.code=code;
     localStorage.setItem('lumen_parent_code', code);
     // 발행 리포트 메타 + 매쓰플랫 진도 (병렬)
-    var q1=c.from('lumen_store').select('key,value').in('key',['pub_reports_'+code,'typeach_pub_'+code,'compass_pub_'+code,'typeach_stu_'+code,'stuck_'+code,'mf_progress','mf_books','mf_kmm','race_board','black_class','mf_report_files','lumen_group_days','hw_parent_cfg','rec_topics','rec_review_'+code,'mf_wsq_'+code,'todo_'+code,'mfrep_pub_'+code]);   /* v1-39: 📑 월간 학습 보고서 */   /* v1-36: 녹음 주제 · 선생님 확인  v1-38: 학습지 목록 · 숙제 카드 */
+    var q1=c.from('lumen_store').select('key,value').in('key',['pub_reports_'+code,'typeach_pub_'+code,'compass_pub_'+code,'typeach_stu_'+code,'stuck_'+code,'mf_progress','mf_books','mf_kmm','race_board','black_class','mf_report_files','lumen_group_days','hw_parent_cfg','rec_topics','rec_review_'+code,'mf_wsq_'+code,'todo_'+code,'mfrep_pub_'+code,'student_planner_'+code]);   /* v1-43: 주간 점수 */   /* v1-39: 📑 월간 학습 보고서 */   /* v1-36: 녹음 주제 · 선생님 확인  v1-38: 학습지 목록 · 숙제 카드 */
     var q2=c.from('mf_students').select('mf_student_id,name,lumen_rec_code');
     var q3=c.storage.from('recordings').list(code, { limit:60, sortBy:{ column:'created_at', order:'desc' } });
     var res=await Promise.all([q1,q2,q3]);
-    P.pub=null; P.prog=null; P.books=null; P.typeach=null; P.compass=null; P.amap=null; P.stuck=null; P.kmm=null; P.race=null; P.raceOpen=false; P.blk=null; P.blkOpen=false; P.mfrep=null; P.rtop=null; P.rrev=null; P.wsq=null; P.todo=null; P.mpub=null;   /* v1-38 · v1-39 */
+    P.spl=null; P.pub=null; P.prog=null; P.books=null; P.typeach=null; P.compass=null; P.amap=null; P.stuck=null; P.kmm=null; P.race=null; P.raceOpen=false; P.blk=null; P.blkOpen=false; P.mfrep=null; P.rtop=null; P.rrev=null; P.wsq=null; P.todo=null; P.mpub=null;   /* v1-38 · v1-39 */
     ((res[0].data)||[]).forEach(function(row){
       var v=row.value; if(typeof v==='string'){ try{ v=JSON.parse(v); }catch(e){ v=null; } }
       if(row.key==='pub_reports_'+code) P.pub=v;
@@ -864,6 +877,7 @@ async function loadAll(code){
       else if(row.key==='black_class') P.blk=(v&&Array.isArray(v.cohorts))?v:null;  // v1-30: 🖤 블랙반
       else if(row.key==='mf_report_files') P.mfrep=v;   // v1-34: 📊 매쓰플랫 월간 보고서 색인
       else if(row.key==='mfrep_pub_'+code) P.mpub=v;   // v1-39: 📑 월간 학습 보고서(매쓰플랫 숫자 + 의견 + 루멘 기록)
+      else if(row.key==='student_planner_'+code) P.spl=v;   // v1-43: 플래너 주간 점수
       else if(row.key==='lumen_group_days') P.gdays=v;   // v1-35: 반 수업 요일 (녹음 미제출 계산)
       else if(row.key==='hw_parent_cfg') P.hwcfg=v;     // v1-35: 학원앱이 정한 미흡 기준·미제출 경고 일수
       else if(row.key==='rec_topics') P.rtop=v;         // v1-36: 녹음 그날 주제 (학년·개인)
@@ -2151,6 +2165,7 @@ function vPlanner(){
   }
   h+='</div>';
   h+='<div class="sec" style="margin-top:0"><div class="subnote" style="margin-top:0">이번 달 '+cnt+'회 제출'+(cnt?(' · 평균 '+(Math.round(sum/cnt*10)/10)+'점'):'')+' · 점수는 선생님 검토 후 확정됩니다</div></div>';
+  try{ h+=p43Planner(P.plYm); }catch(e){}   /* v1-43: 이번 달 플래너 점수 · 숙제 점수 */
   return h;
 }
 
@@ -4210,6 +4225,55 @@ function p35HwCard(){
       +'<span class="r">완료 '+M.ok+' · 미흡 '+M.weak+'</span><span class="go">›</span></div>';
   }
   return h+'</div></div>';
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════
+ * v1-43: 📓 플래너 기록 화면에 «이번 달 플래너 점수»(매일 · 주간 · 숙제) + 날짜별 숙제 점수 + 바뀐 규칙
+ *   원장 2026-12-01 「등수는 빼고 추천대로 만들어」 — 학원앱 v19-206 · 학생앱 v2-165 와 같은 계산.
+ *   매일 = 등록부 lumen_planner · 주간 = student_planner_<코드>.weekly(그 주 일요일이 든 달) · 숙제 = 등록부 lumen_hw(선생님 확정값)
+ *   회당 만점 = 반 수업 요일이 2일이면 18, 아니면 12 (요일표가 없으면 T3 만 18) · 한 달 144 상한 · 12월 전 달은 안 그림 · 등수 없음
+ * ═══════════════════════════════════════════════════════════════════ */
+var P43 = { FROM: '2026-12', MAX: 144, FREE: 300 };
+function p43Per(){
+  var g = String((P.st && P.st.group) || '').trim(), d = (P.gdays && P.gdays[g]) || null;
+  if (d && d.length) return d.length <= 2 ? 18 : 12;
+  return g === 'T3' ? 18 : 12;
+}
+function p43Norm(v){
+  if (!v) return null;
+  if (typeof v === 'string') return v === 'done' ? { p: 100, c: 100, w: 100 } : (v === 'weak' ? { p: 0, c: 0, w: 0 } : null);
+  return { p: Number(v.p) || 0, c: Number(v.c) || 0, w: Number(v.w) || 0 };
+}
+function p43Add(iso, n){ var d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+function p43Planner(plYm){
+  var ym = String(plYm || '').replace('.', '-'); if (ym < P43.FROM || !P.st) return '';
+  var st = P.st, per = p43Per(), daily = 0, weekly = 0, hw = 0, rows = [];
+  var pl = st.lumen_planner || {}, pre = ym.replace('-', '.') + '.';
+  Object.keys(pl).forEach(function(k){ if (k.indexOf(pre) === 0) daily += Number(pl[k]) || 0; });
+  var wk = (P.spl && P.spl.weekly) || {};
+  Object.keys(wk).forEach(function(W){ if (p43Add(W, 6).slice(0, 7) === ym) weekly += Number((wk[W] || {}).t) || 0; });
+  var h0 = st.lumen_hw || {};
+  Object.keys(h0).sort().forEach(function(iso){
+    if (iso.slice(0, 7) !== ym) return; var n = p43Norm(h0[iso]); if (!n) return;
+    var pt = Math.round(per * (n.p + n.c + n.w) / 300); hw += pt; rows.push({ d: iso, n: n, pt: pt });
+  });
+  if (hw > P43.MAX) hw = P43.MAX;
+  rows.reverse();
+  var total = daily + weekly + hw, dn = ['일', '월', '화', '수', '목', '금', '토'];
+  var h = '<div class="p43">';
+  h += '<div class="p43sum"><div class="l">' + (+ym.slice(5)) + '월 플래너 점수</div><div class="b">' + total + '<small>점</small></div>'
+    + '<div class="chips"><span>매일 <b>' + daily + '</b></span><span>주간 <b>' + weekly + '</b></span><span class="hw">숙제 <b>' + hw + '</b></span></div>'
+    + '<div class="free">' + (total >= P43.FREE ? '🎁 무료 플래너 기준 ' + P43.FREE + '점을 넘었어요' : '🎁 무료 플래너 기준 ' + P43.FREE + '점까지 ' + (P43.FREE - total) + '점') + '</div></div>';
+  h += '<div class="p43card"><div class="t">📚 숙제 점수 <small>' + hw + '점 / ' + P43.MAX + '</small></div>';
+  if (!rows.length) h += '<div class="emp">이번 달에 선생님이 확인한 숙제가 아직 없어요</div>';
+  rows.forEach(function(r){
+    var dt = new Date(r.d + 'T00:00:00Z');
+    h += '<div class="r"><div class="dt">' + (+r.d.slice(5, 7)) + '/' + (+r.d.slice(8, 10)) + ' ' + dn[dt.getUTCDay()] + '</div><div class="st">풀이 ' + r.n.p + ' · 채점 ' + r.n.c + ' · 오답 ' + r.n.w + '</div><div class="pt">+' + r.pt + '</div></div>';
+  });
+  h += '</div>';
+  h += '<div class="p43note"><b>12월부터 플래너 점수에 숙제 점수가 들어갑니다.</b><br>수업마다 숙제를 얼마나 해왔는지(풀이 · 채점 · 오답)를 선생님이 확인하면 한 번에 최대 ' + per + '점, 한 달 최대 ' + P43.MAX + '점이 더해집니다. 숙제 양이 아니라 <b>받은 숙제를 해온 비율</b>로 봅니다.</div>';
+  return h + '</div>';
 }
 
 </script>
