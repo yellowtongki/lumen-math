@@ -1,4 +1,4 @@
-# 🔁 세션 인수인계 (마지막 갱신 2026-11-30 KST · 세션 01VfKuf45GpebJco7LkyG4J4 — 학원앱 v19-203 · 학생앱 v2-164 · 학부모앱 v1-41 · 🚨 이탈 방지 · 🎬 강의실 학생별 · 리커버리 추가 학생 · 루멘퀴즈 첫 대본 · 11/30 수학비서 기말 문제지·서울시 폴더·윤서연 숫자변형 매쓰플랫(--local·--assign) — 세션 01VfKuf2dAfMgLn7oQwBQXBS)
+# 🔁 세션 인수인계 (마지막 갱신 2026-12-01 KST · 세션 01VfKuf45GpebJco7LkyG4J4 — 학원앱 v19-205 · 학생앱 v2-164 · 학부모앱 v1-42 · 💳 결제선생 반자동 · 🛡 매쓰플랫 user-agent · 플래너 연도 오독)
 
 새 세션은 **이 문서를 먼저 읽고** 시작한다. 설명은 원장님께 한국어로, 비개발자가 알아듣게 한다(CLAUDE.md).
 큰 주제 하나가 끝나거나 자동 압축이 1~2번 일어나면 원장님이 「인수인계해줘」라고 한다. 그때 이 문서를 갱신하고 새 세션으로 넘긴다.
@@ -6,9 +6,9 @@
 ## 1. 지금 버전 (서버 `lumen_store.app_latest` 와 같다)
 | 앱 | 최신 파일 | 고정 주소(사용자가 여는 곳) |
 |---|---|---|
-| 학원앱 | `lumen_v19-203.html` | `lumen_v1.html` = **v19-203** (11/25 🩹 숙제체크 세부 창 오른쪽 잘림 고침 — `modules/hwpop203_teacher.js` · 검사 `tests/test_v19203.js` 26/26 · 앞 판 v19-202 🚨 이탈 방지 — `modules/churn202_teacher.js` · 검사 `tests/test_v19202.js` 21/21 · 앞 판 v19-201 강의실 학생별 · v19-200 리커버리 추가 학생만 만들기) |
+| 학원앱 | `lumen_v19-205.html` | `lumen_v1.html` = **v19-205** (12/1 💳 결제선생 자료 가져오기 반자동·임시 — `modules/paysend205_teacher.js` · 검사 `tests/test_v19205.js` 26/26 · 앞 판 v19-204 플래너 날짜 연도 오독 — `modules/pldate204_teacher.js` · v19-203 숙제체크 창 잘림 · v19-202 이탈 방지) |
 | 학생앱 | `student_v2-164.html` | `student_v1.html` — app_latest student = v2-164 (이 세션에서 안 바꿈) |
-| 학부모앱 | `parent_v1-41.html` | `parent.html` = **v1-41** (11/17 원장 «만들어. 배포» — 홈 📚 숙제 카드 C안: 최근 확인 숙제 · 달력 날짜 · 풀이/채점/오답/아하 % 학원앱 4단 색, `build_parent_v141.py` · `modules/parent41.js` · 검사 `tests/test_p141.js` 12/12) |
+| 학부모앱 | `parent_v1-42.html` | `parent.html` = **v1-42** (11/28 원장 «A안 만들어. 배포» — 홈 📈 성적 추이 카드(리포트 아래) · 더보기 레이스 카드 겹침 고침(vRace 안 `var top` 이 매개변수를 덮던 버그) · 칸 설명, `build_parent_v142.py` · 검사 `tests/test_p142.js` 18/18) |
 
 ## 2. 학원앱 만드는 법 — 조립 도구 `sync/appbuild/`
 학원앱은 «바탕 `lumen_v19-42.html` + 기능별 부품(modules/) + 버전별 고침(build_app.py 의 `if int(ver)>=NN:` 블록) + 버전 메모(memos/)» 로 **조립**한다.
@@ -156,6 +156,15 @@ NODE_PATH=node_modules node sync/appbuild/syntax.js lumen_v19-92.html   # 문법
 - 카드뉴스·기출 DB(화면엔 「기출 DB」, 「수학비서」라는 말 금지), 적중 분석: docs/exam_hit_contract.md §9.
 
 ## 6. 남은 일 (맨 위가 최신)
+**▶ 11/26~12/1 (세션 01VfKuf45GpebJco7LkyG4J4 끝) — 다음 세션 첫 일**
+- **🛡 매쓰플랫 WAF 막힘 (11/27) — 원인 = user-agent 없음** (해설집 세션이 찾음 · `docs/handoff_mf_waf_useragent.md`). 오전 11시부터 이 컨테이너·깃허브 모두 403 WAF_BLOCKED → `sync/mf_login_guard.js` 가 mathflat.com 요청에 브라우저 user-agent 를 채운다. 같은 파일이 **로그인 줄이기**: 열쇠 2분 같이 쓰기 · 로그인 60초 간격 · WAF/CAPTCHA 면 3시간 전체 멈춤(`lumen_store.mf_login_guard`, `node sync/mf_login_guard.js --status|--clear|--pause N`). 매쓰플랫 부르는 스크립트 23개 첫 줄에 `require('./mf_login_guard.js')`. 검사 `sync/test_mf_login_guard.js` 10/10. 11/28 새벽부터 정상(로그에 WAF 0). ⚠ 새 매쓰플랫 스크립트를 만들면 그 한 줄을 꼭 넣는다.
+- **📓 플래너 날짜 «연도 오독» (11/26, v19-204 + 새벽 채점기)**: AI 가 «2025.11.16»으로 읽어 365일 지각·0점 → 연도만 1년 다르고 맞추면 3일 안이면 제출 연도로 고침(`plYearFix` · 서버 `yearFix`, 검사 `sync/test_planner_yearfix.js` 7/7). 김○○(중3) 11/16 은 손으로 10점 반영(피드백 2점 판단 — 원장 확인 대기, 1점이면 9).
+- **💳 결제선생 (11/28~12/1)**: 10/30부터 새벽 수집 매일 실패 — 결제선생이 주소를 `gateway.payssam.kr/manager/api/…`로 바꾸고 로그인에 **휴대폰 보안문자** 추가. `payssam-collect.yml` **껐음**(disabled_manually). 원장 승인 «1번 · 결제선생 API 나올 때까지 임시»: **반자동** — 학원앱 수강료 «💳 결제선생 자료 가져오기» → 결제선생 새 창 로그인 → 즐겨찾기 «💳 루멘 수납 보내기»(`docs/payssam_send.html`) → 로그인 탭의 인증으로 `v4/payments/list` + `bill/management/v2/bills` 읽기 → `sync/payssam_v4.js` 변환(검사 10/10) → postMessage(자료만) → pay_ 네 칸 저장. 미납 = 등록 청구서 × 달 − 그 달 결제(추정). 진단 `docs/payssam_diag.html`. **원장 첫 실사용 결과 확인 대기**(숫자가 결제선생 화면과 맞는지). 원장은 깃허브 `PAYSSAM_PASSWORD` 를 새 비번으로 바꿨는지 확인 안 됨(이제 안 씀).
+- **📱 학부모앱 v1-42 (11/28 배포)** 위 표.
+- **🚑 리커버리 11/28 주** — 9장 생성·배정(숙제 미흡 6명 40문항 · 중1 은 «중2·중등수학2» 이름 든 오답 빼고 `--recent <키>=14:^(?!.*(중등수학2|중2)).*` · `--redo`): 윤○○ #86813003 · 최○○ #86813010 · 오○○ #86813071 · 이○○(초6) #86813085 · 한○○ #86814284 · 김○○ #86814294 · 서○○ #86814300 · 옥○○ #86814310 · 이○○(중1) #86814319. 리커버리 학습지는 **자동 예약 없음**(학원앱 ⚡ 또는 채팅). 오시안·최우진은 11/25 중1 선행 시험 기준으로 잡힘(가장 낮은 점수 시험을 고르는 규칙).
+- **⚠ 남은 일**: ① **금요일 반(월수금) 오답 쌍둥이 숙제 11/27 분 안 만들어짐**(WAF 날) — 원장 답 대기 ② 김○○(중3) 11/28 녹음 3번 실패 — 서버에 도착 안 함(플래너는 같은 밤 정상) → 학생 화면 오류 글 받기 대기 ③ 해설집 세션 브랜치(`claude/eloquent-mendel-662279`, main 과 공통 조상 없음)에만 있는 것: `rcws_make.js` 의 `--easy`·`--no-test`·학생별 `--cap`, 고등 주간테스트 도구(`sync/mf_weekly_test.js`·`mf_progress_by_unit.js`·`docs/mathflat_weekly_test.md` — 가져올 때 가드 한 줄 필수), 해설집 «기출/모의고사» 칩(`docs/haesol_mock_chip.md`, 학원앱 판) → 원장 «옮겨라» 대기. 권고: 해설집 세션은 main 에서 새 브랜치로 다시 시작 ④ 깃허브 예약 작업이 4~9시간 늦게 돈다(새벽 작업이 오전 11시쯤) ⑤ 퀴즈 «원과 부채꼴» 검토 · 리커버리 예약 경고 · 강의실 남은 3가지 · 학교 성적 입력.
+- **다음 세션 예정**: 원장 «플래너 채점 기준 바꾸기» — 기준표 `lumen_store.planner_rules`(날짜별 `from`, 지난 점수 안 바뀜) · 학원앱 `modules/plrules_teacher.js`·`plscore_teacher.js` · 서버 `sync/planner_night_grader.js` · 학생앱 안내. 지금 기준(10/1~): 제출 4(2장)·2(1장)·지각 1 · 타임테이블 2(칸 5개↑ 1 + 생활 1개↑ 1) · 실천 1(50%↑) · 구체적 1 · 자기 피드백 2.
+
 **▶ 11/16~26 (세션 01VfKuf45GpebJco7LkyG4J4) — 다음 세션 첫 일**
 - **🩹 v19-203 (11/25)**: 숙제체크 칸을 누르면 뜨는 세부 창(hwc-pop)이 맨 오른쪽 날짜 칸에서 화면 밖으로 잘림 — 바탕 `hwcPosPop` 이 표 전체 폭(scrollWidth) 기준으로 맞췄기 때문. 보이는 영역(scrollLeft~+clientWidth) 기준으로 다시 정의, 좁으면 maxWidth 줄임. 검사는 v19-202 에서 잘림 재현(창 오른쪽 2008 > 화면 1232) → v19-203 통과. main 학원앱 판 = v19-184~203 + v19-42.
 - **🚨 이탈 방지 (11/22, 학원앱 v19-202 배포)** — 루멘이사회 인수인계 `docs/handoff_churn_guard.md`(main 에는 없고 커밋 dc110de 에 있음) · 시안 `docs/mockup_churn_guard.html`. 원장 전용 · 자동 문자 없음 · 서버 쓰기 없음. riskOf 감싸기로 새 신호: 🔴 정답률 저하(유형 성취도 최근 2주 15문항↑ 70% 미만 — 옛 60% 대체) · 🔴 플래너 끊김 7일(≤30일) · 🟡 많이 푸는데 많이 틀림(race_board 같은 학년 4명↑, n ≥ 중앙값 · rate ≤ 하위 25%) · 🟡 주간 점수 0(planner_ranking_YYYY-MM 의 weekly, 달 10일 뒤). 위 탭 🚨/🎉 · «2학기 학교 성적 없는 중·고생 n명» · 이름 옆 📞 브리핑(창: 레이스·2주 정답률·플래너 4주·학교 시험·주간테스트 3회·신호, 푼 양 ≥ 중앙값이면 «공부량이 적다 금지» 경고) · 🎉 성과 알림(school_scores 수학·주간테스트 +10, 48시간, 축하 문자 금지어 «다만·부족·보충·비용» 있으면 복사 막음) · 홈 🚨 카드 위 한 줄.
