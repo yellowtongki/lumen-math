@@ -1085,6 +1085,10 @@ if int(ver.replace('v19-',''))>=207:
     rep("'naver_book', 'rec_read_', 'rec_review_'];", "'naver_book', 'rec_read_', 'rec_review_', 'sx_', 'ox_', 'app_news', 'news_read_'];")
     # v19-207: 🎬 강의실 — 남색 띠에 «📁 다른 폴더로 이동…» + 서버와 합칠 때 «나중에 옮긴 쪽(movedAt)»의 폴더·단원·순서를 지킨다
     rep("      +moveSel\n      +'<button onclick=\"vodBulkOpen()\"", "      +moveSel+((typeof vodFolderMoveSel==='function')?vodFolderMoveSel(fid):'')   /* ★ v19-207 */\n      +'<button onclick=\"vodBulkOpen()\"")
+    rep("+(x.quiz&&x.quiz.length?' · 확인질문 '+x.quiz.length:'')+'</div></div>'\n      +(autoSort?'':",
+        "+(x.quiz&&x.quiz.length?' · 확인질문 '+x.quiz.length:'')+'</div></div>'\n"
+        "      +'<button class=\"vod-rn\" onclick=\"event.stopPropagation();vodRenameVideo(\\''+x.id+'\\')\" title=\"제목 고치기\" aria-label=\"제목 고치기\" style=\"border:none;background:#f1f5f9;color:#64748b;border-radius:6px;width:24px;height:24px;cursor:pointer;font-family:inherit;flex:none;font-size:11px\">✏️</button>'   /* ★ v19-207 */\n"
+        "      +(autoSort?'':")
     rep("            var m=Object.assign({},prev,v);\n", "            var m=Object.assign({},prev,v);\n            if(String(prev.movedAt||'')>String(v.movedAt||'')){ m.folderId=prev.folderId; m.unitId=prev.unitId||''; m.order=prev.order; m.movedAt=prev.movedAt; }   /* ★ v19-207: 다른 기기에서 나중에 옮긴 폴더를 옛 사본이 되돌리지 않게 */\n")
 rep("var APP_VER = 'v19-42';","var APP_VER = '"+ver+"';")
 anchor="      {ver:'v19-42',date:'2026-09-24',stability:'ok',memo:'📘"; i=s.index(anchor)

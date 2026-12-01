@@ -28,3 +28,12 @@ function vodBulkSetFolder(to){
   vodSaveCatalog(); vodToast(ids.length + '개 영상을 «' + tf.name + '» 폴더로 옮겼어요'); render();
 }
 window.vodBulkSetFolder = vodBulkSetFolder;
+/* ✏️ 목록 줄에서 바로 제목 고치기 (원장 2026-12-01 «넣어줘» — 오른쪽 상세 칸의 «✏️ 편집»까지 가지 않아도 되게. 링크·길이는 그 편집 창에서) */
+function vodRenameVideo(id){
+  vodEnsure(); var v = vodVideoById(id); if (!v) return;
+  var t = prompt('영상 제목', v.title || ''); if (t == null) return; t = String(t).trim();
+  if (!t){ alert('제목을 비울 수는 없어요.'); return; }
+  if (t === v.title) return;
+  v.title = t; vodSaveCatalog(); vodToast('제목을 고쳤어요'); render();
+}
+window.vodRenameVideo = vodRenameVideo;

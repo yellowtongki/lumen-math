@@ -32,6 +32,13 @@ const CAT = { folders: [{ id: 'F2', name: '공통수학2 판서', order: 1 }, { 
   t('③ 물어본 뒤 옮김: 공수1 폴더 · 맨 뒤(순서 5) · 단원 미분류 · 옮긴 시각', /1개 영상을 «공통수학1 판서» 폴더로/.test(r.conf) && r.v2.folderId === 'F1' && r.v2.unitId === '' && r.v2.order === 5 && !!r.v2.movedAt, JSON.stringify(r.v2));
   t('③ 다른 영상은 그대로 · 선택 풀림 · 배정은 그대로 따라감', r.v1.folderId === 'F2' && r.v1.unitId === 'U1' && r.v3.order === 4 && r.sel === 0 && r.asg.V2.codes[0] === 'AAA111', JSON.stringify([r.v1, r.asg]));
   t('③ 링크·길이 등 다른 칸은 안 바뀜', r.v2.youtubeId === 'bbbbbbbbbbb' && r.v2.durationSec === 629 && r.v2.title === '공수2 [심화]절대값 그래프');
+  /* ✏️ 목록 줄에서 제목 고치기 */
+  await pg.evaluate(() => { VOD_SEL_FOLDER = 'F1'; render(); }); await pg.waitForTimeout(200);
+  t('⑤ 목록 줄마다 ✏️ 제목 고치기 단추', (await pg.evaluate(() => document.querySelectorAll('.vod-rn').length)) === 2);
+  const rn = await pg.evaluate(() => { window.prompt = (m, d) => { T.pd = d; return '  공수1 [심화]절대값 그래프  '; }; document.querySelector('#vodrow-V2 .vod-rn').click(); const c = JSON.parse(localStorage.getItem('lumen_vod_catalog')); const v = c.videos.filter((x) => x.id === 'V2')[0]; return { pd: T.pd, title: v.title, yid: v.youtubeId, folder: v.folderId, shown: document.getElementById('vodrow-V2').innerText }; });
+  t('⑤ 누르면 지금 제목이 채워진 창 → 고친 제목 저장(앞뒤 빈칸 정리) · 링크·폴더는 그대로 · 화면에 바로', rn.pd === '공수2 [심화]절대값 그래프' && rn.title === '공수1 [심화]절대값 그래프' && rn.yid === 'bbbbbbbbbbb' && rn.folder === 'F1' && /공수1 \[심화\]절대값 그래프/.test(rn.shown), JSON.stringify(rn));
+  const rn2 = await pg.evaluate(() => { window.prompt = () => null; vodRenameVideo('V2'); window.prompt = () => '   '; window.alert = (m) => { T.al = m; }; vodRenameVideo('V2'); return { title: JSON.parse(localStorage.getItem('lumen_vod_catalog')).videos.filter((x) => x.id === 'V2')[0].title, al: T.al }; });
+  t('⑤ 취소하거나 빈 제목이면 안 바뀜', rn2.title === '공수1 [심화]절대값 그래프' && /비울 수는 없어요/.test(rn2.al || ''), JSON.stringify(rn2));
   /* 합치기 규칙: 조립된 파일 안에 들어 있는지 + 같은 식으로 계산 */
   const src = await pg.evaluate(() => document.documentElement.innerHTML);
   t('④ 서버와 합칠 때 «나중에 옮긴 쪽» 지키는 줄이 들어감', src.indexOf("if(String(prev.movedAt||'')&gt;String(v.movedAt||''))") >= 0 || src.indexOf("if(String(prev.movedAt||'')>String(v.movedAt||''))") >= 0);
