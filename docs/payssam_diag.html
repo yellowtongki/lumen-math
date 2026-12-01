@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>결제선생 진단 즐겨찾기</title>
+<style>
+body{margin:0;background:#f1f5f9;font-family:-apple-system,"Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:#0f172a;padding:20px;line-height:1.7}
+.box{max-width:720px;margin:0 auto;background:#fff;border-radius:18px;padding:22px 24px;box-shadow:0 4px 16px rgba(0,0,0,.06)}
+h1{font-size:22px;margin:0 0 6px}h2{font-size:16px;margin:22px 0 6px}
+ol{padding-left:22px}li{margin:6px 0}
+.bm{display:inline-block;background:#0d2240;color:#fff;text-decoration:none;font-weight:900;border-radius:12px;padding:12px 18px;font-size:16px;cursor:grab}
+.note{background:#fff7ed;border:1.5px solid #fed7aa;border-radius:12px;padding:10px 14px;font-size:14px}
+.ok{background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:12px;padding:10px 14px;font-size:14px}
+code{background:#f1f5f9;border-radius:6px;padding:1px 6px}
+</style></head><body><div class="box">
+<h1>🔎 결제선생 진단 즐겨찾기</h1>
+<p>결제선생 화면이 지금 <b>어떤 내부 주소를 부르는지</b>만 확인하는 작은 도구예요. 이걸 보고 «루멘 수납 보내기»를 만들어요.</p>
+<div class="ok">✅ 이 도구는 <b>아무것도 보내거나 바꾸지 않아요.</b> 화면에 목록만 띄워요.<br>
+학생 이름·전화번호·금액·비밀번호·토큰 값은 <b>보여 주지 않아요</b> — 주소 모양과 «칸 이름»만 보여 줘요.</div>
+
+<h2>① 즐겨찾기에 담기 (처음 한 번)</h2>
+<ol>
+<li>크롬에서 즐겨찾기 막대가 안 보이면 <b>⌘ + Shift + B</b>(윈도우는 Ctrl + Shift + B)를 눌러 보이게 해요.</li>
+<li>아래 남색 단추를 <b>마우스로 끌어서 즐겨찾기 막대에 놓아요.</b> (누르지 말고 끌기)</li>
+</ol>
+<p><a class="bm" id="bm" href="#">🔎 결제선생 진단</a></p>
+
+<h2>② 쓰기</h2>
+<ol>
+<li>결제선생 매니저(<code>manager.payssam.kr</code>)에 로그인해요. 휴대폰 보안문자도 평소처럼 넣어요.</li>
+<li>왼쪽 메뉴에서 <b>«청구» 또는 «결제 내역»</b> 화면을 열어 목록이 보이게 해요.</li>
+<li>그 화면에서 즐겨찾기 <b>«🔎 결제선생 진단»</b>을 눌러요.</li>
+<li>오른쪽 위에 검은 창이 뜨면 <b>화면 사진(캡처)</b>을 찍어 Claude 에게 보내 주세요. 다른 메뉴(학생 · 결제)에서도 한 번씩 눌러 주시면 더 좋아요.</li>
+</ol>
+<div class="note">창의 «📋 복사» 단추를 누르면 같은 내용이 글로 복사돼요. 사진 대신 채팅에 붙여 넣어도 돼요.</div>
+</div>
+<script>
+/* 결제선생 화면 안에서 돌아가는 진단 코드 — 값은 지우고 «모양»만 모은다 */
+var DIAG = function(){
+  var out = [];
+  function P(s){ out.push(s); }
+  function shape(v, d){
+    d = d || 0; if (d > 2) return '…';
+    if (Array.isArray(v)) return '[' + v.length + '개] ' + (v.length ? shape(v[0], d + 1) : '');
+    if (v && typeof v === 'object') return '{' + Object.keys(v).slice(0, 25).join(', ') + '}';
+    return typeof v;
+  }
+  P('주소: ' + location.host + location.pathname);
+  var hosts = {};
+  performance.getEntriesByType('resource').forEach(function(e){
+    if (!/xmlhttprequest|fetch/.test(e.initiatorType)) return;
+    try { var u = new URL(e.name); var k = u.host + u.pathname.replace(/\/\d+(?=\/|$)/g, '/{번호}'); hosts[k] = (hosts[k] || 0) + 1; } catch (x) {}
+  });
+  P(''); P('■ 이 화면이 부른 내부 주소 (' + Object.keys(hosts).length + '개)');
+  Object.keys(hosts).sort().forEach(function(k){ P('  ' + k + '  ×' + hosts[k]); });
+  function keys(st, nm){ try { var a = []; for (var i = 0; i < st.length; i++) a.push(st.key(i)); P(''); P('■ ' + nm + ' 칸 이름: ' + (a.join(', ') || '(없음)')); } catch (x) { P('■ ' + nm + ' 읽기 실패'); } }
+  keys(localStorage, 'localStorage'); keys(sessionStorage, 'sessionStorage');
+  P(''); P('■ 쿠키 이름: ' + (document.cookie.split(';').map(function(c){ return c.split('=')[0].trim(); }).filter(Boolean).join(', ') || '(없음 또는 숨김)'));
+  try {
+    var tok = null; ['accessToken','token','access_token','auth','jwt'].forEach(function(k){ if (!tok && (localStorage.getItem(k) || sessionStorage.getItem(k))) tok = k; });
+    P(''); P('■ 열쇠처럼 보이는 칸: ' + (tok || '(못 찾음)'));
+  } catch (x) {}
+  var trs = document.querySelectorAll('table tr'); var th = [].map.call(document.querySelectorAll('table th'), function(x){ return x.textContent.trim(); }).filter(Boolean).slice(0, 20);
+  P(''); P('■ 화면 표: 줄 ' + trs.length + ' · 머리 ' + (th.join(' | ') || '(없음)'));
+  var txt = out.join('\n');
+  var box = document.getElementById('lumen-diag'); if (box) box.remove();
+  box = document.createElement('div'); box.id = 'lumen-diag';
+  box.style.cssText = 'position:fixed;top:12px;right:12px;z-index:2147483647;width:min(560px,92vw);max-height:80vh;overflow:auto;background:#0f172a;color:#e2e8f0;font:12px/1.6 monospace;padding:12px 14px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.4);white-space:pre-wrap';
+  box.textContent = '🔎 루멘 · 결제선생 진단 (값은 안 보여요)\n\n' + txt;
+  var bar = document.createElement('div'); bar.style.cssText = 'position:sticky;top:-12px;display:flex;gap:6px;justify-content:flex-end;margin-bottom:6px';
+  var cp = document.createElement('button'); cp.textContent = '📋 복사'; cp.onclick = function(){ try { navigator.clipboard.writeText(txt); cp.textContent = '✓ 복사됨'; } catch (x) { prompt('복사해서 쓰세요', txt); } };
+  var cl = document.createElement('button'); cl.textContent = '✕ 닫기'; cl.onclick = function(){ box.remove(); };
+  [cp, cl].forEach(function(b){ b.style.cssText = 'border:0;border-radius:8px;padding:4px 10px;font-weight:900;cursor:pointer'; bar.appendChild(b); });
+  box.insertBefore(bar, box.firstChild); document.body.appendChild(box);
+};
+document.getElementById('bm').href = 'javascript:(' + DIAG.toString() + ')();void 0';
+document.getElementById('bm').addEventListener('click', function(e){ e.preventDefault(); alert('누르지 말고, 즐겨찾기 막대로 끌어다 놓아 주세요 🙂'); });
+</script>
+</body></html>
