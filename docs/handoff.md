@@ -1,4 +1,4 @@
-# 🔁 세션 인수인계 (마지막 갱신 2026-12-01 밤 KST · 세션 01VfKuf2q4HD8aKqFFhqNqB7 — 학원앱 v19-206 · 학생앱 v2-165 배포(v2-166 파일만) · 학부모앱 v1-43 · 📚 숙제 점수 → 플래너 랭킹(144점) · 🔥 연속 랭킹 학년 뺌 · 앞 세션 01VfKuf45GpebJco7LkyG4J4: 💳 결제선생 반자동 · 🛡 매쓰플랫 user-agent · 플래너 연도 오독)
+# 🔁 세션 인수인계 (마지막 갱신 2026-12-01 밤 KST · 세션 01VfKuf2q4HD8aKqFFhqNqB7 — 학원앱 v19-206 배포(v19-207 파일만) · 학생앱 v2-165 배포(v2-166~168 파일만) · 학부모앱 v1-43 배포(v1-44 파일만) · 📝 기말 대비 3종(소식 창·개념 O/X·우리 학교 기출 — 확인 대기) · 📚 숙제 점수 → 플래너 랭킹(144점) · 🔥 연속 랭킹 학년 뺌 · 앞 세션 01VfKuf45GpebJco7LkyG4J4: 💳 결제선생 반자동 · 🛡 매쓰플랫 user-agent · 플래너 연도 오독)
 
 새 세션은 **이 문서를 먼저 읽고** 시작한다. 설명은 원장님께 한국어로, 비개발자가 알아듣게 한다(CLAUDE.md).
 큰 주제 하나가 끝나거나 자동 압축이 1~2번 일어나면 원장님이 「인수인계해줘」라고 한다. 그때 이 문서를 갱신하고 새 세션으로 넘긴다.
@@ -30,6 +30,20 @@
   6. 학부모앱 🏁 진도 레이스 순위 줄에 별명 아래 학년·학교(`r.gr`·`r.sch`) 칸이 있다 — 실제로 무엇이 나오는지 미확인. 학생앱과 같은 방침(별명 옆 학년 금지)이면 빼야 함(원장께 물어봄, 답 없음).
 - **검사 실행법(이 컨테이너)**: `NODE_PATH=/opt/node-tools/node_modules node sync/appbuild/tests/test_v19206.js lumen_v19-206.html`(26/26) · `test_v2165.js student_v2-165.html`(17/17) · `test_p143.js parent_v1-43.html`(12/12 · `P143_SHOT=파일.png` 그림). 문법 검사도 같은 NODE_PATH(`node_modules` 에는 acorn 이 없다). 학원앱 검사에서 플래너 화면을 열면 자동 올리기(v19-113 `rk113AutoCheck` · 안 올라간 학생 채우기)가 섞이니 «잠잠해질 때까지 기다린 뒤» 센다(test_v19206.js ⑤ 참고).
 - **실자료 계산 방법**: `SUPABASE_URL`·`SUPABASE_SERVICE_KEY` 로 `or_studentdb`(`lumen_planner['YYYY.MM.DD']` · `lumen_hw['YYYY-MM-DD']={p,c,w}` · `group`) + `planner_ranking_<달>` 을 읽어 모의 계산(스크래치 스크립트, 저장소에 없음 — 학생 실명이 나오므로 결과를 커밋하지 않는다).
+
+## 1-2. 📝 기말 대비 3종 — 소식 창 · 개념 O/X · 우리 학교 기출 (2026-12-01 밤 · **전부 파일만, 배포 안 함** — 원장 「배포는 확인후에 한다」)
+원장이 다른 학원 앱(학습지 제작 도구) 캡처를 보냄 → 시안 `docs/mockup_ideas_other_app.html`(https://claude.ai/artifact/3xoGbnnA5AvrEhmBYxurbk · `docs/ideas.md` 끝) → 「순서대로 진행 · 시험이 얼마 안 남아서 3번까지」 → 「학생앱에 표시되는 기능은 당연히 학원앱에서 보여지고 수정가능해야 한다」.
+| 무엇 | 새 판(파일만) | 부품 · 검사 |
+|---|---|---|
+| 🆕 «새로 생겼어요» 소식 창 | 학생앱 **v2-167** · 학부모앱 **v1-44** | 공용 `modules/appnews.js`·`appnews.css` · `build_student_v2167.py` · `build_parent_v144.py` · `tests/test_appnews.js` 15/15 |
+| 🔎 개념 O/X + 🏫 우리 학교 기출 | 학생앱 **v2-168**(= v2-167 + 이것) | `modules/examprep168.js` · `build_student_v2168.py` · `tests/test_v2168.js` 26/26 |
+| 📝 기말 대비 · 소식 관리(보고 고치기) | 학원앱 **v19-207** | `modules/exmadmin207_teacher.js` · `memos/memo_19207.txt` · `tests/test_v19207.js` 13/13 |
+- **서버 자료(이미 올려 둠 · 배포된 앱은 아직 안 읽는다)**: `app_news`{student[],parent[]} 12/1 묶음 · `sx_<학교>_<학년>` 10개(옥길중·범박중 중1~3 · 범박고·소사고 고1~2 — 2022년부터 2학기 기말, `node sync/sx_publish.js`, 숨김 `hide`·고친 정답 `ed` 는 다시 만들어도 지킴) · `ox_sets` 24묶음 120문장(`sync/ox_sets.json` → `node sync/ox_publish.js [--on 중1,고2|all]`, **지금 모두 꺼짐**). 학생 기록 `news_read_<코드>` · `sx_log_<코드>` · `ox_log_<코드>`.
+- **O/X 문장은 원장 확인 뒤 켠다**: 확인 페이지 `docs/ox_review.html`(https://claude.ai/artifact/Bo1sZX2jyihPzx6FdGpAt9). 켜는 길 = 학원앱 v19-207 «🔎 개념 O/X» 에서 켜고 저장, 또는 `ox_publish.js --on`. ⚠️ 학원앱에서 고친 뒤 `ox_publish.js` 를 돌리면 json 의 글로 덮인다(on 값만 지킴) — 학원앱에서 고치기 시작하면 json 은 더 쓰지 말 것.
+- **기출 출처**: `ms_exams_<학교>`(수학비서 기출 DB) cells — 그림은 서명 주소(365일, 11/28 서명). 객관식 95% · 정답 있음 → 학생앱에서 바로 채점. ⚠️ 옛 결정 「시험지·분석은 학생앱에 안 보낸다」(`docs/exam_hit_contract.md`)를 이번에 원장이 바꿈 — **자기 학교·자기 학년 것만** 읽는다(다른 학교 키는 안 읽음 · test ①).
+- **확인 방법**: main 에 올린 버전 파일 주소로 바로 열어 본다 — `student_v2-168.html` · `parent_v1-44.html` · `lumen_v19-207.html`. 고정 주소(`student_v1`=v2-165 · `parent`=v1-43 · `lumen_v1`=v19-206)와 `app_latest` 는 그대로. 배포할 때: 학원앱은 `lumen_v1.html` 교체 + 21번째 옛 판(v19-187) `git rm` + app_latest.
+- **시험 날짜(school_calendar)**: 범박고 12/7~11 · 범박중 12/9~10 · 소사고 12/10~16 · 옥길중 12/18~22.
+- **안 한 것**: 틀린 문제 옆에 같은 유형 기출 붙이기(매쓰플랫 유형 ↔ 수학비서 유형 다리 필요 — `ms_exam_bridge` 일부만) · O/X 틀린 문장 아하노트(aha_notes)에 자동 담기(지금은 ox_log 에만) · 약술형 · 연산.
 
 ## 2. 학원앱 만드는 법 — 조립 도구 `sync/appbuild/`
 학원앱은 «바탕 `lumen_v19-42.html` + 기능별 부품(modules/) + 버전별 고침(build_app.py 의 `if int(ver)>=NN:` 블록) + 버전 메모(memos/)» 로 **조립**한다.
