@@ -63,6 +63,7 @@ CSS = (
   ".exm-ox .o{background:#dcfce7;border-color:#86efac;color:#15803d}.exm-ox .x{background:#fee2e2;border-color:#fca5a5;color:#dc2626}\n"
   ".exm-fb{border-radius:16px;padding:13px 14px;border:1.5px solid}.exm-fb.ok{background:#f0fdf4;border-color:#86efac}.exm-fb.no{background:#fef2f2;border-color:#fca5a5}\n"
   ".exm-fb b{display:block;font-size:15px;font-weight:900;color:#0d2240}.exm-fb span{display:block;font-size:14px;font-weight:600;color:#334155;line-height:1.65;margin-top:5px;word-break:keep-all}\n"
+  ".exm-fb em{display:block;font-style:normal;font-size:12px;font-weight:800;color:#1d4ed8;margin-top:6px}.exm-rv i{font-style:normal;font-weight:800;color:#1d4ed8;white-space:nowrap}\n"
   ".exm-my label{display:block;font-size:13px;font-weight:900;color:#9a3412;margin-bottom:5px}.exm-my small{font-weight:700;color:#94a3b8}.exm-my textarea{width:100%;box-sizing:border-box;border:1.5px solid #fed7aa;background:#fff7ed;border-radius:12px;padding:10px 12px;font-size:15px;font-family:inherit;resize:vertical}\n"
   ".exm-next{background:#0d2240;color:#fff;border:none;border-radius:14px;padding:14px 0;font-size:15.5px;font-weight:900;font-family:inherit}\n"
   ".exm-quit{background:none;border:none;color:#94a3b8;font-size:12.5px;font-weight:800;padding:8px 0;font-family:inherit}\n"

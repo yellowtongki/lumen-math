@@ -13,6 +13,8 @@ function exmEsc(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, functi
 function exmCode(){ return (window.studentInfo && studentInfo.lumen_rec_code) ? String(studentInfo.lumen_rec_code) : ''; }
 function exmSchool(){ return String((window.studentInfo && (studentInfo.school || studentInfo.lumen_school)) || '').replace(/\s/g, '').replace('고등학교', '고').replace('중학교', '중'); }
 function exmGrade(){ var m = String((window.studentInfo && studentInfo.grade) || '').match(/(중|고)[^0-9]*([1-3])/); return m ? (m[1] + m[2]) : ''; }
+/* 📖 출처 — 교과서 쪽 (묶음 book · 문장 page) */
+function exmSrc(set, it){ if (!set || !it || !it.page) return ''; return '📖 ' + exmEsc(set.book ? set.book + ' 교과서 ' : '교과서 ') + it.page + '쪽'; }
 function exmSb(){ return (typeof tdSb === 'function') ? tdSb() : (window.sb || null); }
 /* 주관식 정답의 수식 글자를 읽기 쉽게 */
 function exmAns(a){
@@ -28,7 +30,7 @@ window.exmLoad = async function(force){
     var st = await bkFetchStore(keys);
     var sx = st['sx_' + sch + '_' + gr]; if (sx && Array.isArray(sx.items)) sx.items = sx.items.filter(function(x){ return x && !x.hide; });   /* 학원앱에서 숨긴 문항은 뺀다 */
     EXM.sx = (sx && Array.isArray(sx.items) && sx.items.length) ? sx : null;
-    var ox = st['ox_sets']; EXM.ox = ((ox && ox.sets) || []).filter(function(s){ return s && s.on && s.grade === gr && Array.isArray(s.items) && s.items.length; });
+    var ox = st['ox_sets']; EXM.ox = ((ox && ox.sets) || []).filter(function(s){ return s && s.on && s.grade === gr && (!s.school || s.school === sch) && Array.isArray(s.items) && s.items.length; });   /* school 이 적힌 묶음 = 그 학교 교과서에서 뽑은 것 */
     var l1 = st['sx_log_' + code]; EXM.sxLog = (l1 && l1.by && typeof l1.by === 'object') ? l1 : { by: {} };
     var l2 = st['ox_log_' + code]; EXM.oxLog = (l2 && l2.sets && typeof l2.sets === 'object') ? l2 : { sets: {} };
     EXM.loaded = true;
@@ -120,7 +122,7 @@ window.exmOxRender = function(){
   if (!EXM.loaded){ body.innerHTML = '<div class="exm-empty">⏳ 불러오는 중…</div>'; exmLoad().then(function(){ if (EXM.loaded) exmOxRender(); }); return; }
   if (!EXM.ox.length){ body.innerHTML = '<div class="exm-empty">🔎 아직 준비된 개념 점검이 없어요</div>'; return; }
   if (EXM.set) return exmOxPlay();
-  var h = '<div class="exm-top"><div class="t">🔎 개념 O/X 점검</div><div class="s">헷갈리기 쉬운 문장 5개가 참인지 거짓인지 골라 보세요. 틀리면 바로 이유가 나와요.</div></div>';
+  var h = '<div class="exm-top"><div class="t">🔎 개념 O/X 점검</div><div class="s">' + (EXM.ox.some(function(x){ return x.book; }) ? '우리 학교 교과서 문제에서 뽑은 문장이에요. ' : '') + '문장 5개가 참인지 거짓인지 골라 보세요. 틀리면 바로 이유가 나와요.</div></div>';
   EXM.ox.forEach(function(s, i){ var l = (EXM.oxLog.sets || {})[s.id];
     h += '<button type="button" class="exm-set" onclick="exmOxStart(' + i + ')"><b>' + exmEsc(s.unit) + '</b><span>' + (l ? '최고 ' + l.best + ' / ' + s.items.length + ' · ' + l.n + '번 해 봄' : '아직 안 해 봤어요') + '</span><i class="' + (l && l.best === s.items.length ? 'full' : '') + '">' + (l ? (l.best === s.items.length ? '💯' : l.best + '/' + s.items.length) : '시작 ›') + '</i></button>'; });
   body.innerHTML = h;
@@ -134,7 +136,7 @@ function exmOxPlay(){
   h += '<div class="exm-st">' + exmEsc(it.s) + '</div>';
   if (!a) h += '<div class="exm-ox"><button type="button" class="o" onclick="exmOxPick(true)">○<small>참</small></button><button type="button" class="x" onclick="exmOxPick(false)">×<small>거짓</small></button></div>';
   else {
-    h += '<div class="exm-fb ' + (a.ok ? 'ok' : 'no') + '"><b>' + (a.ok ? '⭕ 맞았어요' : '❌ 틀렸어요') + ' — 이 문장은 ' + (it.a ? '참' : '거짓') + '</b><span>' + exmEsc(it.why) + '</span></div>';
+    h += '<div class="exm-fb ' + (a.ok ? 'ok' : 'no') + '"><b>' + (a.ok ? '⭕ 맞았어요' : '❌ 틀렸어요') + ' — 이 문장은 ' + (it.a ? '참' : '거짓') + '</b><span>' + exmEsc(it.why) + '</span>' + (exmSrc(s, it) ? '<em>' + exmSrc(s, it) + '</em>' : '') + '</div>';
     if (!a.ok) h += '<div class="exm-my"><label for="exm-my">✍️ 왜 ' + (it.a ? '참' : '거짓') + '인지 내 말로 한 줄 써 보기 <small>(선택)</small></label><textarea id="exm-my" rows="2" placeholder="예: 외각의 합은 변의 개수와 상관없이…"></textarea></div>';
     h += '<button type="button" class="exm-next" onclick="exmOxNext()">' + (EXM.i + 1 < s.items.length ? '다음 문장 ›' : '결과 보기 ›') + '</button>';
   }
@@ -153,7 +155,7 @@ function exmOxEnd(){
   EXM.oxLog.sets[s.id] = l; exmSave('ox');
   var h = '<div class="exm-top"><div class="t">' + exmEsc(s.unit) + ' · 결과</div><div class="big">' + sc + '<small> / ' + s.items.length + '</small></div><div class="s">' + (sc === s.items.length ? '💯 다 맞았어요!' : '틀린 문장을 한 번 더 읽어 보세요') + '</div></div>';
   s.items.forEach(function(it, i){ var a = EXM.ans[i] || {};
-    h += '<div class="exm-rv ' + (a.ok ? 'ok' : 'no') + '"><b>' + (a.ok ? '⭕' : '❌') + ' ' + exmEsc(it.s) + '</b><span>' + (it.a ? '참' : '거짓') + ' — ' + exmEsc(it.why) + '</span>' + (a.my ? '<em>내가 쓴 말: ' + exmEsc(a.my) + '</em>' : '') + '</div>'; });
+    h += '<div class="exm-rv ' + (a.ok ? 'ok' : 'no') + '"><b>' + (a.ok ? '⭕' : '❌') + ' ' + exmEsc(it.s) + '</b><span>' + (it.a ? '참' : '거짓') + ' — ' + exmEsc(it.why) + (exmSrc(s, it) ? ' <i>' + exmSrc(s, it) + '</i>' : '') + '</span>' + (a.my ? '<em>내가 쓴 말: ' + exmEsc(a.my) + '</em>' : '') + '</div>'; });
   h += '<button type="button" class="exm-next" onclick="exmOxAgain()">다시 하기</button><button type="button" class="exm-quit" onclick="exmOxQuit()">목록으로</button>';
   body.innerHTML = h; exmHome();
 }
