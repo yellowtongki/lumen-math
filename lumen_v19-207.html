@@ -1348,6 +1348,7 @@ async function supaFullPull(onlyKeys) {
           var prev=vMap[v.id];
           if(prev){
             var m=Object.assign({},prev,v);
+            if(String(prev.movedAt||'')>String(v.movedAt||'')){ m.folderId=prev.folderId; m.unitId=prev.unitId||''; m.order=prev.order; m.movedAt=prev.movedAt; }   /* ★ v19-207: 다른 기기에서 나중에 옮긴 폴더를 옛 사본이 되돌리지 않게 */
             if(!v.youtubeId&&prev.youtubeId) m.youtubeId=prev.youtubeId;
             if(!v.durationSec&&prev.durationSec) m.durationSec=prev.durationSec;
             vMap[v.id]=m;
@@ -9098,7 +9099,7 @@ function rWsGradeDetail(sh){
 function getDefaultVersionMemo(){
   return {
     lumen:[
-      {ver:'v19-207',date:'2026-12-01',stability:'ok',memo:'📝 <b>기말 대비 · 소식 관리</b> (원장 2026-12-01 «학생앱에 표시되는 기능은 당연히 학원앱에서 보여지고 수정가능해야 한다»). 메뉴 📱 학생앱 › 📝 기말 대비 · 소식. <b>🆕 소식</b> — 학생앱·학부모앱을 열면 한 번 뜨는 «새로 생겼어요» 창의 글을 고치고 새로 만들고, 누가 확인했는지 본다. <b>🔎 개념 O/X</b> — 단원 묶음을 켜고 끄기(켠 것만 그 학년 학생앱에), 문장·참/거짓·이유 고치기, 묶음 추가·삭제, 학생 결과와 학생이 쓴 말. <b>🏫 학교 기출</b> — 학교·학년별 2학기 기말 기출 문항 보기, 문항 숨기기, 정답 고치기, 학생별 풀이 기록. 고친 뒤 «💾 저장»을 눌러야 학생앱에 반영된다.'},
+      {ver:'v19-207',date:'2026-12-01',stability:'ok',memo:'📝 <b>기말 대비 · 소식 관리</b> (원장 2026-12-01 «학생앱에 표시되는 기능은 당연히 학원앱에서 보여지고 수정가능해야 한다»). 메뉴 📱 학생앱 › 📝 기말 대비 · 소식. <b>🆕 소식</b> — 학생앱·학부모앱을 열면 한 번 뜨는 «새로 생겼어요» 창의 글을 고치고 새로 만들고, 누가 확인했는지 본다. <b>🔎 개념 O/X</b> — 단원 묶음을 켜고 끄기(켠 것만 그 학년 학생앱에), 문장·참/거짓·이유 고치기, 묶음 추가·삭제, 학생 결과와 학생이 쓴 말. <b>🏫 학교 기출</b> — 학교·학년별 2학기 기말 기출 문항 보기, 문항 숨기기, 정답 고치기, 학생별 풀이 기록. 고친 뒤 «💾 저장»을 눌러야 학생앱에 반영된다. <b>🎬 강의실 — 영상을 다른 폴더로 옮기기</b> (원장 «공수1에 올려야 하는데 공수2에 잘못 올렸다»): 영상을 체크하면 아래 남색 띠에 «📁 다른 폴더로 이동…»이 생긴다. 배정과 시청 기록은 그대로 따라가고 단원은 미분류가 된다.'},
       {ver:'v19-206',date:'2026-12-01',stability:'ok',memo:'📚 <b>숙제 점수를 플래너 랭킹에 더하기</b> (원장 2026-12-01 «144점 합산으로 하자»). 플래너만 내고 숙제는 안 해와도 상금을 받던 것을 막는다. <b>12월부터</b> 숙제체크에서 확정한 날마다 (풀이+채점+오답 평균) × 회당 만점이 합계에 들어간다 — 주 3일 반 회당 12점 · 주 2일 반(초등 화목) 회당 18점 · 한 달 만점 144점으로 같다. 아하노트 칸은 안 넣고, 확정 안 한 날은 0점. 숙제체크 칸을 누르면 몇 초 뒤 학생앱 랭킹·플래너 리그에 반영. 🏆 랭킹·입력 표 합계에 초록 «숙제 n» · 🎁 = 무료 플래너 기준 300점 이상(전에는 200점). 11월까지 점수는 그대로.'},
       {ver:'v19-205',date:'2026-12-01',stability:'ok',memo:'💳 <b>결제선생 자료 가져오기 — 반자동 (임시)</b> (원장 2026-12-01 «1번 · 결제선생이 API 를 주기 전까지 임시»). 결제선생이 10월 말 내부 주소를 바꾸고 로그인에 휴대폰 보안문자를 넣어 새벽 자동 수집이 10/30부터 멈췄다(그 작업은 껐다). 이제 수강료 화면 <b>«💳 결제선생 자료 가져오기»</b> → «① 결제선생 열기»(새 창) → 원장님이 로그인(보안문자) → 결제선생 «결제 내역»에서 즐겨찾기 <b>«💳 루멘 수납 보내기»</b>(설치: docs/payssam_send.html)를 누르고 날짜를 한 번 바꾸면, 최근 4개월 결제·등록 청구서를 읽어 이 화면으로 보내 저장한다(비밀번호·열쇠는 저장하지 않음 · 결제선생 자료는 읽기만). 미납은 «등록 청구서 × 달 → 그 달 결제 없음»으로 센다. 다른 곳에서 결제선생을 열었으면 붙여넣기 칸. 변환 sync/payssam_v4.js(검사 10/10) · 부품 modules/paysend205_teacher.js.'},
       {ver:'v19-204',date:'2026-11-26',stability:'ok',memo:'🩹 <b>플래너 날짜 «연도 오독» 바로잡기</b> (원장 2026-11-26 「날짜 오독 보완도 해서 배포」). 11/16 플래너를 AI가 «2025.11.16»(작년)으로 읽어 10월판 점수 규칙이 안 걸리고 «365일 지각» → 점수 0 · 분석 멈춤이었다(학생은 연도를 안 쓰거나 작게 써서 AI가 짐작). 이제 AI가 읽은 날짜가 제출로 본 날짜와 <b>연도만 1년 다르고</b> 연도를 맞추면 3일 안이면 연도를 제출 연도로 고친다(내일 날짜도 같이, 기록 yearFixed). 날짜가 정말 다른 경우는 그대로 «다른 날짜» 검사에 걸린다. 학원앱 AI 분석과 서버 새벽 채점기(sync/planner_night_grader.js)가 같은 규칙. 부품 modules/pldate204_teacher.js · 검사 sync/test_planner_yearfix.js 7/7.'},
@@ -65763,7 +65764,7 @@ function vodManage(){
     moveSel+='<option value="">→ 미분류</option><option value="__new__">＋ 새 단원 만들어 이동</option></select>';
     wrap+='<div style="display:flex;align-items:center;gap:8px;background:#0d2240;border-radius:10px;padding:9px 13px;margin-top:4px;flex-wrap:wrap">'
       +'<span style="color:#fff;font-size:12px;font-weight:800">☑️ '+selN+'개 선택</span>'
-      +moveSel
+      +moveSel+((typeof vodFolderMoveSel==='function')?vodFolderMoveSel(fid):'')   /* ★ v19-207 */
       +'<button onclick="vodBulkOpen()" style="margin-left:auto;background:#1d6fe8;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:12px;font-weight:800;font-family:inherit;cursor:pointer">📤 일괄 배정 →</button>'
       +'<button onclick="vodBulkClearSel()" style="background:rgba(255,255,255,0.15);color:#fff;border:none;border-radius:8px;padding:8px 10px;font-size:11px;font-weight:700;font-family:inherit;cursor:pointer">해제</button></div>';
   }
@@ -106046,6 +106047,37 @@ window.exaSxSave = function(){ var v = EXA.sx[EXA.sxKey]; if (v) exaSave(EXA.sxK
     g.subs.push({ v: 'exmadmin', icon: '📝', label: '기말 대비 · 소식', act: function(){ VIEW = 'exmadmin'; exaKick(true); } });
   } catch(e){ try { console.error('[기말 대비 메뉴]', e); } catch(_){} }
 })();
+
+/* ═══════════════════════════════════════════════════════════════════
+ * v19-207: 🎬 강의실 — 선택한 영상을 «다른 폴더»로 옮기기
+ *   원장 2026-12-01 「공수1에 올려야 하는데 공수2에 잘못 올렸다 · 강의영상을 다른 폴더로 이동하는 기능」
+ *   영상을 체크하면 아래 남색 띠에 «📁 다른 폴더로 이동…» — 고르면 그 폴더의 맨 뒤(미분류)로 간다.
+ *   배정(lumen_vod_assign)·시청 기록은 영상 id 로 묶여 있어 그대로 따라간다. 단원은 폴더 소속이라 «미분류»가 된다.
+ *   옮긴 시각 movedAt 을 적는다 — 서버와 합칠 때 «나중에 옮긴 쪽»의 폴더·단원을 지킨다(build_app.py v19-207 rep).
+ *   그렇지 않으면 옛 자리를 기억하는 다른 기기(아이패드)가 다시 되돌려 놓는다(영상 합치기가 «이 기기 우선»이라서).
+ * ═══════════════════════════════════════════════════════════════════ */
+function vodFolderMoveSel(fid){
+  var fs = ((VOD_CATALOG && VOD_CATALOG.folders) || []).filter(function(f){ return f && f.id && f.id !== fid; });
+  if (!fs.length) return '';
+  var h = '<select aria-label="다른 폴더로 이동" onchange="vodBulkSetFolder(this.value);this.selectedIndex=0" style="background:rgba(255,255,255,0.12);color:#fff;border:1px solid rgba(255,255,255,0.3);border-radius:8px;padding:7px 8px;font-size:11px;font-family:inherit;cursor:pointer">'
+    + '<option value="">📁 다른 폴더로 이동…</option>';
+  fs.forEach(function(f){ h += '<option value="' + vodEsc(f.id) + '">→ ' + vodEsc(f.name) + '</option>'; });
+  return h + '</select>';
+}
+function vodBulkSetFolder(to){
+  if (!to){ render(); return; }
+  vodEnsure();
+  var from = vodDefaultFolder(), tf = (VOD_CATALOG.folders || []).filter(function(f){ return f.id === to; })[0];
+  if (!tf || to === from){ render(); return; }
+  var ids = Object.keys(VOD_VSEL).filter(function(k){ var v = VOD_VSEL[k] && vodVideoById(k); return v && v.folderId === from; });
+  if (!ids.length){ render(); return; }
+  if (!confirm(ids.length + '개 영상을 «' + tf.name + '» 폴더로 옮길까요?\n배정과 시청 기록은 그대로 따라가고, 단원은 «미분류»가 됩니다.')){ render(); return; }
+  var maxo = (VOD_CATALOG.videos || []).reduce(function(a, v){ return v.folderId === to ? Math.max(a, v.order || 0) : a; }, 0), now = new Date().toISOString();
+  ids.map(function(id){ return vodVideoById(id); }).sort(function(a, b){ return (a.order || 0) - (b.order || 0); }).forEach(function(v){ v.folderId = to; v.unitId = ''; v.order = ++maxo; v.movedAt = now; });
+  VOD_VSEL = {};
+  vodSaveCatalog(); vodToast(ids.length + '개 영상을 «' + tf.name + '» 폴더로 옮겼어요'); render();
+}
+window.vodBulkSetFolder = vodBulkSetFolder;
 
 /* ═══════════════════════════════════════════════════════════════════
  * v19-35~207: 📚 기출 분석 + 🎯 시험 대비 — 기준을 «수학비서 기출 DB»로 (docs/exam_prep_contract.md §8)
