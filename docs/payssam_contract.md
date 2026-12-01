@@ -1,5 +1,9 @@
 # 💳 결제선생(payssam) 수납 자동 연동 (원장 지시 2026-09-16)
 
+> ⚠ **2026-12-01 바뀜 (임시 · 원장 승인)**: 결제선생이 10월 말 내부 주소를 `manager-api.payssam.kr` → `gateway.payssam.kr/manager/api/…`(결제 `v4/payments/list` · 합계 `v4/payments/statistics` · 등록 청구서 `bill/management/v2/bills`)로 바꾸고 로그인에 **휴대폰 보안문자**를 넣었다. 새벽 수집(`payssam-collect.yml`)은 10/30부터 실패 → **껐다**.
+> 대신 **반자동**: 학원앱 v19-205 수강료 «💳 결제선생 자료 가져오기» → 원장 로그인 → 즐겨찾기 «💳 루멘 수납 보내기»(`docs/payssam_send.html`, 변환 `sync/payssam_v4.js`, 검사 `sync/test_payssam_v4.js`). 로그인된 탭의 인증으로 «읽기»만 하고, 열쇠는 저장·전송하지 않는다(학원앱으로는 정리된 자료만 postMessage). 미납 = 등록 청구서 × 달 − 그 달 결제(추정). **결제선생 공식 API가 나오면 이 방식은 걷어내고 API로 바꾼다.** 진단 도구 `docs/payssam_diag.html`.
+
+
 목표: 결제선생 매니저(manager.payssam.kr)의 청구·결제 내역을 매일 자동으로 가져와 학원앱 「운영 › 💳 수강료」에서 월 매출·학생별 납부·미납을 보고, 리그 설정에 「매출 대비 상금 비율」을 보인다.
 
 ## 0. 실측 (2026-09-16, GitHub Actions에서 5회 관찰 — sync/payssam_login_test.js)
