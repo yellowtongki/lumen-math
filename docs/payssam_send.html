@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>루멘 수납 보내기 즐겨찾기</title>
+<style>
+body{margin:0;background:#f1f5f9;font-family:-apple-system,"Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:#0f172a;padding:20px;line-height:1.7}
+.box{max-width:720px;margin:0 auto;background:#fff;border-radius:18px;padding:22px 24px;box-shadow:0 4px 16px rgba(0,0,0,.06)}
+h1{font-size:22px;margin:0 0 6px}h2{font-size:16px;margin:22px 0 6px}ol{padding-left:22px}li{margin:6px 0}
+.bm{display:inline-block;background:#16a34a;color:#fff;text-decoration:none;font-weight:900;border-radius:12px;padding:12px 18px;font-size:16px;cursor:grab}
+.bm.wait{background:#94a3b8;pointer-events:none}
+.ok{background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:12px;padding:10px 14px;font-size:14px}
+.note{background:#fff7ed;border:1.5px solid #fed7aa;border-radius:12px;padding:10px 14px;font-size:14px}
+</style></head><body><div class="box">
+<h1>💳 루멘 수납 보내기</h1>
+<p>결제선생에 <b>원장님이 로그인한 화면</b>에서 이 즐겨찾기를 누르면, 최근 4개월 결제 내역과 등록 청구서를 읽어 <b>학원앱 수강료 화면</b>으로 보내요.</p>
+<div class="ok">✅ 비밀번호는 쓰지 않아요 — 이미 로그인된 화면의 권한만 빌려 «읽기»만 해요. 결제선생 자료를 바꾸거나 청구서를 보내지 않아요.</div>
+
+<h2>① 즐겨찾기에 담기 (처음 한 번)</h2>
+<ol><li>즐겨찾기 막대가 안 보이면 <b>⌘ + Shift + B</b>(윈도우 Ctrl + Shift + B).</li>
+<li>아래 초록 단추를 <b>끌어서</b> 즐겨찾기 막대에 놓아요. (누르지 말고 끌기)</li></ol>
+<p><a class="bm wait" id="bm" href="#">⏳ 준비 중…</a></p>
+
+<h2>② 쓰기</h2>
+<ol>
+<li>학원앱 <b>운영 › 💳 수강료</b>에서 <b>«💳 결제선생 자료 가져오기»</b> → <b>«결제선생 열기»</b>를 눌러요. (새 창으로 결제선생이 열려요)</li>
+<li>결제선생에 로그인해요(휴대폰 보안문자 포함). <b>«결제 내역»</b> 화면으로 가요.</li>
+<li>즐겨찾기 <b>«💳 루멘 수납 보내기»</b>를 누르고, 안내가 나오면 화면의 <b>날짜(기간)를 한 번 바꿔요.</b> (열쇠를 빌리는 단계)</li>
+<li>«✅ 학원앱으로 보냈어요»가 뜨면 끝 — 학원앱 수강료 화면이 저절로 새로 고쳐져요.</li>
+</ol>
+<div class="note">결제선생을 학원앱 단추가 아닌 다른 곳에서 열었으면 학원앱으로 바로 못 보내요. 그때는 «📋 복사됐어요»가 뜨니, 학원앱 «💳 결제선생 자료 가져오기» 창의 <b>붙여넣기 칸</b>에 붙여 넣으세요.</div>
+</div>
+<script>
+/* 결제선생 화면 안에서 돈다 — PSV4(sync/payssam_v4.js)가 함께 들어간다 */
+var SEND = function(PSV4){
+  var APP_ORIGIN = 'https://yellowtongki.github.io';
+  if (!/payssam\.kr$/.test(location.hostname)) { alert('결제선생 매니저(manager.payssam.kr) 화면에서 눌러 주세요.'); return; }
+  var box = document.getElementById('lumen-pay'); if (box) box.remove();
+  box = document.createElement('div'); box.id = 'lumen-pay';
+  box.style.cssText = 'position:fixed;top:12px;right:12px;z-index:2147483647;width:min(460px,92vw);background:#052e16;color:#dcfce7;font:14px/1.6 -apple-system,sans-serif;padding:14px 16px;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.4);white-space:pre-wrap';
+  document.body.appendChild(box);
+  function say(t){ box.textContent = '💳 루멘 수납 보내기\n\n' + t; }
+  var X = window.__lumenOrigXHR || XMLHttpRequest; window.__lumenOrigXHR = X;
+  function call(path, body){ return new Promise(function(res, rej){ var x = new X(); x.open('POST', 'https://gateway.payssam.kr' + path);
+    x.setRequestHeader('accept', 'application/json'); x.setRequestHeader('content-type', 'application/json'); x.setRequestHeader('authorization', window.__lumenPayAuth.a);
+    x.onload = function(){ if (x.status >= 200 && x.status < 300) { try { res(JSON.parse(x.responseText)); } catch (e) { rej(new Error('응답 읽기 실패')); } } else rej(new Error('결제선생 응답 ' + x.status)); };
+    x.onerror = function(){ rej(new Error('연결 실패')); }; x.send(JSON.stringify(body)); }); }
+  function kst(){ return new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10); }
+  async function run(){
+    try {
+      var mc = window.__lumenPayAuth.m, nowIso = new Date().toISOString(), months = PSV4.monthsBack(nowIso, 4), from = months[0] + '-01', to = kst();
+      var rows = [], page = 1, total = 1;
+      do {
+        say('결제 내역 읽는 중… (' + page + '/' + total + '쪽)');
+        var j = await call('/manager/api/v4/payments/list', { merchantCode: mc, paymentSearchStatus: 'ALL', billSearchType: 'ALL', paymentSearchType: 'ALL', billSearchStatus: 'ALL', taxType: 'ALL', search: '', approvedFrom: from, approvedTo: to, rowNumber: 'number', currentPage: page });
+        rows = rows.concat(j.info || []); total = (j.pageInfo && j.pageInfo.totalPage) || 1; page++;
+      } while (page <= total && page <= 60);
+      say('등록 청구서 읽는 중…');
+      var bj = await call('/manager/api/bill/management/v2/bills', { keyword: 'string', merchantCode: mc, orderType: 'REGISTER_DATE_DESCENDING' });
+      var payload = PSV4.transform(rows, bj.info || [], nowIso, 4), mm = payload.pay_monthly.byMonth;
+      var sum = months.map(function(m){ var x = mm[m]; return m + ' · 결제 ' + x.paid.count + '건 ' + x.paid.amount.toLocaleString() + '원 · 미납 ' + x.unpaid.count + '건'; }).join('\n');
+      var msg = { type: 'lumen-payssam-v4', payload: payload };
+      var sent = false; try { if (window.opener && !window.opener.closed) { window.opener.postMessage(msg, APP_ORIGIN); sent = true; } } catch (e) {}
+      var copied = false; try { await navigator.clipboard.writeText(JSON.stringify(msg)); copied = true; } catch (e) {}
+      say((sent ? '✅ 학원앱으로 보냈어요!\n' : (copied ? '📋 복사됐어요 — 학원앱 «결제선생 자료 가져오기» 창의 붙여넣기 칸에 붙여 넣으세요.\n' : '⚠ 학원앱 창을 못 찾았어요. 학원앱 단추로 결제선생을 다시 열어 주세요.\n'))
+        + '\n결제 ' + rows.length + '줄 · 등록 청구서 ' + (bj.info || []).length + '장\n\n' + sum);
+    } catch (e) { say('⚠ 실패: ' + (e && e.message || e) + '\n결제선생에 다시 로그인한 뒤 한 번 더 눌러 주세요.'); }
+  }
+  if (window.__lumenPayAuth && window.__lumenPayAuth.a) { run(); return; }
+  say('열쇠를 빌리는 중이에요.\n\n화면의 날짜(기간)를 한 번 바꾸거나 «조회»를 눌러 주세요.\n(결제 내역 화면에서)');
+  if (!window.__lumenPayHook) {
+    window.__lumenPayHook = true;
+    var oOpen = X.prototype.open, oSet = X.prototype.setRequestHeader, oSend = X.prototype.send;
+    X.prototype.open = function(m, u){ this.__lp = String(u || ''); return oOpen.apply(this, arguments); };
+    X.prototype.setRequestHeader = function(k, v){ if (/gateway\.payssam\.kr/.test(this.__lp || '') && String(k).toLowerCase() === 'authorization') this.__la = v; return oSet.apply(this, arguments); };
+    X.prototype.send = function(body){
+      try { if (this.__la && !(window.__lumenPayAuth && window.__lumenPayAuth.a)) { var o = JSON.parse(body || '{}'); if (o.merchantCode) { window.__lumenPayAuth = { a: this.__la, m: o.merchantCode }; setTimeout(run, 300); } } } catch (e) {}
+      return oSend.apply(this, arguments); };
+  }
+};
+fetch('../sync/payssam_v4.js', { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(src){
+  var bm = document.getElementById('bm');
+  bm.href = 'javascript:(function(){var module;' + src + ';(' + SEND.toString() + ')(window.PSV4);})();void 0';
+  bm.textContent = '💳 루멘 수납 보내기'; bm.className = 'bm';
+  bm.addEventListener('click', function(e){ e.preventDefault(); alert('누르지 말고, 즐겨찾기 막대로 끌어다 놓아 주세요 🙂'); });
+}).catch(function(){ document.getElementById('bm').textContent = '⚠ 준비 실패 — 새로고침해 주세요'; });
+</script>
+</body></html>
