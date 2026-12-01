@@ -98,6 +98,11 @@ var DIAG2 = function(){
   var cl = document.createElement('button'); cl.textContent = '✕ 닫기'; cl.onclick = function(){ box.remove(); };
   [cp, cl].forEach(function(b){ b.style.cssText = 'border:0;border-radius:8px;padding:4px 10px;font-weight:900;cursor:pointer'; bar.appendChild(b); });
   box.appendChild(bar); box.appendChild(pre); document.body.appendChild(box);
+  /* 누르자마자: 저장 칸(vuex · payssamStorage)의 «모양»만 — 열쇠가 어디 있는지 찾으려고 (값은 안 보임) */
+  function stShape(st, nm){ try { for (var i = 0; i < st.length; i++){ var k = st.key(i); if (!/vuex|payssam|user|auth|token/i.test(k)) continue; var raw = st.getItem(k), v = null; try { v = JSON.parse(raw); } catch (x) { v = null; }
+      lines.push('■ ' + nm + ' «' + k + '»: ' + (v && typeof v === 'object' ? shape(v) : ('글 ' + String(raw).length + '자'))); } } catch (x) { lines.push('■ ' + nm + ' 읽기 실패'); } }
+  stShape(sessionStorage, 'sessionStorage'); stShape(localStorage, 'localStorage'); lines.push('');
+  pre.textContent = '🔎 진단 2 · 엿듣는 중… (날짜를 바꾸거나 «조회»·다음 쪽을 눌러 보세요)\n\n' + lines.join('\n');
   function note(method, url, hdrNames, body, resp){
     try {
       var u = new URL(url, location.href); if (!/gateway\.payssam\.kr/.test(u.host)) return; if (!/payment|bill|student|calculate|statistic/i.test(u.pathname)) return;
