@@ -31,6 +31,16 @@ code{background:#f1f5f9;border-radius:6px;padding:1px 6px}
 <li>오른쪽 위에 검은 창이 뜨면 <b>화면 사진(캡처)</b>을 찍어 Claude 에게 보내 주세요. 다른 메뉴(학생 · 결제)에서도 한 번씩 눌러 주시면 더 좋아요.</li>
 </ol>
 <div class="note">창의 «📋 복사» 단추를 누르면 같은 내용이 글로 복사돼요. 사진 대신 채팅에 붙여 넣어도 돼요.</div>
+
+<h2>③ 두 번째 진단 — 결제 목록 «조회 조건» 보기</h2>
+<p>아래 단추도 즐겨찾기 막대로 끌어 놓아요.</p>
+<p><a class="bm" id="bm2" href="#" style="background:#7c3aed">🔎 결제선생 진단 2</a></p>
+<ol>
+<li>결제선생 <b>«결제 내역»</b> 화면에서 즐겨찾기 <b>«🔎 결제선생 진단 2»</b>를 눌러요. 오른쪽 위에 «엿듣는 중» 창이 떠요.</li>
+<li>그 상태에서 화면의 <b>날짜(기간)를 바꾸거나 «조회»·다음 쪽</b>을 한 번 눌러요.</li>
+<li>창에 결제 목록을 부른 <b>조건 이름</b>(기간·쪽 번호 등)과 받은 자료의 <b>칸 이름</b>이 나와요. 사진이나 «📋 복사»로 보내 주세요.</li>
+</ol>
+<div class="ok">이것도 값은 가려요 — 날짜·쪽 번호·건수처럼 개인정보가 아닌 것만 보이고, 이름·전화·금액·토큰은 «***»로 나와요.</div>
 </div>
 <script>
 /* 결제선생 화면 안에서 돌아가는 진단 코드 — 값은 지우고 «모양»만 모은다 */
@@ -71,6 +81,47 @@ var DIAG = function(){
   [cp, cl].forEach(function(b){ b.style.cssText = 'border:0;border-radius:8px;padding:4px 10px;font-weight:900;cursor:pointer'; bar.appendChild(b); });
   box.insertBefore(bar, box.firstChild); document.body.appendChild(box);
 };
+/* 진단 2: 결제선생 화면이 gateway 에 보내는 «요청 모양»(조건 이름·헤더 이름)과 받은 자료의 «칸 이름»만 엿본다 */
+var DIAG2 = function(){
+  if (window.__lumenDiag2) { alert('이미 엿듣는 중이에요. 날짜를 바꾸거나 조회를 눌러 보세요.'); return; }
+  window.__lumenDiag2 = true;
+  var SAFE = /date|day|from|to|start|end|page|size|limit|offset|sort|order|status|type|month|year|period|search|merchant|count|total/i;
+  var BAD = /name|phone|tel|mobile|token|auth|password|card|account|amount|price|email|address|birth/i;
+  function mask(k, v){ if (BAD.test(k)) return '***'; if (v == null || typeof v === 'object') return v; return SAFE.test(k) ? v : (typeof v); }
+  function maskObj(o, d){ d = d || 0; if (!o || typeof o !== 'object' || d > 2) return o; if (Array.isArray(o)) return '[' + o.length + '개]'; var r = {}; Object.keys(o).forEach(function(k){ var v = o[k]; r[k] = (v && typeof v === 'object') ? maskObj(v, d + 1) : mask(k, v); }); return r; }
+  function shape(v, d){ d = d || 0; if (d > 3) return '…'; if (Array.isArray(v)) return '[' + v.length + '개 ' + (v.length ? shape(v[0], d + 1) : '') + ']'; if (v && typeof v === 'object') { var ks = Object.keys(v); var big = ks.filter(function(k){ return v[k] && typeof v[k] === 'object'; }); return '{' + ks.slice(0, 40).join(', ') + (big.length ? ' | ' + big.map(function(k){ return k + ':' + shape(v[k], d + 1); }).join(' ; ') : '') + '}'; } return typeof v; }
+  var lines = [];
+  var box = document.createElement('div'); box.style.cssText = 'position:fixed;top:12px;right:12px;z-index:2147483647;width:min(620px,94vw);max-height:82vh;overflow:auto;background:#1e1b4b;color:#e0e7ff;font:12px/1.6 monospace;padding:12px 14px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.4);white-space:pre-wrap';
+  var bar = document.createElement('div'); bar.style.cssText = 'display:flex;gap:6px;justify-content:flex-end;margin-bottom:6px';
+  var pre = document.createElement('div'); pre.textContent = '🔎 진단 2 · 엿듣는 중…\n날짜(기간)를 바꾸거나 «조회»·다음 쪽을 눌러 보세요.';
+  var cp = document.createElement('button'); cp.textContent = '📋 복사'; cp.onclick = function(){ var t = lines.join('\n'); try { navigator.clipboard.writeText(t); cp.textContent = '✓ 복사됨'; } catch (x) { prompt('복사해서 쓰세요', t); } };
+  var cl = document.createElement('button'); cl.textContent = '✕ 닫기'; cl.onclick = function(){ box.remove(); };
+  [cp, cl].forEach(function(b){ b.style.cssText = 'border:0;border-radius:8px;padding:4px 10px;font-weight:900;cursor:pointer'; bar.appendChild(b); });
+  box.appendChild(bar); box.appendChild(pre); document.body.appendChild(box);
+  function note(method, url, hdrNames, body, resp){
+    try {
+      var u = new URL(url, location.href); if (!/gateway\.payssam\.kr/.test(u.host)) return; if (!/payment|bill|student|calculate|statistic/i.test(u.pathname)) return;
+      var q = {}; u.searchParams.forEach(function(v, k){ q[k] = mask(k, v); });
+      var b = null; try { b = body ? maskObj(typeof body === 'string' ? JSON.parse(body) : body) : null; } catch (x) { b = '(글 ' + String(body).length + '자)'; }
+      var r = null; try { r = shape(typeof resp === 'string' ? JSON.parse(resp) : resp); } catch (x) { r = '(읽기 실패)'; }
+      lines.push('▶ ' + method + ' ' + u.host + u.pathname);
+      lines.push('  주소 조건: ' + JSON.stringify(q));
+      if (b) lines.push('  보낸 내용: ' + JSON.stringify(b));
+      lines.push('  헤더 이름: ' + hdrNames.join(', '));
+      lines.push('  받은 자료 모양: ' + r); lines.push('');
+      pre.textContent = '🔎 진단 2 (값은 가림)\n\n' + lines.join('\n');
+    } catch (x) {}
+  }
+  var oOpen = XMLHttpRequest.prototype.open, oSend = XMLHttpRequest.prototype.send, oSet = XMLHttpRequest.prototype.setRequestHeader;
+  XMLHttpRequest.prototype.open = function(m, u){ this.__ld = { m: m, u: u, h: [] }; return oOpen.apply(this, arguments); };
+  XMLHttpRequest.prototype.setRequestHeader = function(k){ if (this.__ld) this.__ld.h.push(String(k).toLowerCase()); return oSet.apply(this, arguments); };
+  XMLHttpRequest.prototype.send = function(body){ var x = this, d = x.__ld; if (d) x.addEventListener('load', function(){ note(d.m, d.u, d.h, body, x.responseText); }); return oSend.apply(this, arguments); };
+  var oFetch = window.fetch; window.fetch = function(input, init){ var u = (input && input.url) || input, m = (init && init.method) || 'GET', h = [];
+    try { var hh = init && init.headers; if (hh) { if (typeof hh.forEach === 'function') hh.forEach(function(v, k){ h.push(k); }); else Object.keys(hh).forEach(function(k){ h.push(k.toLowerCase()); }); } } catch (x) {}
+    return oFetch.apply(this, arguments).then(function(res){ try { res.clone().text().then(function(t){ note(m, u, h, init && init.body, t); }); } catch (x) {} return res; }); };
+};
+document.getElementById('bm2').href = 'javascript:(' + DIAG2.toString() + ')();void 0';
+document.getElementById('bm2').addEventListener('click', function(e){ e.preventDefault(); alert('누르지 말고, 즐겨찾기 막대로 끌어다 놓아 주세요 🙂'); });
 document.getElementById('bm').href = 'javascript:(' + DIAG.toString() + ')();void 0';
 document.getElementById('bm').addEventListener('click', function(e){ e.preventDefault(); alert('누르지 말고, 즐겨찾기 막대로 끌어다 놓아 주세요 🙂'); });
 </script>
