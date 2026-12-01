@@ -14,7 +14,8 @@ const t = (name, ok, info) => { ok ? pass++ : fail++; console.log((ok ? '✅' : 
   const ids = {}; let bad = [];
   OX.sets.forEach((s) => { if (ids[s.id]) bad.push('중복 ' + s.id); ids[s.id] = 1; if (s.items.length !== 5) bad.push(s.id + ' 5개 아님'); const nT = s.items.filter((x) => x.a === true).length; if (nT === 0 || nT === 5) bad.push(s.id + ' 참·거짓 한쪽뿐'); s.items.forEach((x) => { if (typeof x.a !== 'boolean' || !x.s || !x.why) bad.push(s.id + ' 모양'); }); });
   const g = {}; OX.sets.forEach((s) => { g[s.grade] = (g[s.grade] || 0) + 1; });
-  t('문장 자료: 묶음 ' + OX.sets.length + '개 · 묶음마다 5문장 · 참/거짓 섞임 · 학년 5개', bad.length === 0 && ['중1', '중2', '중3', '고1', '고2'].every((k) => g[k] >= 4), bad.join(' / ') + JSON.stringify(g));
+  const tb = OX.sets.filter((x) => /^tb-/.test(x.id)); const tbBad = tb.filter((x) => !x.school || !x.book || x.items.some((y) => !(y.page > 0)));
+  t('문장 자료: 묶음 ' + OX.sets.length + '개 · 묶음마다 5문장 · 참/거짓 섞임 · 교과서 묶음 ' + tb.length + '개는 학교·출판사·쪽수 있음', bad.length === 0 && tb.length >= 29 && tbBad.length === 0, bad.join(' / ') + JSON.stringify(tbBad.map((x) => x.id)));
 })();
 const px = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 const it = (k, y, no, a, at, u, tt, s) => ({ k, y, no, sc: 4, a, at, d: 3, img: px, u, t: tt, s: s || tt });
@@ -41,7 +42,9 @@ const SX = { school: '옥길중', grade: '중1', sem: '2', term: '기말', at: '
     await pg.evaluate(() => exmLoad(true)); await pg.waitForTimeout(400);
     return { pg, errs, ctx };
   };
-  const sets = OX.sets.map((s) => Object.assign({}, s, { on: s.grade === '중1' }));
+  /* 중1 «교과서» 묶음만 켠다(옥길중 · 범박중 둘 다) — 옥길중 학생에게는 옥길중 것 5개만 보여야 한다 */
+  const sets = OX.sets.map((s) => Object.assign({}, s, { on: s.grade === '중1' && /^tb-/.test(s.id) }));
+  const SET0 = OX.sets.filter((s) => s.id === 'tb-옥길중-중1-1')[0];
   const ME = { id: 'S1', lumen_rec_code: 'AAA111', name: '○○○', grade: '중학교 1학년', school: '옥길중학교', group: 'M4' };
   let o = await open({ 'sx_옥길중_중1': SX, ox_sets: { sets }, 'sx_범박중_중1': SX }, ME); let pg = o.pg;
   t('버전 v2-168', (await pg.evaluate(() => STU_VER)) === 'v2-168');
@@ -83,15 +86,15 @@ const SX = { school: '옥길중', grade: '중1', sem: '2', term: '기말', at: '
   /* 🔎 개념 O/X */
   await pg.evaluate(() => go('screen-ox')); await pg.waitForTimeout(300);
   const ol = await pg.evaluate(() => Array.from(document.querySelectorAll('#ox-body .exm-set')).map((b) => b.innerText.replace(/\s+/g, ' ')));
-  t('⑧ O/X 목록: 중1 묶음 5개만(다른 학년·꺼진 것 없음) · «아직 안 해 봤어요»', ol.length === 5 && /^다각형/.test(ol[0]) && /아직 안 해 봤어요/.test(ol[0]) && !ol.some((x) => /닮음|삼각비|명제|적분/.test(x)), JSON.stringify(ol));
+  t('⑧ O/X 목록: 우리 학교(옥길중) 중1 교과서 묶음 5개만(다른 학교·다른 학년·꺼진 것 없음) · «아직 안 해 봤어요»', ol.length === 5 && /^다각형/.test(ol[0]) && /아직 안 해 봤어요/.test(ol[0]) && !ol.some((x) => /닮음|삼각비|명제|적분/.test(x)) && /우리 학교 교과서 문제 유형에서 뽑은/.test(await pg.evaluate(() => document.querySelector('#ox-body .exm-top').innerText)), JSON.stringify(ol));
   await pg.evaluate(() => exmOxStart(0)); await pg.waitForTimeout(100);
   const first = await pg.evaluate(() => ({ st: document.querySelector('#ox-body .exm-st').innerText, btn: document.querySelectorAll('#ox-body .exm-ox button').length, fb: !!document.querySelector('#ox-body .exm-fb') }));
-  t('⑧ 첫 문장 + ○/× 단추 · 이유는 아직 안 보임', first.st === OX.sets[0].items[0].s && first.btn === 2 && !first.fb, JSON.stringify(first));
+  t('⑧ 첫 문장 + ○/× 단추 · 이유는 아직 안 보임', first.st === SET0.items[0].s && first.btn === 2 && !first.fb, JSON.stringify(first));
   /* 1번 맞힘 · 2번 틀림(내 말 쓰기) · 나머지 맞힘 */
-  const A = OX.sets[0].items.map((x) => x.a);
+  const A = SET0.items.map((x) => x.a);
   await pg.evaluate((a) => exmOxPick(a), A[0]);
   let fb = await pg.evaluate(() => ({ cls: document.querySelector('#ox-body .exm-fb').className, txt: document.querySelector('#ox-body .exm-fb').innerText.replace(/\s+/g, ' '), my: !!document.getElementById('exm-my') }));
-  t('⑨ 맞히면 «⭕ 맞았어요» + 이유 · 쓰기 칸 없음', /ok/.test(fb.cls) && /맞았어요/.test(fb.txt) && fb.txt.indexOf(OX.sets[0].items[0].why.slice(0, 10)) >= 0 && !fb.my, JSON.stringify(fb));
+  t('⑨ 맞히면 «⭕ 맞았어요» + 이유 + «📖 비상 교과서 n쪽 유형» · 쓰기 칸 없음', /ok/.test(fb.cls) && /맞았어요/.test(fb.txt) && fb.txt.indexOf('📖 비상 교과서 ' + SET0.items[0].page + '쪽 유형') >= 0 && fb.txt.indexOf(SET0.items[0].why.slice(0, 10)) >= 0 && !fb.my, JSON.stringify(fb));
   await pg.evaluate(() => exmOxNext()); await pg.evaluate((a) => exmOxPick(!a), A[1]);
   fb = await pg.evaluate(() => ({ cls: document.querySelector('#ox-body .exm-fb').className, txt: document.querySelector('#ox-body .exm-fb').innerText.replace(/\s+/g, ' '), my: !!document.getElementById('exm-my') }));
   t('⑨ 틀리면 «❌ 틀렸어요 — 이 문장은 거짓» + 이유 + «내 말로 써 보기» 칸', /no/.test(fb.cls) && /틀렸어요 — 이 문장은 거짓/.test(fb.txt) && fb.my, JSON.stringify(fb));
@@ -101,7 +104,7 @@ const SX = { school: '옥길중', grade: '중1', sem: '2', term: '기말', at: '
   t('⑩ 결과 4/5 · 다섯 문장 다시 보기 · 틀린 문장에 내가 쓴 말', end.big === '4/5' && end.rv.length === 5 && /no/.test(end.rv[1]) && /내가 쓴 말: 외각의 합은 항상 360도/.test(end.rv[1]), JSON.stringify(end.rv[1]));
   await pg.waitForTimeout(1600);
   const ov = await pg.evaluate(() => __ST['ox_log_AAA111']);
-  t('⑩ 기록 저장 ox_log_AAA111 (best 4 · 1번 해 봄 · 틀린 문장 1번에 내 말)', !!ov && ov.sets['m1-polygon'].best === 4 && ov.sets['m1-polygon'].n === 1 && ov.sets['m1-polygon'].wrong['1'].my === '외각의 합은 항상 360도', JSON.stringify(ov));
+  t('⑩ 기록 저장 ox_log_AAA111 (best 4 · 1번 해 봄 · 틀린 문장 1번에 내 말)', !!ov && ov.sets['tb-옥길중-중1-1'].best === 4 && ov.sets['tb-옥길중-중1-1'].n === 1 && ov.sets['tb-옥길중-중1-1'].wrong['1'].my === '외각의 합은 항상 360도', JSON.stringify(ov));
   if (SHOT) await pg.screenshot({ path: path.join(SHOT, 'exm_ox_end.png'), fullPage: true });
   await pg.evaluate(() => exmOxQuit());
   t('⑩ 목록으로 → «최고 4 / 5 · 1번 해 봄»', /최고 4 \/ 5 · 1번 해 봄/.test(await pg.evaluate(() => document.querySelector('#ox-body .exm-set').innerText.replace(/\s+/g, ' '))));

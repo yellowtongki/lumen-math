@@ -25979,7 +25979,7 @@ function exmCode(){ return (window.studentInfo && studentInfo.lumen_rec_code) ? 
 function exmSchool(){ return String((window.studentInfo && (studentInfo.school || studentInfo.lumen_school)) || '').replace(/\s/g, '').replace('고등학교', '고').replace('중학교', '중'); }
 function exmGrade(){ var m = String((window.studentInfo && studentInfo.grade) || '').match(/(중|고)[^0-9]*([1-3])/); return m ? (m[1] + m[2]) : ''; }
 /* 📖 출처 — 교과서 쪽 (묶음 book · 문장 page) */
-function exmSrc(set, it){ if (!set || !it || !it.page) return ''; return '📖 ' + exmEsc(set.book ? set.book + ' 교과서 ' : '교과서 ') + it.page + '쪽'; }
+function exmSrc(set, it){ if (!set || !it || !it.page) return ''; return '📖 ' + exmEsc(set.book ? set.book + ' 교과서 ' : '교과서 ') + it.page + '쪽 유형'; }   /* 매쓰플랫 교과서 은행 = 그 쪽 문제와 같은 유형(숫자는 다를 수 있다) */
 function exmSb(){ return (typeof tdSb === 'function') ? tdSb() : (window.sb || null); }
 /* 주관식 정답의 수식 글자를 읽기 쉽게 */
 function exmAns(a){
@@ -26087,7 +26087,7 @@ window.exmOxRender = function(){
   if (!EXM.loaded){ body.innerHTML = '<div class="exm-empty">⏳ 불러오는 중…</div>'; exmLoad().then(function(){ if (EXM.loaded) exmOxRender(); }); return; }
   if (!EXM.ox.length){ body.innerHTML = '<div class="exm-empty">🔎 아직 준비된 개념 점검이 없어요</div>'; return; }
   if (EXM.set) return exmOxPlay();
-  var h = '<div class="exm-top"><div class="t">🔎 개념 O/X 점검</div><div class="s">' + (EXM.ox.some(function(x){ return x.book; }) ? '우리 학교 교과서 문제에서 뽑은 문장이에요. ' : '') + '문장 5개가 참인지 거짓인지 골라 보세요. 틀리면 바로 이유가 나와요.</div></div>';
+  var h = '<div class="exm-top"><div class="t">🔎 개념 O/X 점검</div><div class="s">' + (EXM.ox.some(function(x){ return x.book; }) ? '우리 학교 교과서 문제 유형에서 뽑은 문장이에요. ' : '') + '문장 5개가 참인지 거짓인지 골라 보세요. 틀리면 바로 이유가 나와요.</div></div>';
   EXM.ox.forEach(function(s, i){ var l = (EXM.oxLog.sets || {})[s.id];
     h += '<button type="button" class="exm-set" onclick="exmOxStart(' + i + ')"><b>' + exmEsc(s.unit) + '</b><span>' + (l ? '최고 ' + l.best + ' / ' + s.items.length + ' · ' + l.n + '번 해 봄' : '아직 안 해 봤어요') + '</span><i class="' + (l && l.best === s.items.length ? 'full' : '') + '">' + (l ? (l.best === s.items.length ? '💯' : l.best + '/' + s.items.length) : '시작 ›') + '</i></button>'; });
   body.innerHTML = h;
