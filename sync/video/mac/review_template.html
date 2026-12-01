@@ -1,0 +1,62 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>편집본 확인</title>
+<style>
+:root{color-scheme:dark}
+body{margin:0;background:#16181b;color:#e8e8e8;font:14px -apple-system,sans-serif}
+#top{position:sticky;top:0;z-index:5;background:#16181b;border-bottom:1px solid #333;padding:10px 16px;display:flex;gap:16px;align-items:flex-start}
+video{width:520px;border-radius:6px;background:#000}
+#side{flex:1;min-width:0}
+h1{font-size:16px;margin:0 0 6px}
+button{background:#2b3036;color:#e8e8e8;border:1px solid #444;border-radius:6px;padding:6px 10px;font-size:13px;cursor:pointer}
+button.on{background:#0a84ff;border-color:#0a84ff}
+#list{margin-top:8px;max-height:150px;overflow:auto;display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:#4a1f1f;border:1px solid #a33;border-radius:12px;padding:3px 9px;cursor:pointer;font-variant-numeric:tabular-nums}
+.chip.mid{background:#3a3320;border-color:#a8873a}
+#rows{padding:10px 16px 60px;width:1200px}
+.row{position:relative;margin-bottom:10px;cursor:pointer}
+.lab{position:absolute;left:-0px;top:2px;background:#000a;padding:1px 6px;border-radius:4px;font-size:12px;z-index:2}
+.th{height:56px;background-image:url(thumbs.jpg);background-size:1200px auto;background-repeat:no-repeat}
+canvas{display:block;width:1200px;height:54px;background:#0e1012}
+.sil{position:absolute;top:0;bottom:0;background:#ff453a55;border-left:1px solid #ff453a;border-right:1px solid #ff453a;pointer-events:none}
+.sil span{position:absolute;bottom:2px;left:2px;font-size:11px;color:#fff;white-space:nowrap}
+.cut{position:absolute;top:0;bottom:0;right:0;background:#000c;pointer-events:none}
+#ph{position:absolute;top:0;bottom:0;width:2px;background:#ffd60a;pointer-events:none;z-index:3}
+small{color:#9aa}
+</style>
+<div id="top"><video id="v" src="proxy.mp4" controls preload="auto"></video>
+<div id="side"><h1 id="nm"></h1><div id="sum"></div>
+<p><button id="prev">◀ 이전 무음</button> <button id="next">다음 무음 ▶</button>
+<button id="skip">무음 건너뛰며 재생</button>
+<button data-r="1">1배</button> <button data-r="1.5">1.5배</button> <button data-r="2">2배</button></p>
+<small>아래 줄을 누르면 그 지점으로 갑니다 · 한 줄이 1분 · 빨간 띠가 무음 · 스페이스 재생/멈춤 · ←→ 5초 · N 다음 무음</small>
+<div id="list"></div></div></div>
+<div id="rows"></div>
+<script>
+const D=/*DATA*/;const v=document.getElementById('v'),rows=document.getElementById('rows'),W=1200;
+const f=t=>{t=Math.max(0,t);return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')};
+document.getElementById('nm').textContent=D.name;
+const tot=D.sil.reduce((s,[a,b])=>s+b-a,0),long=D.sil.filter(([a,b])=>b-a>=2);
+document.getElementById('sum').textContent=`길이 ${f(D.dur)} · 무음 ${D.sil.length}곳(합 ${Math.round(tot)}초) · 2초 넘는 무음 ${long.length}곳`;
+const list=document.getElementById('list');
+D.sil.filter(([a,b])=>b-a>=1.5).forEach(([a,b])=>{const c=document.createElement('span');c.className='chip'+(b-a<3?' mid':'');c.textContent=`${f(a)} · ${(b-a).toFixed(1)}초`;c.onclick=()=>{v.currentTime=Math.max(0,a-1);v.play()};list.append(c)});
+const ph=document.createElement('div');ph.id='ph';
+const n=Math.ceil(D.dur/60);
+for(let r=0;r<n;r++){const row=document.createElement('div');row.className='row';
+ const th=document.createElement('div');th.className='th';th.style.backgroundPosition=`0 ${-r*56}px`;
+ const c=document.createElement('canvas');c.width=W;c.height=54;const g=c.getContext('2d');g.fillStyle='#34c759';
+ for(let i=0;i<600;i++){const p=D.peak[r*600+i];if(p===undefined)break;const h=Math.max(1,Math.sqrt(p)*52);g.fillRect(i*2,54-h,2,h)}
+ const lab=document.createElement('div');lab.className='lab';lab.textContent=f(r*60);
+ row.append(lab,th,c);
+ D.sil.forEach(([a,b])=>{const s=Math.max(a,r*60),e=Math.min(b,r*60+60);if(e<=s)return;const d=document.createElement('div');d.className='sil';d.style.left=(s-r*60)/60*W+'px';d.style.width=Math.max(2,(e-s)/60*W)+'px';if(b-a>=1.5&&s==a)d.innerHTML=`<span>${(b-a).toFixed(1)}초</span>`;row.append(d)});
+ if(r==n-1){const k=document.createElement('div');k.className='cut';k.style.left=(D.dur-r*60)/60*W+'px';row.append(k)}
+ row.onclick=e=>{const x=e.clientX-row.getBoundingClientRect().left;v.currentTime=Math.min(D.dur,r*60+x/W*60);v.play()};
+ rows.append(row)}
+let skip=false;
+function tick(){const t=v.currentTime,r=Math.min(n-1,Math.floor(t/60)),row=rows.children[r];if(ph.parentNode!==row)row.append(ph);ph.style.left=(t-r*60)/60*W+'px';
+ if(skip&&!v.paused){const s=D.sil.find(([a,b])=>b-a>=1&&t>a+0.3&&t<b-0.4);if(s)v.currentTime=s[1]-0.3}
+ requestAnimationFrame(tick)}tick();
+const jump=d=>{const t=v.currentTime;const s=d>0?D.sil.find(([a,b])=>b-a>=1.5&&a-1>t+0.2):[...D.sil].reverse().find(([a,b])=>b-a>=1.5&&a-1<t-1.5);if(s){v.currentTime=Math.max(0,s[0]-1);v.play()}};
+document.getElementById('next').onclick=()=>jump(1);document.getElementById('prev').onclick=()=>jump(-1);
+document.getElementById('skip').onclick=e=>{skip=!skip;e.target.classList.toggle('on',skip)};
+document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>v.playbackRate=+b.dataset.r);
+document.onkeydown=e=>{if(e.key==' '){e.preventDefault();v.paused?v.play():v.pause()}if(e.key=='ArrowRight')v.currentTime+=5;if(e.key=='ArrowLeft')v.currentTime-=5;if(e.key=='n'||e.key=='N')jump(1)};
+</script></html>
