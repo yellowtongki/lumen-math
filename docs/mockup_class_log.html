@@ -1,0 +1,253 @@
+<title>오늘 수업 기록 시안</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&family=Nanum+Pen+Script&display=swap">
+<style>
+/* 배치: 흐름 한 줄 → 학생 화면 3단계 → 원장 확인 화면 → 피드백에 들어간 모습 → 남은 결정 */
+:root{
+  --bg:#e7ebf3; --fg:#0d2240; --sub:#55627a; --line:#cbd3e1; --card:#fff; --soft:#f3f6fb;
+  --navy:#0d2240; --gold:#b45309; --goldbg:#fff4e0; --green:#0f9d6b; --greenbg:#e3f7ee; --red:#dc2626; --redbg:#fee2e2; --blue:#1d4ed8; --bluebg:#e6eeff;
+  /* 앱 화면 속(테마와 상관없이 밝은 화면) */
+  --p-bg:#f3f6fb; --p-card:#fff; --p-ink:#0d2240; --p-mute:#8693a8; --p-line:#e6eaf1;
+  /* 종이(실물이라 늘 밝다) */
+  --paper:#fbf8ef; --ink:#14284a; --rule:#b9c2d3; --stamp:#1f3f8f; --lamp:#f5b301;
+  --font:"Noto Sans KR",system-ui,sans-serif; --hand:"Nanum Pen Script","Noto Sans KR",cursive;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --bg:#131a26; --fg:#eef2f8; --sub:#a9b4c6; --line:#2c384c; --card:#1c2636; --soft:#222e41; --gold:#fbbf24; --goldbg:#3a2c10; --green:#34d399; --greenbg:#103528; --red:#f87171; --redbg:#3d1717; --blue:#93b4ff; --bluebg:#1a2a4d; color-scheme:dark } }
+:root[data-theme="dark"]{ --bg:#131a26; --fg:#eef2f8; --sub:#a9b4c6; --line:#2c384c; --card:#1c2636; --soft:#222e41; --gold:#fbbf24; --goldbg:#3a2c10; --green:#34d399; --greenbg:#103528; --red:#f87171; --redbg:#3d1717; --blue:#93b4ff; --bluebg:#1a2a4d; color-scheme:dark }
+body{background:var(--bg);color:var(--fg);font-family:var(--font);padding-block:22px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1{font-size:22px;font-weight:900;margin:0;text-wrap:balance}
+h3{font-size:15px;font-weight:900;margin:8px 0 0}
+.lead{font-size:14px;line-height:1.75;color:var(--sub);margin:0;max-width:66ch;font-weight:500}
+.lead b{color:var(--fg)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+.box table{min-width:620px}
+th,td{padding:8px 11px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.55}
+th{font-size:11.5px;color:var(--sub);font-weight:700}
+tr:last-child td{border-bottom:none}
+td b{font-weight:900}
+.pill{display:inline-block;border-radius:99px;padding:1px 9px;font-size:11px;font-weight:900;white-space:nowrap}
+.pill.g{background:var(--greenbg);color:var(--green)}.pill.y{background:var(--goldbg);color:var(--gold)}.pill.r{background:var(--redbg);color:var(--red)}.pill.b{background:var(--bluebg);color:var(--blue)}
+/* 토론자 */
+.panel{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.who{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 13px;min-width:0}
+.who b{display:block;font-size:13px;font-weight:900}
+.who i{font-style:normal;font-size:11px;color:var(--sub);font-weight:700}
+.who p{margin:6px 0 0;font-size:12.5px;line-height:1.65;color:var(--sub);font-weight:500}
+/* 시안 한 줄 */
+.idea{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.txt{flex:1 1 280px;min-width:0;display:flex;flex-direction:column;gap:9px}
+.txt h2{font-size:16.5px;font-weight:900;margin:0;text-wrap:balance}
+.txt h2 .n{display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;border-radius:50%;background:var(--navy);color:#fff;font-size:12.5px;margin-right:7px;vertical-align:1px}
+.txt p{margin:0;font-size:13.5px;line-height:1.75;font-weight:500;color:var(--sub)}
+.txt p b{color:var(--fg);font-weight:900}
+.k{font-size:11px;font-weight:900;letter-spacing:.04em;color:var(--sub);margin-top:2px}
+.say{font-size:12.5px;line-height:1.65;color:var(--sub);border-left:3px solid var(--line);padding-left:10px;font-weight:500}
+.say b{color:var(--fg)}
+.pvs{flex:1 1 340px;min-width:0;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.pv{flex:1 1 300px;min-width:0;max-width:380px}
+.pv.wide{max-width:520px;flex-basis:420px}
+.cap{font-size:11.5px;font-weight:700;color:var(--sub);margin-bottom:6px}
+/* 앱 화면 */
+.ph{background:var(--p-bg);color:var(--p-ink);border-radius:22px;overflow:hidden;box-shadow:0 8px 22px rgba(13,34,64,.18);font-size:12.5px}
+.top{background:#0d2240;color:#fff;padding:11px 14px;font-weight:900;font-size:13.5px;display:flex;gap:8px;align-items:center}
+.top small{margin-left:auto;font-size:10.5px;opacity:.7;font-weight:700}
+.w{padding:11px;display:flex;flex-direction:column;gap:9px}
+.c{background:var(--p-card);border:1px solid var(--p-line);border-radius:14px;padding:11px 12px}
+.c h4{margin:0 0 6px;font-size:13px;font-weight:900}
+.mut{color:var(--p-mute);font-weight:700;font-size:11px}
+.row{display:flex;gap:8px;align-items:center}
+.btn{display:inline-block;border-radius:9px;padding:6px 11px;font-size:11.5px;font-weight:900;border:1px solid var(--p-line);background:#fff;color:#55627a}
+.btn.on{background:#0d2240;color:#fff;border-color:#0d2240}
+.btn.go{background:#e3f7ee;color:#0b7a53;border-color:#bfe9d6}
+/* 설명 계단 */
+.steps{display:flex;gap:4px;align-items:flex-end;margin:6px 0}
+.steps span{flex:1;text-align:center;font-size:10.5px;font-weight:900;border-radius:7px 7px 0 0;padding:5px 0;background:#e9edf4;color:#8693a8}
+.steps span:nth-child(1){height:26px}.steps span:nth-child(2){height:38px}.steps span:nth-child(3){height:50px}.steps span:nth-child(4){height:62px}
+.steps span{display:flex;align-items:flex-end;justify-content:center}
+.steps span.on{background:#0d2240;color:#fff}.steps span.now{background:#f5b301;color:#3a2a00}
+.next{background:#fff8e1;border:1px solid #f3dc98;border-radius:10px;padding:7px 10px;font-weight:700;font-size:12px;line-height:1.55;color:#5a4300}
+.wave{height:22px;border-radius:6px;background:repeating-linear-gradient(90deg,#c9d3e3 0 2px,transparent 2px 5px);position:relative;flex:1}
+.wave i{position:absolute;left:38%;width:22%;top:0;bottom:0;background:rgba(220,38,38,.22);border-radius:4px}
+.q{display:flex;gap:8px;padding:8px 0;border-bottom:1px dashed var(--p-line);align-items:flex-start}
+.q:last-child{border-bottom:none}
+.av{width:26px;height:26px;border-radius:50%;background:#e6eeff;color:#1d4ed8;font-weight:900;font-size:11px;display:flex;align-items:center;justify-content:center;flex:none}
+.q .b{flex:1;min-width:0}
+.tag{display:inline-block;border-radius:6px;padding:1px 7px;font-size:10.5px;font-weight:900}
+.tag.y{background:#fff4e0;color:#b45309}.tag.g{background:#e3f7ee;color:#0b7a53}.tag.r{background:#fee2e2;color:#b91c1c}.tag.n{background:#eef1f6;color:#55627a}
+/* 종이 */
+.paper{background:var(--paper);color:var(--ink);border-radius:4px;box-shadow:0 1px 0 #fff inset,0 10px 24px rgba(13,34,64,.22);padding:16px 16px 14px;font-size:11.5px;position:relative}
+.paper h5{margin:0;font-size:14px;font-weight:900;letter-spacing:.02em}
+.paper .sub{font-size:10px;color:#5b6b86;font-weight:700}
+.paper table{min-width:0;font-size:10.5px;margin-top:8px}
+.paper th,.paper td{border:1px solid var(--rule);padding:0;text-align:center;height:26px;color:var(--ink);vertical-align:middle}
+.paper th{background:#eef0f4;font-size:9.5px;color:#3a4a66;font-weight:900;padding:2px 3px}
+.st{display:inline-flex;width:19px;height:19px;border-radius:50%;border:1.6px solid var(--stamp);color:var(--stamp);font-size:7.5px;font-weight:900;align-items:center;justify-content:center;transform:rotate(-9deg);line-height:1}
+.st.e{border-style:dashed;color:transparent;transform:none;border-color:#9aa7bd}
+.st.l{border-color:#b45309;color:#b45309}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--lamp);box-shadow:0 0 0 2px #fff3c4}
+.hand{font-family:var(--hand);font-size:19px;line-height:1.25;color:#1f3f8f}
+.foot{margin-top:9px;font-size:9.5px;color:#5b6b86;font-weight:700;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.qr{width:30px;height:30px;background:conic-gradient(#14284a 25%,#fbf8ef 0 50%,#14284a 0 75%,#fbf8ef 0) 0 0/10px 10px;border:2px solid #14284a;flex:none}
+/* 격자(앱) */
+.grid{display:grid;grid-template-columns:54px repeat(6,1fr);gap:3px;font-size:10px}
+.grid b{font-weight:900;color:#55627a;align-self:center}
+.grid i{font-style:normal;height:22px;border-radius:5px;background:#e9edf4;display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;font-size:10px}
+.grid i.a{background:#0f9d6b}.grid i.b{background:#7fcfb0}.grid i.c{background:#f5b301;color:#3a2a00}.grid i.x{background:#e88b8b}.grid i.h{background:transparent;color:#8693a8;font-size:9.5px}
+/* 막대 */
+.bar{height:8px;border-radius:9px;background:#e9edf4;overflow:hidden}
+.bar i{display:block;height:100%;background:#0f9d6b}
+svg text{font-family:var(--font)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.mini{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0;display:flex;flex-direction:column;gap:8px}
+.mini h4{margin:0;font-size:14px;font-weight:900}
+.mini p{margin:0;font-size:12.5px;line-height:1.7;color:var(--sub);font-weight:500}
+ol.plan{margin:0;padding-left:20px;font-size:13.5px;line-height:1.85;color:var(--sub);font-weight:500}
+ol.plan b{color:var(--fg)}
+
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.fl{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 13px;min-width:0}
+.fl i{font-style:normal;font-size:11px;font-weight:900;color:var(--gold)}
+.fl b{display:block;font-size:13.5px;font-weight:900;margin-top:2px}
+.fl p{margin:5px 0 0;font-size:12.5px;line-height:1.6;color:var(--sub);font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{border-radius:99px;padding:5px 10px;font-size:11.5px;font-weight:900;border:1px solid var(--p-line);background:#fff;color:#55627a}
+.chip.on{background:#0d2240;color:#fff;border-color:#0d2240}
+.chip.y{background:#fff4e0;color:#b45309;border-color:#f3dc98}
+.chip.g{background:#e3f7ee;color:#0b7a53;border-color:#bfe9d6}
+.inp{border:1px solid var(--p-line);border-radius:9px;background:#fff;padding:7px 10px;font-weight:900;font-size:13px;min-width:54px;text-align:center}
+.ta{border:1px solid var(--p-line);border-radius:10px;background:#fff;padding:8px 10px;font-size:12.5px;line-height:1.6;font-weight:500;color:#0d2240}
+.lock{font-size:10.5px;font-weight:900;color:#b45309;background:#fff4e0;border-radius:6px;padding:1px 7px}
+.prog{display:flex;gap:4px}.prog i{flex:1;height:4px;border-radius:4px;background:#d8deea}.prog i.on{background:#f5b301}
+.lab{font-size:11px;font-weight:900;color:#55627a;margin:8px 0 5px}
+.lab:first-child{margin-top:0}
+.fb{background:var(--p-card);border:1px solid var(--p-line);border-radius:14px;padding:13px 14px;font-size:13px;line-height:1.8;font-weight:500;color:var(--p-ink)}
+.fb mark{background:#fff4c2;color:inherit;border-radius:3px;padding:0 2px}
+</style>
+
+<div class="wrap">
+<h1>오늘 수업 기록 — 학생이 다 적고, 원장님은 확인만</h1>
+<p class="lead">수업 끝나기 5분 전, 학생이 학생앱에서 <b>오늘 배운 교재와 쪽, 숙제, 내 생각</b>을 적습니다. 원장님은 반 화면에서 한 번 훑고 확정합니다. 확정된 숙제는 다음 날 매쓰플랫 채점과 짝이 맞고, 기록은 학부모 피드백의 재료가 됩니다. 학생이 따로 쓴 글은 원장님만 봅니다. 화면 속 이름과 숫자는 예시이고, 아직 만들지 않았습니다.</p>
+
+<div class="flow">
+  <div class="fl"><i>수업 끝 5분 전</i><b>학생이 적는다</b><p>교재·쪽은 누르기, 글은 두세 줄. 2~3분.</p></div>
+  <div class="fl"><i>같은 5분</i><b>원장님이 확정한다</b><p>반에서 다르게 적은 학생과 안 낸 학생만 눈에 띈다.</p></div>
+  <div class="fl"><i>그날 밤 ~ 다음 날</i><b>매쓰플랫 채점과 짝</b><p>확정된 범위의 문항만 모아 정답률과 「안다고 했는데 틀린 것」.</p></div>
+  <div class="fl"><i>새벽</i><b>피드백 초안에 들어간다</b><p>배운 것·숙제·결과가 사실로 들어가고 학생 글은 인용하지 않는다.</p></div>
+</div>
+
+<div class="idea">
+  <div class="txt">
+    <h2><span class="n">1</span>학생앱 — 세 단계, 대부분 누르기</h2>
+    <p><b>① 오늘 배운 것</b> — 교재는 그 학생에게 등록된 것만 뜹니다. 쪽은 지난 기록의 다음 쪽이 미리 채워져 있어 고치기만 합니다. 범위를 넣으면 매쓰플랫 유형 이름이 후보로 뜨고, 배운 것을 누릅니다.</p>
+    <p><b>② 숙제</b> — 교재와 쪽(또는 문항 번호). 마감은 다음 수업일로 자동입니다. 언제 할지 요일을 누르면 주간계획표에 들어갑니다. 교재가 둘이면 「숙제 하나 더」.</p>
+    <p><b>③ 내 생각</b> — 선생님만 본다는 표시를 크게 답니다. 그래야 솔직하게 씁니다. 배운 것 한 문장은 틀을 주고, 이해도는 유형마다 세 칸 중 하나, 헷갈린 것 하나, 오늘의 아하(없으면 건너뜀), 집중도, 선생님께 한마디.</p>
+    <div class="k">매쓰플랫과 이어지는 곳</div>
+    <p>③의 이해도가 다음 날 채점과 겹치면 <b>「설명할 수 있다고 했는데 틀린 유형」</b>이 자동으로 나옵니다. ②의 「언제 할지」는 실제 채점 시각과 겹쳐 <b>계획한 날에 했는지</b>가 남습니다.</p>
+  </div>
+  <div class="pvs">
+    <div class="pv">
+      <div class="cap">① 오늘 배운 것</div>
+      <div class="ph"><div class="top">오늘 수업 기록 <small>12월 2일 · 1 / 3</small></div><div class="w">
+        <div class="prog"><i class="on"></i><i></i><i></i></div>
+        <div class="c"><div class="lab">교재</div><div class="chips"><span class="chip on">개념원리 중2-2</span><span class="chip">쎈 중2-2</span><span class="chip">학습지</span></div>
+          <div class="lab">쪽</div><div class="row"><span class="inp">72</span><b>~</b><span class="inp">77</span><span class="mut">지난 수업 71쪽까지</span></div>
+          <div class="lab">오늘 배운 유형 (배운 것만 눌러요)</div><div class="chips"><span class="chip on">평행사변형의 성질</span><span class="chip on">평행사변형이 되는 조건</span><span class="chip">평행사변형과 넓이</span></div></div>
+        <div class="row"><span class="btn" style="flex:1;text-align:center">교재 하나 더</span><span class="btn on" style="flex:1;text-align:center">다음</span></div>
+      </div></div>
+    </div>
+    <div class="pv">
+      <div class="cap">② 숙제</div>
+      <div class="ph"><div class="top">오늘 수업 기록 <small>2 / 3</small></div><div class="w">
+        <div class="prog"><i class="on"></i><i class="on"></i><i></i></div>
+        <div class="c"><div class="lab">숙제 교재</div><div class="chips"><span class="chip">개념원리 중2-2</span><span class="chip on">쎈 중2-2</span><span class="chip">학습지</span></div>
+          <div class="lab">쪽</div><div class="row"><span class="inp">82</span><b>~</b><span class="inp">85</span><span class="mut">34문항</span></div>
+          <div class="lab">마감</div><div class="mut" style="font-size:12.5px;color:#0d2240">12월 4일(금) 수업 전 · 자동</div>
+          <div class="lab">언제 할 거예요?</div><div class="chips"><span class="chip">오늘</span><span class="chip on">목</span><span class="chip">금 아침</span></div></div>
+        <div class="row"><span class="btn" style="flex:1;text-align:center">숙제 하나 더</span><span class="btn on" style="flex:1;text-align:center">다음</span></div>
+      </div></div>
+    </div>
+    <div class="pv">
+      <div class="cap">③ 내 생각</div>
+      <div class="ph"><div class="top">오늘 수업 기록 <small>3 / 3</small></div><div class="w">
+        <div class="prog"><i class="on"></i><i class="on"></i><i class="on"></i></div>
+        <div class="c"><div class="row" style="justify-content:space-between"><b>내 생각</b><span class="lock">선생님만 봐요</span></div>
+          <div class="lab">오늘 배운 것 한 문장</div><div class="ta">오늘은 <b>평행사변형이 되는 조건</b>을 배웠다. 핵심은 <b>다섯 가지 중 하나만 맞으면 된다는 것</b>이다.</div>
+          <div class="lab">평행사변형의 성질</div><div class="chips"><span class="chip g">설명할 수 있다</span><span class="chip">풀 수는 있다</span><span class="chip">헷갈린다</span></div>
+          <div class="lab">평행사변형이 되는 조건</div><div class="chips"><span class="chip">설명할 수 있다</span><span class="chip">풀 수는 있다</span><span class="chip y">헷갈린다</span></div>
+          <div class="lab">어디가 헷갈렸어요?</div><div class="ta">한 쌍이 평행하고 길이가 같다는 조건이 왜 되는지</div>
+          <div class="lab">오늘 집중</div><div class="chips"><span class="chip">잘 됐다</span><span class="chip on">보통</span><span class="chip">안 됐다</span></div></div>
+        <div class="row"><span class="btn on" style="flex:1;text-align:center">선생님께 보내기</span></div>
+      </div></div>
+    </div>
+  </div>
+</div>
+
+<div class="idea">
+  <div class="txt">
+    <h2><span class="n">2</span>학원앱 — 반 화면에서 한 번에 확정</h2>
+    <p>같은 반 학생들이 적은 것을 겹쳐서 <b>가장 많이 적힌 값</b>을 위에 보여 줍니다. 원장님이 보실 것은 두 가지뿐입니다. <b>다르게 적은 학생</b>과 <b>아직 안 낸 학생</b>.</p>
+    <p>다르게 적은 학생은 그 자리에서 「반과 같게」를 누르거나, 일부러 다르게 준 것이면 「그대로」를 누릅니다. 안 낸 학생이 0명이 되면 「반 전체 확정」이 켜집니다. 무조건 쓰게 하신다는 원칙이 화면에서 지켜집니다.</p>
+    <p>아래 칸은 학생들이 쓴 글입니다. <b>원장님만 보는 곳</b>이고, 헷갈린다고 한 유형이 몇 명인지 먼저 묶어 보여 줍니다. 다음 수업 첫 5분에 무엇을 다시 짚을지가 여기서 나옵니다.</p>
+    <div class="k">확정하면 일어나는 일</div>
+    <p>숙제가 할 일 보드의 숙제 카드로 나가고(학생앱 「오늘 숙제」), 숙제체크 칸이 그 범위로 열리고, 매쓰플랫 채점이 그 범위와 짝이 맞습니다.</p>
+  </div>
+  <div class="pvs">
+    <div class="pv wide">
+      <div class="cap">학원앱 — 중2 월수금반 · 수업 끝</div>
+      <div class="ph"><div class="top">오늘 수업 기록 <small>제출 7 / 8</small></div><div class="w">
+        <div class="c"><div class="row" style="justify-content:space-between"><h4 style="margin:0">배운 것</h4><span class="tag g">7명 같음</span></div>
+          <div style="font-weight:900;margin-top:5px">개념원리 중2-2 · 72~77쪽</div><div class="mut">평행사변형의 성질 · 평행사변형이 되는 조건</div></div>
+        <div class="c"><div class="row" style="justify-content:space-between"><h4 style="margin:0">숙제</h4><span class="tag y">6명 같음 · 1명 다름</span></div>
+          <div style="font-weight:900;margin-top:5px">쎈 중2-2 · 82~85쪽 · 금요일 수업 전</div>
+          <div class="q" style="margin-top:4px"><div class="av">S07</div><div class="b"><b>82~84쪽</b>으로 적음<div class="row" style="margin-top:6px"><span class="btn on">반과 같게</span><span class="btn">그대로(따로 줌)</span></div></div></div></div>
+        <div class="c"><div class="row" style="justify-content:space-between"><h4 style="margin:0">아직 안 냄</h4><span class="tag r">1명</span></div>
+          <div class="q"><div class="av">S12</div><div class="b"><b>2 / 3 단계에서 멈춤</b><div class="mut">내야 확정할 수 있어요</div></div></div></div>
+        <div class="row"><span class="btn" style="flex:1;text-align:center;opacity:.5">반 전체 확정 (1명 남음)</span></div>
+        <div class="c"><div class="row" style="justify-content:space-between"><h4 style="margin:0">학생들이 쓴 글</h4><span class="lock">원장님만</span></div>
+          <div class="q"><div class="b"><b>평행사변형이 되는 조건</b> — 헷갈린다<div class="mut">S03 · S07 · S15 · 「한 쌍이 평행하고 길이가 같으면 왜 되는지」</div></div><span class="tag r">3명</span></div>
+          <div class="q"><div class="b"><b>오늘 집중 안 됐다</b><div class="mut">S11 · 한마디: 「어제 늦게 자서 졸렸어요」</div></div><span class="tag n">1명</span></div>
+          <div class="q"><div class="b"><b>오늘의 아하</b><div class="mut">S19 · 「대각선을 그으면 합동인 삼각형 두 개가 된다는 것」</div></div><span class="tag g">2명</span></div></div>
+      </div></div>
+    </div>
+  </div>
+</div>
+
+<div class="idea">
+  <div class="txt">
+    <h2><span class="n">3</span>학부모 피드백에 들어간 모습</h2>
+    <p>새벽에 쓰는 Ultra Feedback 초안에 <b>확정된 사실</b>이 들어갑니다. 배운 교재와 쪽, 유형, 숙제 범위와 마감, 그리고 다음 날이면 채점 결과까지. 노랗게 칠한 부분이 이 기능으로 새로 들어가는 내용입니다.</p>
+    <p><b>학생 글은 그대로 옮기지 않습니다.</b> 원장님만 보신다고 하셨으므로, 초안을 쓰는 AI 에게도 「이해도를 고른 칸」까지만 주고 직접 쓴 문장과 한마디는 주지 않는 것을 기본으로 했습니다. 원장님이 초안을 확인하실 때 옆에 학생 글이 보이고, 넣고 싶은 내용은 원장님 말로 덧붙이시면 됩니다.</p>
+    <div class="say"><b>확인 부탁드립니다</b> — 「헷갈린다고 한 유형」을 학부모 글에 「조건 부분을 조금 어려워했습니다」 정도로 넣어도 되는지, 그것도 원장님만 보실지.</div>
+  </div>
+  <div class="pvs">
+    <div class="pv wide">
+      <div class="cap">Ultra Feedback 초안 — 원장님 확인 전</div>
+      <div class="ph"><div class="w">
+        <div class="fb">[학생이름] 학생은 오늘 <mark>개념원리 72~77쪽에서 평행사변형의 성질과 평행사변형이 되는 조건</mark>을 배웠습니다. 성질은 스스로 설명할 수 있을 만큼 잡혔고, <mark>조건 다섯 가지 가운데 「한 쌍이 평행하고 길이가 같다」는 부분은 금요일 수업 첫머리에 다시 짚겠습니다.</mark><br><br>숙제는 <mark>쎈 82~85쪽(34문항), 금요일 수업 전까지</mark>이고 <mark>목요일에 하기로 계획했습니다.</mark> 지난 숙제(쎈 78~81쪽)는 <mark>32문항 가운데 27문항을 맞혔고, 틀린 5문항 중 3문항이 이등변삼각형의 성질 활용</mark>이었습니다.</div>
+        <div class="c"><div class="row" style="justify-content:space-between"><h4 style="margin:0">이 학생이 쓴 글</h4><span class="lock">초안에는 안 들어감</span></div><div class="mut" style="font-size:12px;line-height:1.7;color:#55627a">한 문장: 다섯 가지 중 하나만 맞으면 된다는 것<br>헷갈림: 한 쌍이 평행하고 길이가 같다는 조건이 왜 되는지<br>집중: 보통</div></div>
+      </div></div>
+    </div>
+  </div>
+</div>
+
+<h3>이번에 정해진 것</h3>
+<div class="box scroll"><table>
+<tr><th>무엇</th><th>결정</th></tr>
+<tr><td><b>누가 적나</b></td><td>배운 교재·쪽, 숙제까지 전부 학생이 적고 원장님은 최종 확인만</td></tr>
+<tr><td><b>언제</b></td><td>수업 끝나기 전, 학원에서. 안 낸 학생이 있으면 반 확정이 안 된다</td></tr>
+<tr><td><b>학생 글</b></td><td>원장님만 본다. 학부모앱에 나가지 않고, 피드백 초안에도 그대로 옮기지 않는다 (11월에 정한 「보여도 돼요」 스위치는 없앰)</td></tr>
+</table></div>
+
+<h3>더 정해 주실 것</h3>
+<div class="box" style="padding:14px 16px">
+<ol class="plan">
+  <li><b>헷갈린다고 고른 유형을 학부모 글에 넣을지.</b> 넣으면 글이 구체적이 되고, 안 넣으면 학생이 더 솔직해집니다. 권하는 쪽: 원장님이 확인 화면에서 학생별로 켜는 방식.</li>
+  <li><b>숙제 범위가 학생마다 다른 반.</b> 수준별로 따로 주시는 반이면 「가장 많이 적힌 값」 비교가 맞지 않습니다. 그런 반은 학생별 목록으로 보여 드리는 화면이 따로 필요합니다. 그런 반이 있는지 알려 주세요.</li>
+  <li><b>학습지 숙제.</b> 매쓰플랫 학습지는 이미 「숙제」 태그로 자동으로 잡힙니다. 학생이 적는 것은 교재 숙제만으로 할지, 학습지도 적게 할지.</li>
+  <li><b>폰이 없는 학생.</b> 교실에 태블릿 한 대를 두고 돌아가며 적게 할지.</li>
+</ol>
+</div>
+</div>
