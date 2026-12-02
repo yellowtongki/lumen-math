@@ -30,7 +30,9 @@ if (!fs.existsSync(MJ)) {
 }
 
 (async () => {
-  const b = await chromium.launch({ args: ['--no-sandbox'] });
+  /* 저장소 node_modules 의 playwright 가 미리 깔린 브라우저와 판이 다르면 실행 파일 경로를 직접 준다 */
+  const b = await chromium.launch({ args: ['--no-sandbox'] })
+    .catch(() => chromium.launch({ args: ['--no-sandbox', '--headless'], executablePath: process.env.CHROME_PATH || '/opt/pw-browsers/chromium' }));
   for (const [tag, W] of [['d', 980], ['m', 390]]) {
     const ctx = await b.newContext({ viewport: { width: W, height: 900 } });
     const p = await ctx.newPage(); const errs = [];
