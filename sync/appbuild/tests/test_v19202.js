@@ -140,7 +140,7 @@ const t = (name, ok, info) => { ok ? pass++ : fail++; console.log((ok ? '✅' : 
     return { s1: sig('S1'), s2: sig('S2'), s8: sig('S8'), s9: sig('S9'), wins: cgWins().map((w) => w.st.id + ':' + w.from + '>' + w.to), noSc: cgNoScore(S('S1')) }; });
   t('v19-202 S1 많이 푸는데 많이 틀림(2000문항 · 60%)', c0.s1.indexOf('many:1') >= 0 && c0.s1.indexOf('wzero:1') < 0, JSON.stringify(c0.s1));
   t('v19-202 S2 플래너 끊김 10일 → 🔴', c0.s2.indexOf('plan:2') >= 0, JSON.stringify(c0.s2));
-  t('v19-202 S8 이번 달 주간 점수 없음 → 🟡 주간 점수 0 · 많이틀림 아님', c0.s8.indexOf('wzero:1') >= 0 && c0.s8.indexOf('many:1') < 0, JSON.stringify(c0.s8));
+  t('v19-202 S8 이번 달 주간 점수 없음 → 🟡 주간 점수 0 (달 10일 뒤에만) · 많이틀림 아님', (new Date(Date.now() + 9 * 3600000).getUTCDate() > 10 ? c0.s8.indexOf('wzero:1') >= 0 : c0.s8.indexOf('wzero:1') < 0) && c0.s8.indexOf('many:1') < 0, JSON.stringify(c0.s8));
   t('v19-202 S9 신호 없음(새 신호 기준) · 성과: 78→92', c0.s9.every((x) => !/^(many|wzero|plan)/.test(x)) && c0.wins.indexOf('S9:78>92') >= 0, JSON.stringify(c0));
   t('v19-202 2학기 학교 성적 없는 중학생 → 기록 없음', c0.noSc === true, '');
   const c1 = await q(() => { VIEW = 'risk'; CG.tab = 'risk'; CG.brief = ''; render(); const C = document.getElementById('CONTENT') || document.body;

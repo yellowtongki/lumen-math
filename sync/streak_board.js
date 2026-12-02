@@ -3,7 +3,7 @@
  *   (원장 2026-11-16 「연속 학습이 많은 상위 5명 · 전체 학생 랭킹」 → 학생앱 v2-164 «🔥 연속 기록» TOP 5)
  *   학생앱은 다른 학생의 사진·녹음 목록을 직접 볼 수 없으므로 서버가 매일 새벽 계산해 둔다(planner-night.yml).
  *   이름은 별명(nick_<코드>)만 · 없으면 «○○○» — 학생 실명은 넣지 않는다.
- *   streak_board = { at, recFrom, list:[{c:코드, n:별명, g:'중2', pl, plB, rc, rcB}] }
+ *   streak_board = { at, recFrom, list:[{c:코드, n:별명, pl, plB, rc, rcB}] }  (학년 g 는 2026-12-01 원장 지시로 뺐다 — 별명이 누군지 짐작되므로)
  *   실행: node sync/streak_board.js [--dry]   환경변수 SUPABASE_URL · SUPABASE_SERVICE_KEY
  */
 const STK = require('./streak_core.js');
@@ -46,7 +46,7 @@ const gShort = (g) => { const m = String(g || '').match(/(초|중|고)[^0-9]*(\d
     const pl = STK.streak(STK.plannerDays(names), STK.everyDay);
     const sub = kv['submissions_' + c]; const rc = STK.streak(STK.recDays(Array.isArray(sub) ? sub : []), STK.recDue(STK.classDays(s.group)));
     const nk = kv['nick_' + c]; const nick = (nk && nk.nick) ? String(nk.nick) : '○○○';
-    list.push({ c, n: nick, g: gShort(s.grade), pl: pl.cur, plB: pl.best, rc: rc.cur, rcB: rc.best });
+    list.push({ c, n: nick, pl: pl.cur, plB: pl.best, rc: rc.cur, rcB: rc.best });
   }
   list.sort((a, b) => (b.pl - a.pl) || (b.rc - a.rc));
   const board = { at: new Date().toISOString(), recFrom: STK.REC_DAILY_FROM, list };

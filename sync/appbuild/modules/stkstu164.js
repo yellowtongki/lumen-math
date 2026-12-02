@@ -77,7 +77,7 @@ function stkRender(){
   L.forEach(function(x, i){ if (x[key] !== last){ rank = i + 1; last = x[key]; } x._r = rank; if (String(x.c) === code) mine = x; });
   L.slice(0, 5).forEach(function(x){
     var me = String(x.c) === code;
-    h += '<div class="stk-rk' + (me ? ' me' : '') + '"><span class="no">' + (MED[x._r - 1] || x._r) + '</span><span class="nm">' + (me ? '나 · ' : '') + stkEsc(x.n || '○○○') + (x.g ? ' <small>(' + stkEsc(x.g) + ')</small>' : '') + '</span><span class="v">🔥 ' + x[key] + u + '</span></div>';
+    h += '<div class="stk-rk' + (me ? ' me' : '') + '"><span class="no">' + (MED[x._r - 1] || x._r) + '</span><span class="nm">' + (me ? '나 · ' : '') + stkEsc(x.n || '○○○') + '</span><span class="v">🔥 ' + x[key] + u + '</span></div>';
   });
   if (mine && mine._r > 5) h += '<div class="stk-rk me"><span class="no">' + mine._r + '</span><span class="nm">나 · ' + stkEsc(mine.n || '○○○') + '</span><span class="v">🔥 ' + mine[key] + u + '</span></div>';
   if (STKU.board && STKU.board.at){ var at = new Date(STKU.board.at); h += '<div class="stk-note">랭킹은 매일 새벽에 새로 매겨요 · ' + (at.getMonth() + 1) + '/' + at.getDate() + ' ' + (at.getHours() < 10 ? '0' : '') + at.getHours() + ':' + (at.getMinutes() < 10 ? '0' : '') + at.getMinutes() + ' 기준 · 이름은 별명</div>'; }

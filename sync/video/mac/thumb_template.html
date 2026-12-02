@@ -1,0 +1,37 @@
+<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:#000}canvas{display:block}</style>
+<canvas id="cv" width="1280" height="720"></canvas>
+<script>
+var THEMES={
+ navy:{c1:'#0b1428',c2:'#16305c',glowA:'56,189,248',glowB:'124,58,237',chip:'#8fd3ff',chipBg:'56,189,248',brand:'#ffd54a'},
+ violet:{c1:'#1a1033',c2:'#3b1d70',glowA:'167,139,250',glowB:'236,72,153',chip:'#d6b8ff',chipBg:'167,139,250',brand:'#ffd54a'},
+ teal:{c1:'#04201f',c2:'#0d4d47',glowA:'45,212,191',glowB:'56,189,248',chip:'#7ff0e0',chipBg:'45,212,191',brand:'#fde68a'},
+ sunset:{c1:'#2a0f0a',c2:'#7c2d12',glowA:'251,146,60',glowB:'244,63,94',chip:'#ffd0a8',chipBg:'251,146,60',brand:'#fff1c9'},
+ rose:{c1:'#2a0a1a',c2:'#7a1f4d',glowA:'244,114,182',glowB:'129,140,248',chip:'#ffc4e2',chipBg:'244,114,182',brand:'#ffe08a'},
+ slate:{c1:'#0f172a',c2:'#334155',glowA:'148,163,184',glowB:'100,116,139',chip:'#cbd5e1',chipBg:'148,163,184',brand:'#facc15'}};
+var state=/*STATE*/, t=THEMES[state.theme]||THEMES.navy, cv=document.getElementById('cv'), ctx=cv.getContext('2d'), W=1280, H=720, cx=W/2;
+var F="px 'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif";
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function rgb(h){h=h.replace('#','');var n=parseInt(h,16);return (n>>16&255)+','+(n>>8&255)+','+(n&255);}
+function wrap(text,maxW){var out=[],cur='';text.split(' ').forEach(function(w){var s=cur?cur+' '+w:w;if(ctx.measureText(s).width>maxW&&cur){out.push(cur);cur=w;}else cur=s;});if(cur)out.push(cur);return out;}
+var lin=ctx.createLinearGradient(0,0,W,H);lin.addColorStop(0,t.c1);lin.addColorStop(1,t.c2);ctx.fillStyle=lin;ctx.fillRect(0,0,W,H);
+function glow(x,y,r,c,a){var g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba('+c+','+a+')');g.addColorStop(1,'rgba('+c+',0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);}
+glow(W*0.24,H*0.20,W*0.42,t.glowA,0.22);glow(W*0.82,H*0.82,W*0.5,t.glowB,0.26);
+ctx.textAlign='center';ctx.fillStyle='rgba('+rgb(t.brand)+',0.9)';ctx.font='800 '+Math.round(H*0.033)+F;ctx.fillText('LUMEN  루멘수학',cx,H*0.085);
+var cfs=Math.round(H*0.085),chipBottom=H*0.34;ctx.font='800 '+cfs+F;
+var cw=ctx.measureText('📘 '+state.course).width,padX=Math.round(cfs*0.78),chH=Math.round(cfs*1.9),chW=cw+padX*2,chY=chipBottom-chH;
+ctx.fillStyle='rgba('+t.chipBg+',0.16)';rr(cx-chW/2,chY,chW,chH,chH/2);ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='rgba('+t.chipBg+',0.55)';rr(cx-chW/2,chY,chW,chH,chH/2);ctx.stroke();
+ctx.fillStyle=t.chip;ctx.textBaseline='middle';ctx.fillText('📘 '+state.course,cx,chY+chH/2+2);ctx.textBaseline='alphabetic';
+// 제목: 칩 아래 ~ 부제 위 사이에 들어갈 때까지 줄인다
+var tTop=chipBottom+H*0.035,bottom=H*(state.sub?0.74:0.90),fs=Math.round(H*0.17),lines,lh;
+for(;;){ctx.font='900 '+fs+F;lines=wrap(state.title,W*0.86);lh=fs*1.14;if((lines.length<=2&&lines.length*lh<=bottom-tTop)||fs<=40)break;fs-=4;}
+var blockH=lines.length*lh,y0=tTop+(bottom-tTop-blockH)/2+fs*0.86;
+ctx.fillStyle='#fff';ctx.shadowColor='rgba(0,0,0,0.35)';ctx.shadowBlur=18;ctx.shadowOffsetY=6;
+lines.forEach(function(l,i){ctx.fillText(l,cx,y0+i*lh);});ctx.shadowColor='transparent';ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+if(state.sub){ // 부제의 첫 낱말(쪽수)은 크게, 나머지(날짜)는 작게
+ var parts=state.sub.split(' '),pg=parts.shift(),rest=parts.join(' '),ps=Math.round(H*0.15),rs=Math.round(H*0.05);
+ ctx.font='900 '+ps+F;var pw=ctx.measureText(pg).width;ctx.font='700 '+rs+F;var rw=rest?ctx.measureText(rest).width+28:0;
+ var x0=cx-(pw+rw)/2;ctx.textAlign='left';
+ ctx.font='900 '+ps+F;ctx.fillStyle=t.brand;ctx.shadowColor='rgba(0,0,0,0.35)';ctx.shadowBlur=14;ctx.shadowOffsetY=4;ctx.fillText(pg,x0,H*0.93);
+ ctx.shadowColor='transparent';ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+ ctx.font='700 '+rs+F;ctx.fillStyle='rgba(255,255,255,0.7)';ctx.fillText(rest,x0+pw+28,H*0.93);}
+</script>

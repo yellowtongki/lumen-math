@@ -1,0 +1,191 @@
+<title>다른 학원 앱에서 가져올 것</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&display=swap">
+<style>
+/* 배치: 맨 위 추천 순서 표 → 아이디어마다 «왼쪽 설명 · 오른쪽 루멘 화면 미리보기» 한 줄씩, 좁으면 세로로 */
+:root{
+  --bg:#e7ebf3; --fg:#0d2240; --sub:#55627a; --line:#cbd3e1; --card:#fff; --soft:#f3f6fb;
+  --navy:#0d2240; --gold:#b45309; --goldbg:#fff4e0; --green:#0f9d6b; --greenbg:#e3f7ee; --red:#dc2626; --redbg:#fee2e2; --blue:#1d4ed8; --bluebg:#e6eeff;
+  /* 미리보기 화면 속(앱 그대로 — 테마와 상관없이 밝은 화면) */
+  --p-bg:#f3f6fb; --p-card:#fff; --p-ink:#0d2240; --p-mute:#8693a8; --p-line:#e6eaf1;
+  --font:"Noto Sans KR",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --bg:#131a26; --fg:#eef2f8; --sub:#a9b4c6; --line:#2c384c; --card:#1c2636; --soft:#222e41; --gold:#fbbf24; --goldbg:#3a2c10; --green:#34d399; --greenbg:#103528; --red:#f87171; --redbg:#3d1717; --blue:#93b4ff; --bluebg:#1a2a4d; color-scheme:dark } }
+:root[data-theme="dark"]{ --bg:#131a26; --fg:#eef2f8; --sub:#a9b4c6; --line:#2c384c; --card:#1c2636; --soft:#222e41; --gold:#fbbf24; --goldbg:#3a2c10; --green:#34d399; --greenbg:#103528; --red:#f87171; --redbg:#3d1717; --blue:#93b4ff; --bluebg:#1a2a4d; color-scheme:dark }
+body{background:var(--bg);color:var(--fg);font-family:var(--font);padding-block:22px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1{font-size:21px;font-weight:900;margin:0;text-wrap:balance}
+.lead{font-size:14px;line-height:1.75;color:var(--sub);margin:0;max-width:64ch;font-weight:500}
+.lead b{color:var(--fg)}
+.tbl{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px;min-width:560px}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.55}
+th{font-size:11.5px;color:var(--sub);font-weight:700;letter-spacing:.02em}
+tr:last-child td{border-bottom:none}
+td b{font-weight:900}
+.pill{display:inline-block;border-radius:99px;padding:1px 9px;font-size:11px;font-weight:900;white-space:nowrap}
+.pill.g{background:var(--greenbg);color:var(--green)}.pill.y{background:var(--goldbg);color:var(--gold)}.pill.b{background:var(--bluebg);color:var(--blue)}
+.idea{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.txt{flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:9px}
+.txt h2{font-size:16.5px;font-weight:900;margin:0;text-wrap:balance}
+.txt h2 .n{display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;border-radius:50%;background:var(--navy);color:#fff;font-size:12.5px;margin-right:7px;vertical-align:1px}
+.txt p{margin:0;font-size:13.5px;line-height:1.75;font-weight:500;color:var(--sub)}
+.txt p b{color:var(--fg);font-weight:900}
+.k{font-size:11px;font-weight:900;letter-spacing:.04em;color:var(--sub);margin-top:2px}
+.pv{flex:0 1 350px;min-width:0;max-width:100%}
+.cap{font-size:11.5px;font-weight:700;color:var(--sub);margin-bottom:6px}
+.ph{background:var(--p-bg);color:var(--p-ink);border-radius:22px;overflow:hidden;box-shadow:0 8px 22px rgba(13,34,64,.18);font-size:12.5px}
+.top{background:#0d2240;color:#fff;padding:11px 14px;font-weight:900;font-size:13.5px;display:flex;gap:8px;align-items:center}
+.top small{margin-left:auto;font-size:10.5px;opacity:.65;font-weight:700}
+.w{padding:11px;display:flex;flex-direction:column;gap:9px}
+.c{background:var(--p-card);border:1px solid var(--p-line);border-radius:14px;padding:11px 12px}
+.c h4{margin:0 0 6px;font-size:13px;font-weight:900}
+.mut{color:var(--p-mute);font-weight:700;font-size:11px}
+/* ① 소식 창 */
+.news .d{font-size:11px;font-weight:900;color:#c2410c;margin-bottom:6px}
+.news .it{display:flex;gap:9px;padding:8px 0;border-bottom:1px dashed var(--p-line)}
+.news .it:last-of-type{border-bottom:none}
+.news .ic{font-size:20px;line-height:1.1;flex:none}
+.news .it b{display:block;font-size:13px;font-weight:900}
+.news .it span{display:block;font-size:11.5px;color:#55627a;font-weight:500;line-height:1.55;margin-top:2px}
+.news .go{display:inline-block;margin-top:5px;font-size:11px;font-weight:900;color:#1d4ed8;background:#e6eeff;border-radius:8px;padding:3px 9px}
+.btns{display:flex;gap:6px;margin-top:8px}
+.btns b{flex:1;text-align:center;border-radius:10px;padding:8px 0;font-size:11.5px;font-weight:900;border:1px solid var(--p-line);background:#fff;color:#55627a}
+.btns b.on{background:#0d2240;color:#fff;border-color:#0d2240}
+/* ② OX */
+.ox{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px dashed var(--p-line)}
+.ox:last-child{border-bottom:none}
+.ox .s{flex:1;min-width:0;font-weight:700;line-height:1.5}
+.ox .o,.ox .x{width:30px;height:30px;line-height:28px;text-align:center;border-radius:50%;font-weight:900;border:1.5px solid var(--p-line);color:#b6c0cf;flex:none;font-size:14px}
+.ox .o.sel{background:#e3f7ee;border-color:#0f9d6b;color:#0f9d6b}.ox .x.sel{background:#fee2e2;border-color:#dc2626;color:#dc2626}
+.why{background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:8px 10px;font-size:11.5px;font-weight:700;color:#9a3412;line-height:1.55}
+.why i{font-style:normal;display:block;border-bottom:1.5px solid #fdba74;height:20px;margin-top:4px;color:#c2410c;font-weight:500}
+/* ③ 학교 기출 */
+.q{background:#f8fafc;border:1px solid var(--p-line);border-radius:10px;padding:9px 10px;font-weight:700;line-height:1.55}
+.q .tag{display:inline-block;font-size:10.5px;font-weight:900;border-radius:6px;padding:1px 7px;margin-bottom:4px}
+.tag.r{background:#fee2e2;color:#dc2626}.tag.s{background:#e6eeff;color:#1d4ed8}
+.arrow{text-align:center;font-size:11px;font-weight:900;color:var(--p-mute)}
+/* ④ 약술형 */
+.rub{width:100%;border-collapse:collapse;font-size:11.5px;min-width:0}
+.rub td{padding:6px 4px;border-bottom:1px dashed var(--p-line);font-weight:700;line-height:1.45}
+.rub td:last-child{text-align:right;white-space:nowrap;font-weight:900;color:#0f9d6b;width:54px}
+.rub tr:last-child td{border-bottom:none}
+/* ⑤ 연산 */
+.drill{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.drill div{background:#f8fafc;border:1px solid var(--p-line);border-radius:10px;padding:9px;font-weight:900;font-size:13px;text-align:center}
+.drill div small{display:block;font-size:10.5px;color:var(--p-mute);font-weight:700;margin-top:3px}
+.bar{height:8px;border-radius:99px;background:#e6eaf1;overflow:hidden}.bar i{display:block;height:100%;width:60%;background:#0f9d6b}
+.note{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-size:13.5px;line-height:1.8;font-weight:500}
+.note b{font-weight:900}
+</style>
+
+<div class="wrap">
+  <h1>다른 학원 앱에서 가져와 루멘식으로 키울 것</h1>
+  <p class="lead">보내 주신 화면은 <b>선생님이 학습지를 만드는 도구</b>입니다. 루멘은 학습지 제작을 매쓰플랫에 맡기고 있어서, 그대로 따라 만들 필요는 없습니다. 대신 그 안의 아이디어 다섯 개를 <b>루멘이 이미 가진 것(아하노트 · 적중 분석 · 백지테스트 · 수학퀴즈)에 붙이면</b> 적은 품으로 효과가 큽니다. 미리보기 속 문제와 숫자는 모두 예시입니다.</p>
+
+  <div class="tbl"><table>
+    <tr><th>순서</th><th>가져올 것</th><th>루멘에서는</th><th>품</th><th>AI 비용</th></tr>
+    <tr><td><b>1</b></td><td>「새로 생겼어요」 소식 창</td><td>학생앱 · 학부모앱에서 바뀐 점을 한 번 띄우기</td><td><span class="pill g">작음</span></td><td>없음</td></tr>
+    <tr><td><b>2</b></td><td>개념 참·거짓 점검</td><td>수업 끝 5문장 O/X + 「거짓인 이유」 → 아하노트</td><td><span class="pill y">중간</span></td><td>문장 만들 때만</td></tr>
+    <tr><td><b>3</b></td><td>학교 기출 속 같은 유형</td><td>틀린 문제 옆에 「우리 학교 시험엔 이렇게 나왔다」</td><td><span class="pill y">중간</span></td><td>없음</td></tr>
+    <tr><td>4</td><td>약술형 + 10점 채점 기준</td><td>고등부 서술형 연습 · 채점 기준표로 자기채점</td><td><span class="pill y">중간</span></td><td>문제 만들 때만</td></tr>
+    <tr><td>5</td><td>연산 무한 생성</td><td>초등 · 중1 「오늘 연산 5분」</td><td><span class="pill b">큼</span></td><td>없음</td></tr>
+  </table></div>
+
+  <div class="idea">
+    <div class="txt">
+      <h2><span class="n">1</span>「새로 생겼어요」 소식 창</h2>
+      <p>그 앱은 바뀐 기능을 날짜별로 모아 한 번 띄우고, 항목마다 <b>어디서 쓰는지 길</b>을 적어 줍니다. 「오늘 하루 안 보기 · 이번 소식 그만 보기」도 있습니다.</p>
+      <div class="k">루멘에서 키우는 방법</div>
+      <p>오늘 숙제 점수 규칙을 바꾸면서 딱 이것이 필요했습니다. 공지는 학생이 눌러야 보이지만, 소식 창은 <b>앱을 열면 한 번 뜹니다.</b> 길을 글로 적는 대신 <b>「바로 가기」 단추</b>로 그 화면에 데려가고, 학원앱에서는 <b>누가 확인했는지</b>를 봅니다. 학부모앱에도 같은 틀을 씁니다.</p>
+    </div>
+    <div class="pv"><div class="cap">학생앱을 열었을 때</div>
+      <div class="ph"><div class="top">🆕 루멘에 새로 생겼어요 <small>✕</small></div><div class="w"><div class="c news">
+        <div class="d">12월 1일</div>
+        <div class="it"><div class="ic">📚</div><div><b>플래너 랭킹에 숙제 점수</b><span>숙제 체크를 내고 선생님 확인을 받으면 한 달 최대 144점이 더해져요.</span><span class="go">내 플래너 점수 보기 ›</span></div></div>
+        <div class="it"><div class="ic">🎁</div><div><b>무료 플래너 기준 300점</b><span>숙제 점수가 생긴 만큼 200점에서 올랐어요.</span></div></div>
+        <div class="btns"><b>오늘 하루 안 보기</b><b>그만 보기</b><b class="on">확인</b></div>
+      </div></div></div>
+    </div>
+  </div>
+
+  <div class="idea">
+    <div class="txt">
+      <h2><span class="n">2</span>개념 참·거짓 점검</h2>
+      <p>그 앱은 개념 카드마다 <b>헷갈리기 쉬운 문장 5개</b>를 참·거짓으로 만들고, 인쇄하면 (○, ×) 칸과 「거짓인 이유」 칸이 붙습니다.</p>
+      <div class="k">루멘에서 키우는 방법</div>
+      <p>「거짓인 이유를 쓴다」는 것이 <b>아하노트의 메타인지와 같은 일</b>입니다. 수업 단원에 맞춰 5문장을 학생앱에 내고, 바로 채점합니다. <b>틀린 문장은 이유를 쓰게 해서 아하노트에 자동으로 담고</b>, 그날 하브루타 녹음 주제로도 씁니다. 문장은 원장님이 한 번 확인한 것만 나갑니다. 수학퀴즈 틀이 이미 있어서 거기에 얹습니다.</p>
+    </div>
+    <div class="pv"><div class="cap">학생앱 · 오늘의 개념 점검</div>
+      <div class="ph"><div class="top">🔎 개념 점검 · 일차함수 <small>3 / 5</small></div><div class="w"><div class="c">
+        <div class="ox"><div class="s">기울기가 같은 두 직선은 항상 평행하다.</div><div class="o">○</div><div class="x sel">×</div></div>
+        <div class="ox"><div class="s">y = 3 은 일차함수이다.</div><div class="o sel">○</div><div class="x">×</div></div>
+        <div class="ox"><div class="s">x절편은 y = 0 일 때의 x 값이다.</div><div class="o sel">○</div><div class="x">×</div></div>
+      </div>
+      <div class="why">❌ 2번이 틀렸어요. <b>왜 거짓인지</b> 한 줄로 써 보세요 → 아하노트에 담겨요<i>x 의 차수가 1이 아니라서…</i></div>
+      </div></div>
+    </div>
+  </div>
+
+  <div class="idea">
+    <div class="txt">
+      <h2><span class="n">3</span>학교 기출 속 같은 유형</h2>
+      <p>그 앱은 선생님 노트에 <b>학교 기출 중 같은 유형 문제</b>를 학교 이름과 함께 3개까지 붙입니다. AI 없이 고릅니다.</p>
+      <div class="k">루멘에서 키우는 방법</div>
+      <p>루멘은 적중 분석을 하면서 <b>범박중 · 옥길중 · 범박고 · 소사고 시험 문항을 유형별로 이미 갖고 있습니다.</b> 그래서 선생님 노트가 아니라 <b>학생이 틀린 문제 옆</b>에 붙입니다. 「이 유형, 우리 학교 지난 시험 12번에 나왔다」를 보면 다시 풀 이유가 생깁니다. 리커버리 학습지와 학부모 리포트에도 같은 한 줄을 넣을 수 있습니다. 다른 학교 시험지는 보여 주지 않고 <b>자기 학교 것만</b> 보여 줍니다.</p>
+    </div>
+    <div class="pv"><div class="cap">학생앱 · 다시 도전 화면</div>
+      <div class="ph"><div class="top">🔁 다시 도전 <small>쎈 B 142쪽 7번</small></div><div class="w">
+        <div class="q"><span class="tag r">내가 틀린 문제</span><br>두 점 (1, 2), (3, 8)을 지나는 직선의 y절편은?</div>
+        <div class="arrow">▼ 같은 유형이 우리 학교 시험에</div>
+        <div class="c"><h4>🏫 범박중 2학년 · 2학기 중간 <span class="mut">12번 · 4점</span></h4>
+          <div class="q"><span class="tag s">같은 유형</span><br>두 점 (−2, 1), (2, 9)를 지나는 일차함수의 그래프가 y축과 만나는 점의 좌표는?</div>
+          <div class="mut" style="margin-top:6px">이 유형은 최근 3번 시험 중 2번 나왔어요</div>
+        </div>
+      </div></div>
+    </div>
+  </div>
+
+  <div class="idea">
+    <div class="txt">
+      <h2><span class="n">4</span>약술형 + 10점 채점 기준</h2>
+      <p>그 앱은 보기 없이 풀이를 짧게 쓰는 문항을 (1)(2) 소문항 · 배점과 함께 만들고, <b>10점 만점 채점 기준</b>을 같이 줍니다.</p>
+      <div class="k">루멘에서 키우는 방법</div>
+      <p>고등부 서술형 대비에 씁니다. 학생앱에는 서술형을 <b>사진으로 내고 스스로 ◯/✗ 하는 흐름</b>이 이미 있습니다. 여기에 채점 기준표를 붙이면 학생이 <b>「어느 줄에서 점수를 잃었는지」</b>를 스스로 체크합니다. 원장님은 숙제체크의 자기채점 훑어보기에서 사진과 기준표를 나란히 보고 고칩니다. 백지테스트 문항에 먼저 붙이는 것이 가장 쉽습니다.</p>
+    </div>
+    <div class="pv"><div class="cap">학생앱 · 서술형 자기채점</div>
+      <div class="ph"><div class="top">✍️ 서술형 · 내 풀이 채점 <small>7 / 10점</small></div><div class="w"><div class="c">
+        <h4>채점 기준 <span class="mut">내 풀이에 있으면 ✓</span></h4>
+        <table class="rub">
+          <tr><td>✓ 판별식 D = b² − 4ac 를 세웠다</td><td>3점</td></tr>
+          <tr><td>✓ D &gt; 0 조건으로 부등식을 풀었다</td><td>4점</td></tr>
+          <tr><td style="color:#dc2626">✗ k 의 범위를 답으로 정리했다</td><td style="color:#dc2626">0 / 3점</td></tr>
+        </table>
+      </div>
+      <div class="why">마지막 줄을 놓쳤어요. 이 문제를 아하노트에 담을까요?</div>
+      </div></div>
+    </div>
+  </div>
+
+  <div class="idea">
+    <div class="txt">
+      <h2><span class="n">5</span>연산 무한 생성</h2>
+      <p>그 앱은 나머지정리 · 지수 · 로그 · 수열 같은 고등 연산 9단원을 <b>숫자만 바꿔 끝없이</b> 만듭니다.</p>
+      <div class="k">루멘에서 키우는 방법</div>
+      <p>루멘은 고등보다 <b>초등 · 중1 연산</b>이 급합니다. 분수 · 정수 · 일차식 계산을 학생앱에서 <b>「오늘 연산 5분」</b>으로 내고, 틀린 종류만 다음 날 다시 나오게 합니다. AI를 쓰지 않고 코드가 숫자를 바꾸므로 비용이 없습니다. 다만 단원마다 문제 만드는 규칙을 하나씩 짜야 해서 다섯 개 중 품이 가장 큽니다. 매쓰플랫 연산 학습지로 대신할 수 있는지 먼저 따져 볼 일입니다.</p>
+    </div>
+    <div class="pv"><div class="cap">학생앱 · 오늘 연산 5분</div>
+      <div class="ph"><div class="top">🔢 오늘 연산 5분 <small>6 / 10</small></div><div class="w"><div class="c">
+        <div class="bar"><i></i></div>
+        <div style="font-size:22px;font-weight:900;text-align:center;padding:16px 0 12px">−3 + 7 × (−2) = ?</div>
+        <div class="drill"><div>−17</div><div>−8</div><div>11</div><div>−11</div></div>
+        <div class="mut" style="margin-top:8px;text-align:center">어제 틀린 「정수의 혼합 계산」이 다시 나왔어요</div>
+      </div></div></div>
+    </div>
+  </div>
+
+  <div class="note">
+    <b>추천은 1 → 2 → 3 순서입니다.</b> 1번은 오늘 같은 규칙 변경 때마다 바로 쓰이고 품이 가장 작습니다. 2번은 아하노트라는 루멘의 중심과 가장 잘 맞습니다. 3번은 다른 학원이 흉내 내기 어려운, 루멘만 가진 자료(학교별 기출 유형)를 학생에게 직접 보여 주는 일입니다.<br>
+    화면에 있던 「빼기 되돌리기 10초 · 끌어서 여러 개 고르기」는 따로 기능이라기보다 손맛이라, 학원앱의 학습지 문항 고르기 화면을 손볼 때 같이 넣으면 됩니다.
+  </div>
+</div>
