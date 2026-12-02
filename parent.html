@@ -800,6 +800,22 @@ iframe.rep{width:100%;height:calc(100vh - 130px);border:none;background:#f0f4f8}
 .p43card .dt{width:60px;flex:none;font-weight:900;color:#0d2240}.p43card .st{flex:1;min-width:0;color:#8693a8;font-size:11.5px}.p43card .pt{flex:none;font-weight:900;color:#0f9d6b}
 .p43card .emp{font-size:12px;color:#94a3b8;font-weight:700;padding:10px 0;text-align:center}
 .p43note{background:#f0fdf7;border:1px solid #c7eedb;border-radius:12px;padding:11px 13px;font-size:11.5px;color:#3f6f5a;font-weight:600;line-height:1.7}.p43note b{color:#0b6b4a;font-weight:900}
+/* 🆕 새로 생겼어요 소식 창 */
+.apn-wrap{position:fixed;inset:0;z-index:99990;background:rgba(13,34,64,.55);display:none;align-items:center;justify-content:center;padding:18px;box-sizing:border-box}
+.apn-box{background:#fff;border-radius:20px;width:100%;max-width:400px;max-height:82vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.3);font-family:inherit}
+.apn-hd{background:#0d2240;color:#fff;font-size:15.5px;font-weight:900;padding:14px 16px;display:flex;align-items:center}
+.apn-x{margin-left:auto;background:rgba(255,255,255,.14);border:none;color:#fff;width:30px;height:30px;border-radius:50%;font-size:14px;font-weight:900;font-family:inherit}
+.apn-bd{padding:6px 16px 4px;overflow-y:auto}
+.apn-d{font-size:12px;font-weight:900;color:#c2410c;margin:10px 0 2px}
+.apn-it{display:flex;gap:10px;padding:10px 0;border-bottom:1px dashed #e6eaf1}
+.apn-it .ic{font-size:24px;line-height:1.1;flex:none}
+.apn-it .tx{min-width:0;flex:1}
+.apn-it b{display:block;font-size:14.5px;font-weight:900;color:#0d2240;line-height:1.4}
+.apn-it span{display:block;font-size:13px;color:#55627a;font-weight:600;line-height:1.6;margin-top:3px}
+.apn-go{margin-top:7px;background:#e6eeff;color:#1d4ed8;border:none;border-radius:9px;padding:6px 12px;font-size:12.5px;font-weight:900;font-family:inherit}
+.apn-ft{display:flex;gap:8px;padding:12px 16px 14px}
+.apn-ft button{flex:1;border-radius:12px;padding:11px 0;font-size:13.5px;font-weight:900;border:1.5px solid #e2e8f0;background:#fff;color:#55627a;font-family:inherit}
+.apn-ft button.on{background:#0d2240;border-color:#0d2240;color:#fff;flex:1.2}
 </style>
 </head>
 <body>
@@ -825,7 +841,7 @@ function db(){ if(!sb && window.supabase) sb = window.supabase.createClient(SUPA
 
 /* ★ v1-29: 화면에 보이는 버전을 한 곳(PAR_VER)에서만 가져온다.
  * 예전에는 <title>에 손으로 적어 두어 v1-18에 멈춰 있었다. */
-var PAR_VER = 'v1-43';
+var PAR_VER = 'v1-44';
 window.PAR_VER = PAR_VER;
 try{ document.title = '루멘수학 학부모 ' + PAR_VER; }catch(e){}
 
@@ -4275,6 +4291,88 @@ function p43Planner(plYm){
   h += '<div class="p43note"><b>12월부터 플래너 점수에 숙제 점수가 들어갑니다.</b><br>수업마다 숙제를 얼마나 해왔는지(풀이 · 채점 · 오답)를 선생님이 확인하면 한 번에 최대 ' + per + '점, 한 달 최대 ' + P43.MAX + '점이 더해집니다. 숙제 양이 아니라 <b>받은 숙제를 해온 비율</b>로 봅니다.</div>';
   return h + '</div>';
 }
+
+
+/* v1-44: 🆕 소식 창 설정 */
+var APPNEWS_CFG = { app: 'parent',
+  code: function(){ return (P && P.code) ? String(P.code) : ''; },
+  db: function(){ return db(); },
+  ready: function(){ return !!(P && P.st && P.code && !P.loading); },
+  go: function(tab){ goTab(tab); } };
+/* ═══════════════════════════════════════════════════════════════════
+ * 🆕 «새로 생겼어요» 소식 창 — 학생앱(v2-167) · 학부모앱(v1-44) 이 같은 부품을 쓴다
+ *   원장 2026-12-01 「순서대로 진행하자」(시안 docs/mockup_ideas_other_app.html ①)
+ *   자료: lumen_store `app_news` = { student:[묶음…], parent:[묶음…] }
+ *     묶음 = { id:'2026-12-01', date:'12월 1일', until:'2026-12-15', items:[{ ic:'📚', t:'제목', d:'설명', go:'화면', goLabel:'단추 글' }] }
+ *     · until(없어도 됨) 이 지나면 안 띄운다 — 새로 들어온 학생에게 옛 소식이 쏟아지지 않게
+ *   읽음: 이 기기 localStorage `lumen_news_seen` + 서버 `news_read_<코드>` = { seen:{ 묶음id: 시각 }, app }
+ *   단추: 「오늘 하루 안 보기」(오늘만 숨김) · 「확인」(다시 안 뜸) · ✕(이번만 닫음) · 「바로 가기」(확인 + 그 화면으로)
+ *   앱마다 APPNEWS_CFG = { app:'student'|'parent', code:함수, db:함수, go:함수, ready:함수 } 를 먼저 정해 둔다. ES5 · 문자열 연결만.
+ * ═══════════════════════════════════════════════════════════════════ */
+var APN = { loaded: false, busy: false, list: [], shown: false, tries: 0 };
+function apnEsc(t){ return String(t == null ? '' : t).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function apnToday(){ return new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10); }
+function apnLs(k, v){ try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch(e){} return null; }
+function apnSeen(){ var o = {}; try { o = JSON.parse(apnLs('lumen_news_seen') || '{}') || {}; } catch(e){} return (o && typeof o === 'object') ? o : {}; }
+function apnPick(all, seen){
+  var t = apnToday();
+  return (Array.isArray(all) ? all : []).filter(function(b){ return b && b.id && Array.isArray(b.items) && b.items.length && !seen[b.id] && (!b.until || b.until >= t); })
+    .sort(function(a, b){ return a.id < b.id ? 1 : -1; }).slice(0, 3);
+}
+function apnHtml(list){
+  var h = '<div class="apn-box" role="dialog" aria-label="새로 생겼어요"><div class="apn-hd">🆕 루멘에 새로 생겼어요<button type="button" class="apn-x" onclick="apnClose()" aria-label="닫기">✕</button></div><div class="apn-bd">';
+  list.forEach(function(b){
+    h += '<div class="apn-d">' + apnEsc(b.date || b.id) + '</div>';
+    b.items.forEach(function(it, i){
+      h += '<div class="apn-it"><div class="ic">' + apnEsc(it.ic || '✨') + '</div><div class="tx"><b>' + apnEsc(it.t) + '</b>' + (it.d ? '<span>' + apnEsc(it.d) + '</span>' : '')
+        + (it.go ? '<button type="button" class="apn-go" onclick="apnGo(\'' + apnEsc(b.id) + '\',' + i + ')">' + apnEsc(it.goLabel || '바로 가기') + ' ›</button>' : '') + '</div></div>';
+    });
+  });
+  return h + '</div><div class="apn-ft"><button type="button" onclick="apnSnooze()">오늘 하루 안 보기</button><button type="button" class="on" onclick="apnOk()">확인</button></div></div>';
+}
+function apnShow(){
+  if (APN.shown || !APN.list.length) return;
+  if (apnLs('lumen_news_snooze') === apnToday()) return;
+  var w = document.getElementById('apn-wrap'); if (!w){ w = document.createElement('div'); w.id = 'apn-wrap'; w.className = 'apn-wrap'; document.body.appendChild(w); }
+  w.innerHTML = apnHtml(APN.list); w.style.display = 'flex'; APN.shown = true;
+}
+window.apnClose = function(){ var w = document.getElementById('apn-wrap'); if (w){ w.style.display = 'none'; w.innerHTML = ''; } };
+window.apnSnooze = function(){ apnLs('lumen_news_snooze', apnToday()); apnClose(); };
+function apnMark(){
+  var seen = apnSeen(), now = new Date().toISOString(); APN.list.forEach(function(b){ seen[b.id] = now; });
+  apnLs('lumen_news_seen', JSON.stringify(seen));
+  try {
+    var c = APPNEWS_CFG.db(), code = APPNEWS_CFG.code(); if (!c || !code) return;
+    var key = 'news_read_' + code;
+    c.from('lumen_store').select('value').eq('key', key).maybeSingle().then(function(r){
+      var v = (r && r.data && r.data.value && typeof r.data.value === 'object') ? r.data.value : {};
+      var s = (v.seen && typeof v.seen === 'object') ? v.seen : {}; Object.keys(seen).forEach(function(k){ if (!s[k]) s[k] = seen[k]; });
+      v.seen = s; v[APPNEWS_CFG.app] = now;
+      return c.from('lumen_store').upsert({ key: key, value: v, updated_at: now }, { onConflict: 'key' });
+    }).then(function(){}, function(){});
+  } catch(e){}
+}
+window.apnOk = function(){ apnMark(); APN.list = []; apnClose(); };
+window.apnGo = function(id, i){
+  var b = APN.list.filter(function(x){ return x.id === id; })[0], it = b && b.items[i];
+  apnMark(); APN.list = []; apnClose();
+  try { if (it && it.go) APPNEWS_CFG.go(it.go); } catch(e){}
+};
+window.apnLoad = function(){
+  if (APN.loaded || APN.busy) return; var c = null; try { c = APPNEWS_CFG.db(); } catch(e){} if (!c) return;
+  APN.busy = true;
+  c.from('lumen_store').select('value').eq('key', 'app_news').maybeSingle().then(function(r){
+    var v = (r && r.data && r.data.value) || {}; if (typeof v === 'string'){ try { v = JSON.parse(v); } catch(e){ v = {}; } }
+    APN.list = apnPick(v[APPNEWS_CFG.app], apnSeen()); APN.loaded = true; APN.busy = false; apnShow();
+  }, function(){ APN.busy = false; });
+};
+/* 로그인이 끝나면(ready) 한 번 — 최대 2분 기다린다 */
+(function tick(){
+  if (APN.loaded || APN.tries++ > 120) return;
+  var ok = false; try { ok = !!APPNEWS_CFG.ready(); } catch(e){}
+  if (ok) apnLoad();
+  setTimeout(tick, 1000);
+})();
 
 </script>
 </body></html>
