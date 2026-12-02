@@ -41,9 +41,11 @@ code = code.replace(/\nif \(require\.main === module\)[\s\S]*$/, '\n');
 /* 2026-10-24 원장님 지시 — 목록 파일에 "assign" 이 있으면 만들면서 바로 그 학생들에게 배정한다.
  * (매쓰플랫은 학습지를 «만들 때» assignStudentIdList 로 넣어야 배정된다 — exam_twin_pipeline.js 와 같음)
  * 원래 수학비서 → 매쓰플랫 길(mypaper_to_mathflat.js)은 그대로 «배정 없음»이다. */
-const nAssign = (code.match(/assignStudentIdList: \[\]/g) || []).length;
+/* 2026-12-02: mypaper_to_mathflat.js 가 자체 --assign(ASSIGN_IDS)을 갖게 되어 두 모양을 모두 받는다 */
+const ASSIGN_RE = /assignStudentIdList: (\[\]|ASSIGN_IDS)/g;
+const nAssign = (code.match(ASSIGN_RE) || []).length;
 if (nAssign < 2) throw new Error('mypaper_to_mathflat.js 의 학습지 만들기 부분이 바뀌었습니다 — 배정 자리를 찾지 못했습니다');
-code = code.replace(/assignStudentIdList: \[\]/g, 'assignStudentIdList: __ASSIGN');
+code = code.replace(ASSIGN_RE, 'assignStudentIdList: __ASSIGN');
 code += '\nvar __ASSIGN = [];\n';   /* 맨 앞(#! 줄)에 넣으면 문법 오류 — 뒤에 var 로 둔다 */
 code += `
 module.exports.__runManifest = async function (man, dry) {
