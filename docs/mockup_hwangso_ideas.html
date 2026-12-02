@@ -1,0 +1,407 @@
+<title>보이는 루멘 시안</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&family=Nanum+Pen+Script&display=swap">
+<style>
+/* 배치: 토론 요약 → 시안마다 «왼쪽 설명 · 오른쪽 화면/종이 미리보기» 한 줄씩(좁으면 세로) → 하지 않을 것 → 순서와 정할 것 */
+:root{
+  --bg:#e7ebf3; --fg:#0d2240; --sub:#55627a; --line:#cbd3e1; --card:#fff; --soft:#f3f6fb;
+  --navy:#0d2240; --gold:#b45309; --goldbg:#fff4e0; --green:#0f9d6b; --greenbg:#e3f7ee; --red:#dc2626; --redbg:#fee2e2; --blue:#1d4ed8; --bluebg:#e6eeff;
+  /* 앱 화면 속(테마와 상관없이 밝은 화면) */
+  --p-bg:#f3f6fb; --p-card:#fff; --p-ink:#0d2240; --p-mute:#8693a8; --p-line:#e6eaf1;
+  /* 종이(실물이라 늘 밝다) */
+  --paper:#fbf8ef; --ink:#14284a; --rule:#b9c2d3; --stamp:#1f3f8f; --lamp:#f5b301;
+  --font:"Noto Sans KR",system-ui,sans-serif; --hand:"Nanum Pen Script","Noto Sans KR",cursive;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --bg:#131a26; --fg:#eef2f8; --sub:#a9b4c6; --line:#2c384c; --card:#1c2636; --soft:#222e41; --gold:#fbbf24; --goldbg:#3a2c10; --green:#34d399; --greenbg:#103528; --red:#f87171; --redbg:#3d1717; --blue:#93b4ff; --bluebg:#1a2a4d; color-scheme:dark } }
+:root[data-theme="dark"]{ --bg:#131a26; --fg:#eef2f8; --sub:#a9b4c6; --line:#2c384c; --card:#1c2636; --soft:#222e41; --gold:#fbbf24; --goldbg:#3a2c10; --green:#34d399; --greenbg:#103528; --red:#f87171; --redbg:#3d1717; --blue:#93b4ff; --bluebg:#1a2a4d; color-scheme:dark }
+body{background:var(--bg);color:var(--fg);font-family:var(--font);padding-block:22px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1{font-size:22px;font-weight:900;margin:0;text-wrap:balance}
+h3{font-size:15px;font-weight:900;margin:8px 0 0}
+.lead{font-size:14px;line-height:1.75;color:var(--sub);margin:0;max-width:66ch;font-weight:500}
+.lead b{color:var(--fg)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+.box table{min-width:620px}
+th,td{padding:8px 11px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.55}
+th{font-size:11.5px;color:var(--sub);font-weight:700}
+tr:last-child td{border-bottom:none}
+td b{font-weight:900}
+.pill{display:inline-block;border-radius:99px;padding:1px 9px;font-size:11px;font-weight:900;white-space:nowrap}
+.pill.g{background:var(--greenbg);color:var(--green)}.pill.y{background:var(--goldbg);color:var(--gold)}.pill.r{background:var(--redbg);color:var(--red)}.pill.b{background:var(--bluebg);color:var(--blue)}
+/* 토론자 */
+.panel{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.who{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 13px;min-width:0}
+.who b{display:block;font-size:13px;font-weight:900}
+.who i{font-style:normal;font-size:11px;color:var(--sub);font-weight:700}
+.who p{margin:6px 0 0;font-size:12.5px;line-height:1.65;color:var(--sub);font-weight:500}
+/* 시안 한 줄 */
+.idea{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.txt{flex:1 1 280px;min-width:0;display:flex;flex-direction:column;gap:9px}
+.txt h2{font-size:16.5px;font-weight:900;margin:0;text-wrap:balance}
+.txt h2 .n{display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;border-radius:50%;background:var(--navy);color:#fff;font-size:12.5px;margin-right:7px;vertical-align:1px}
+.txt p{margin:0;font-size:13.5px;line-height:1.75;font-weight:500;color:var(--sub)}
+.txt p b{color:var(--fg);font-weight:900}
+.k{font-size:11px;font-weight:900;letter-spacing:.04em;color:var(--sub);margin-top:2px}
+.say{font-size:12.5px;line-height:1.65;color:var(--sub);border-left:3px solid var(--line);padding-left:10px;font-weight:500}
+.say b{color:var(--fg)}
+.pvs{flex:1 1 340px;min-width:0;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.pv{flex:1 1 300px;min-width:0;max-width:380px}
+.pv.wide{max-width:520px;flex-basis:420px}
+.cap{font-size:11.5px;font-weight:700;color:var(--sub);margin-bottom:6px}
+/* 앱 화면 */
+.ph{background:var(--p-bg);color:var(--p-ink);border-radius:22px;overflow:hidden;box-shadow:0 8px 22px rgba(13,34,64,.18);font-size:12.5px}
+.top{background:#0d2240;color:#fff;padding:11px 14px;font-weight:900;font-size:13.5px;display:flex;gap:8px;align-items:center}
+.top small{margin-left:auto;font-size:10.5px;opacity:.7;font-weight:700}
+.w{padding:11px;display:flex;flex-direction:column;gap:9px}
+.c{background:var(--p-card);border:1px solid var(--p-line);border-radius:14px;padding:11px 12px}
+.c h4{margin:0 0 6px;font-size:13px;font-weight:900}
+.mut{color:var(--p-mute);font-weight:700;font-size:11px}
+.row{display:flex;gap:8px;align-items:center}
+.btn{display:inline-block;border-radius:9px;padding:6px 11px;font-size:11.5px;font-weight:900;border:1px solid var(--p-line);background:#fff;color:#55627a}
+.btn.on{background:#0d2240;color:#fff;border-color:#0d2240}
+.btn.go{background:#e3f7ee;color:#0b7a53;border-color:#bfe9d6}
+/* 설명 계단 */
+.steps{display:flex;gap:4px;align-items:flex-end;margin:6px 0}
+.steps span{flex:1;text-align:center;font-size:10.5px;font-weight:900;border-radius:7px 7px 0 0;padding:5px 0;background:#e9edf4;color:#8693a8}
+.steps span:nth-child(1){height:26px}.steps span:nth-child(2){height:38px}.steps span:nth-child(3){height:50px}.steps span:nth-child(4){height:62px}
+.steps span{display:flex;align-items:flex-end;justify-content:center}
+.steps span.on{background:#0d2240;color:#fff}.steps span.now{background:#f5b301;color:#3a2a00}
+.next{background:#fff8e1;border:1px solid #f3dc98;border-radius:10px;padding:7px 10px;font-weight:700;font-size:12px;line-height:1.55;color:#5a4300}
+.wave{height:22px;border-radius:6px;background:repeating-linear-gradient(90deg,#c9d3e3 0 2px,transparent 2px 5px);position:relative;flex:1}
+.wave i{position:absolute;left:38%;width:22%;top:0;bottom:0;background:rgba(220,38,38,.22);border-radius:4px}
+.q{display:flex;gap:8px;padding:8px 0;border-bottom:1px dashed var(--p-line);align-items:flex-start}
+.q:last-child{border-bottom:none}
+.av{width:26px;height:26px;border-radius:50%;background:#e6eeff;color:#1d4ed8;font-weight:900;font-size:11px;display:flex;align-items:center;justify-content:center;flex:none}
+.q .b{flex:1;min-width:0}
+.tag{display:inline-block;border-radius:6px;padding:1px 7px;font-size:10.5px;font-weight:900}
+.tag.y{background:#fff4e0;color:#b45309}.tag.g{background:#e3f7ee;color:#0b7a53}.tag.r{background:#fee2e2;color:#b91c1c}.tag.n{background:#eef1f6;color:#55627a}
+/* 종이 */
+.paper{background:var(--paper);color:var(--ink);border-radius:4px;box-shadow:0 1px 0 #fff inset,0 10px 24px rgba(13,34,64,.22);padding:16px 16px 14px;font-size:11.5px;position:relative}
+.paper h5{margin:0;font-size:14px;font-weight:900;letter-spacing:.02em}
+.paper .sub{font-size:10px;color:#5b6b86;font-weight:700}
+.paper table{min-width:0;font-size:10.5px;margin-top:8px}
+.paper th,.paper td{border:1px solid var(--rule);padding:0;text-align:center;height:26px;color:var(--ink);vertical-align:middle}
+.paper th{background:#eef0f4;font-size:9.5px;color:#3a4a66;font-weight:900;padding:2px 3px}
+.st{display:inline-flex;width:19px;height:19px;border-radius:50%;border:1.6px solid var(--stamp);color:var(--stamp);font-size:7.5px;font-weight:900;align-items:center;justify-content:center;transform:rotate(-9deg);line-height:1}
+.st.e{border-style:dashed;color:transparent;transform:none;border-color:#9aa7bd}
+.st.l{border-color:#b45309;color:#b45309}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--lamp);box-shadow:0 0 0 2px #fff3c4}
+.hand{font-family:var(--hand);font-size:19px;line-height:1.25;color:#1f3f8f}
+.foot{margin-top:9px;font-size:9.5px;color:#5b6b86;font-weight:700;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.qr{width:30px;height:30px;background:conic-gradient(#14284a 25%,#fbf8ef 0 50%,#14284a 0 75%,#fbf8ef 0) 0 0/10px 10px;border:2px solid #14284a;flex:none}
+/* 격자(앱) */
+.grid{display:grid;grid-template-columns:54px repeat(6,1fr);gap:3px;font-size:10px}
+.grid b{font-weight:900;color:#55627a;align-self:center}
+.grid i{font-style:normal;height:22px;border-radius:5px;background:#e9edf4;display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;font-size:10px}
+.grid i.a{background:#0f9d6b}.grid i.b{background:#7fcfb0}.grid i.c{background:#f5b301;color:#3a2a00}.grid i.x{background:#e88b8b}.grid i.h{background:transparent;color:#8693a8;font-size:9.5px}
+/* 막대 */
+.bar{height:8px;border-radius:9px;background:#e9edf4;overflow:hidden}
+.bar i{display:block;height:100%;background:#0f9d6b}
+svg text{font-family:var(--font)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.mini{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0;display:flex;flex-direction:column;gap:8px}
+.mini h4{margin:0;font-size:14px;font-weight:900}
+.mini p{margin:0;font-size:12.5px;line-height:1.7;color:var(--sub);font-weight:500}
+ol.plan{margin:0;padding-left:20px;font-size:13.5px;line-height:1.85;color:var(--sub);font-weight:500}
+ol.plan b{color:var(--fg)}
+</style>
+
+<div class="wrap">
+<h1>보이는 루멘 — 앱과 종이로 같이 보여 주는 시안 여덟 가지</h1>
+<p class="lead">황소수학 블로그에서 눈에 띈 것은 제도보다 <b>보이는 물건</b>이었습니다. 교재 앞 격자, 도장, 학부모 의견란. 루멘은 자료가 앱 속에 다 있는데 꺼내 보이는 곳이 없습니다. 토론자 일곱 명에게 같은 자료를 주고 의견을 받아, 살아남은 것만 화면과 종이로 그렸습니다. 아직 아무것도 만들지 않았고, 화면 속 이름과 숫자는 모두 예시입니다.</p>
+
+<h3>토론자 일곱 명이 한 말</h3>
+<div class="panel">
+  <div class="who"><b>박 실장</b><i>운영 · 루프가 실제로 도는가</i><p>녹음은 지금 제출로 끝나 피드백 칸이 비어 있다. 등급과 «다시 설명»이 붙어야 고리가 닫힌다. 새 점수판 말고, 있는 것을 종이로 꺼내라.</p></div>
+  <div class="who"><b>김 이사</b><i>원장 시간</i><p>격자와 설명 등급은 이미 쌓이는 자료에 표시만 얹는다. 원장은 예외만 본다. 도장은 학생이 찍는다. 퀵테스트는 손으로 채점하면 가장 비싸다.</p></div>
+  <div class="who"><b>최 팀장</b><i>학부모 전달 · 브랜드</i><p>황소 글이 광고가 된 것은 종이에 부모 손이 닿는 칸이 있어서다. 앱 XP 는 사진에 안 찍힌다. 종이 두 장과 도장 하나면 된다.</p></div>
+  <div class="who"><b>독설가</b><i>무너질 지점</i><p>황소는 조교가 돌리는 종이고 루멘은 원장 혼자다. 앱과 종이에 두 번 적으면 2주 안에 어긋난다. 한 반에서 4주만 해 보고 중단 기준을 미리 적어라.</p></div>
+  <div class="who"><b>학생 대표</b><i>중2 중위권 · 고1 상위권 (가상)</i><p>XP 는 쌓여도 아무 일도 안 일어났다. 등수로 걸리는 것은 싫다. 내가 한 만큼 내 눈에 보이고, 밀려도 만회할 길이 있으면 한다.</p></div>
+  <div class="who"><b>학부모 대표</b><i>맞벌이 엄마 · 꼼꼼한 아빠 (가상)</i><p>부모에게 일을 시키지 말라. 낮은 등급이 알림으로 툭 뜨면 그날 저녁에 싸운다. 얼마나 나아졌는지 한눈에 보이는 증거를 달라.</p></div>
+  <div class="who"><b>학습 연구자</b><i>인출 · 간격 · 메타인지</i><p>A~F 글자는 능력 판정으로 읽힌다. «무엇을 → 왜 → 만약» 계단에 지금 칸과 다음 할 일 한 줄이 낫다. 남과 비교 말고 지난달의 나와 비교하라.</p></div>
+</div>
+
+<div class="box scroll"><table>
+<tr><th>후보</th><th>모인 의견</th><th>결과</th></tr>
+<tr><td><b>설명 등급 + 다시 설명</b></td><td>일곱 중 여섯이 찬성. 조건: 글자 등급 대신 계단, 기준 공개, 원장은 예외만 확인, 학부모에게 낮은 등급 알림 없음</td><td><span class="pill g">시안 ①</span></td></tr>
+<tr><td><b>단원 × 차시 격자</b></td><td>전원 찬성. 조건: 값은 앱이 정하고 종이는 옮겨 찍기만, 도장은 학생이</td><td><span class="pill g">시안 ②</span></td></tr>
+<tr><td><b>월 한 장 성장 기록표</b></td><td>학부모·마케팅·독설가 찬성. 조건: 자동으로 채우고 원장은 손글씨 한 줄만</td><td><span class="pill g">시안 ③</span></td></tr>
+<tr><td><b>퀵테스트 4문제</b></td><td>학습 근거는 가장 탄탄. 손 채점이면 주 60~90분이라 반대 → 자동 출제·학생 채점으로 바꿔 살림</td><td><span class="pill y">시안 ⑤ 조건부</span></td></tr>
+<tr><td><b>늦게라도 끝내면 덜 깎인다</b></td><td>학생은 가장 원함. 운영·독설가는 3스트라이크와 충돌한다고 반대</td><td><span class="pill y">시안 ⑦ 원장 결정</span></td></tr>
+<tr><td><b>종이 쿠폰(힌트권)</b></td><td>도움을 귀하게 만들면 질문을 벌주게 된다. 아하노트와 충돌</td><td><span class="pill r">하지 않음</span></td></tr>
+<tr><td><b>벽 현황판(개인)</b></td><td>30명이면 별명이어도 다 안다. 하위권에게는 퇴원 사유</td><td><span class="pill r">하지 않음</span></td></tr>
+</table></div>
+
+<!-- ① -->
+<div class="idea">
+  <div class="txt">
+    <h2><span class="n">1</span>설명 계단 — AI 가 초벌로 매기고 원장님이 확인</h2>
+    <p>하브루타 녹음마다 <b>무엇을 → 왜 → 만약 → 연결</b> 네 칸 중 어디까지 말했는지 표시합니다. 둘째 칸(왜)에 못 닿으면 3일 뒤 「다시 아하」 카드가 자동으로 나갑니다.</p>
+    <p>원장님 화면에는 <b>확인이 필요한 것만</b> 뜹니다. AI 가 자신 있게 통과시킨 것은 접혀 있고 한 번에 승인합니다. 카드마다 근거 한 줄과 막힌 구간 15초 듣기만 있습니다. 김 이사 어림으로 하루 3~5분.</p>
+    <p>학부모앱에는 계단이 <b>올라간 흐름</b>과 「들어 보기」만 보입니다. 낮은 칸이 알림으로 가지 않습니다.</p>
+    <div class="k">원장님이 정하실 것</div>
+    <p>말씀하신 A~F 대신 계단을 그렸습니다. 연구자·학부모·독설가가 모두 글자 등급을 말렸기 때문입니다. A~F 가 낫다고 보시면 표시만 바꾸면 됩니다.</p>
+    <div class="say"><b>독설가</b> — 말 잘하는 아이는 틀린 풀이로 높게, 더듬는 아이는 맞고도 낮게 나온다. 시작 전에 지난 녹음 20개로 원장 판정과 AI 판정이 얼마나 맞는지 먼저 봐라.</div>
+  </div>
+  <div class="pvs">
+    <div class="pv">
+      <div class="cap">학원앱 — 설명 확인(확인할 것만)</div>
+      <div class="ph"><div class="top">설명 확인 <small>오늘 27건 · 확인 4</small></div><div class="w">
+        <div class="c" style="display:flex;align-items:center;gap:8px"><span class="tag g">통과 23건</span><span class="mut" style="flex:1">AI 확신 높음 · 표본 2건 듣기</span><span class="btn on">모두 승인</span></div>
+        <div class="c">
+          <div class="q"><div class="av">S07</div><div class="b"><b>중2 · 일차부등식 예제 3</b> <span class="tag y">무엇을</span>
+            <div class="mut" style="margin:3px 0 5px">근거: 부등호 방향을 바꾸는 이유를 말하지 않음</div>
+            <div class="row"><span class="btn">▶ 15초</span><div class="wave"><i></i></div></div>
+            <div class="row" style="margin-top:7px"><span class="btn on">맞음</span><span class="btn">한 칸 위</span><span class="btn">한 칸 아래</span></div></div></div>
+          <div class="q"><div class="av">S12</div><div class="b"><b>중3 · 이차함수 개념 2</b> <span class="tag r">판정 어려움</span>
+            <div class="mut" style="margin:3px 0 5px">근거: 녹음 41초 · 주변 소음 · 해설 낭독으로 보임</div>
+            <div class="row"><span class="btn">▶ 15초</span><div class="wave"><i style="left:10%;width:55%"></i></div></div>
+            <div class="row" style="margin-top:7px"><span class="btn">통과</span><span class="btn on">다시 설명</span><span class="btn">수업 때 1분</span></div></div></div>
+        </div>
+      </div></div>
+    </div>
+    <div class="pv">
+      <div class="cap">학생앱 — 내 설명 결과</div>
+      <div class="ph"><div class="top">오늘의 설명 <small>일차부등식 예제 3</small></div><div class="w">
+        <div class="c"><h4>여기까지 말했어요</h4>
+          <div class="steps"><span class="now">무엇을</span><span>왜</span><span>만약</span><span>연결</span></div>
+          <div class="next">다음엔 한 문장만 더: 「음수를 곱하면 왜 부등호가 바뀌는지」</div>
+          <div class="mut" style="margin-top:7px">선생님 확인 완료 · 기준 보기</div></div>
+        <div class="c" style="display:flex;align-items:center;gap:9px"><div style="flex:1"><b>다시 아하</b><div class="mut">12월 5일(토)에 이 문제를 한 번 더 설명해요</div></div><span class="btn go">알겠어요</span></div>
+        <div class="c"><h4>이번 달 내 계단</h4><div class="mut">무엇을 9 · 왜 11 · 만약 4 · 연결 1</div><div class="bar" style="margin-top:6px"><i style="width:64%"></i></div><div class="mut" style="margin-top:4px">「왜」 이상 64% · 지난달 41%</div></div>
+      </div></div>
+    </div>
+    <div class="pv">
+      <div class="cap">학부모앱 — 설명 기록</div>
+      <div class="ph"><div class="top">설명 기록 <small>12월</small></div><div class="w">
+        <div class="c"><h4>이유까지 말한 설명</h4>
+          <svg viewBox="0 0 300 96" width="100%" role="img" aria-label="이유까지 말한 설명 비율이 9월 28%에서 12월 64%로 오름">
+            <g stroke="#e6eaf1" stroke-width="1"><line x1="30" y1="14" x2="292" y2="14"/><line x1="30" y1="44" x2="292" y2="44"/><line x1="30" y1="74" x2="292" y2="74"/></g>
+            <g font-size="9" fill="#8693a8" font-weight="700"><text x="4" y="17">100</text><text x="10" y="47">50</text><text x="16" y="77">0</text>
+            <text x="50" y="91">9월</text><text x="124" y="91">10월</text><text x="198" y="91">11월</text><text x="266" y="91">12월</text></g>
+            <polygon points="58,57.2 134,54.2 208,49.4 276,35.6 276,74 58,74" fill="#0f9d6b" opacity=".13"/>
+            <polyline points="58,57.2 134,54.2 208,49.4 276,35.6" fill="none" stroke="#0f9d6b" stroke-width="2.5" stroke-linejoin="round"/>
+            <circle cx="276" cy="35.6" r="4.5" fill="#0f9d6b"/><text x="252" y="28" font-size="10.5" font-weight="900" fill="#0b7a53">64%</text>
+            <text x="46" y="51" font-size="9.5" font-weight="700" fill="#8693a8">28%</text>
+          </svg></div>
+        <div class="c"><h4>들어 보기</h4>
+          <div class="row" style="padding:5px 0"><span class="btn">▶</span><div style="flex:1"><b>9월 12일</b> <span class="tag n">무엇을</span><div class="mut">1분 02초</div></div></div>
+          <div class="row" style="padding:5px 0"><span class="btn">▶</span><div style="flex:1"><b>12월 1일</b> <span class="tag g">만약</span><div class="mut">2분 14초 · 선생님 확인</div></div></div>
+        </div>
+      </div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ② -->
+<div class="idea">
+  <div class="txt">
+    <h2><span class="n">2</span>한 장 격자 — 교재 앞 종이와 앱에 같은 표</h2>
+    <p>가로는 단원, 세로는 차시. 칸마다 <b>숙제 · 설명 · 아하노트</b> 세 가지가 들어갑니다. 값은 앱의 숙제체크 확정과 설명 계단에서 그대로 옵니다. 새로 판정하는 것은 없습니다.</p>
+    <p><b>종이</b>는 A5 한 장을 교재 표지 안쪽에 붙입니다. 단원을 시작할 때 학원앱에서 반 전체를 한 번에 인쇄하고, 앱에 초록이 뜬 칸에 <b>학생이 직접</b> 「아하」 도장을 찍습니다. 다시 설명이 남은 칸은 빈 점선 원입니다.</p>
+    <div class="say"><b>독설가</b> — 앱과 종이가 어긋나면 끝이다. 기준은 앱 하나, 종이는 옮겨 적는 곳으로만 둬라. <b>최 팀장</b> — 종이에는 성·학교·점수를 인쇄하지 않는다. 이름은 아이가 쓴다. 학부모가 찍어 올려도 안전하게.</div>
+  </div>
+  <div class="pvs">
+    <div class="pv wide">
+      <div class="cap">종이 — A5 · 교재 표지 안쪽</div>
+      <div class="paper">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:8px"><div><h5>아하 기록표</h5><div class="sub">중2-2 · 이름 <span class="hand" style="font-size:17px">　　　　</span></div></div><div class="qr" aria-hidden="true"></div></div>
+        <div class="scroll"><table>
+          <tr><th style="width:38px">차시</th><th colspan="3">삼각형의 성질</th><th colspan="3">사각형의 성질</th><th colspan="3">도형의 닮음</th></tr>
+          <tr><th></th><th>숙제</th><th>설명</th><th>아하</th><th>숙제</th><th>설명</th><th>아하</th><th>숙제</th><th>설명</th><th>아하</th></tr>
+          <tr><th>1</th><td><span class="st">아하</span></td><td><span class="st">아하</span></td><td><span class="dot"></span></td><td><span class="st">아하</span></td><td><span class="st">아하</span></td><td></td><td><span class="st">아하</span></td><td><span class="st e">.</span></td><td></td></tr>
+          <tr><th>2</th><td><span class="st">아하</span></td><td><span class="st">아하</span></td><td></td><td><span class="st l">늦게</span></td><td><span class="st">아하</span></td><td><span class="dot"></span></td><td></td><td></td><td></td></tr>
+          <tr><th>3</th><td><span class="st">아하</span></td><td><span class="st e">.</span></td><td><span class="dot"></span></td><td><span class="st">아하</span></td><td><span class="st">아하</span></td><td></td><td></td><td></td><td></td></tr>
+          <tr><th>4</th><td><span class="st l">늦게</span></td><td><span class="st">아하</span></td><td></td><td><span class="st">아하</span></td><td><span class="st e">.</span></td><td></td><td></td><td></td><td></td></tr>
+        </table></div>
+        <div class="foot"><span>도장 = 끝냄 · 점선 = 다시 설명 남음 · 노란 점 = 질문이 풀린 곳</span><span>설명할 수 있어야 아는 것입니다 — 루멘수학</span></div>
+      </div>
+    </div>
+    <div class="pv">
+      <div class="cap">학생앱 · 학부모앱 — 같은 격자</div>
+      <div class="ph"><div class="top">아하 기록표 <small>중2-2</small></div><div class="w">
+        <div class="c"><h4>사각형의 성질</h4>
+          <div class="grid"><b></b><i class="h">1</i><i class="h">2</i><i class="h">3</i><i class="h">4</i><i class="h">5</i><i class="h">6</i>
+            <b>숙제</b><i class="a">✓</i><i class="b">늦</i><i class="a">✓</i><i class="a">✓</i><i></i><i></i>
+            <b>설명</b><i class="a">왜</i><i class="a">만약</i><i class="a">왜</i><i class="c">다시</i><i></i><i></i>
+            <b>아하</b><i></i><i class="c">●</i><i></i><i></i><i></i><i></i></div>
+          <div class="mut" style="margin-top:8px">4차시 설명 — 12월 5일에 다시 아하</div></div>
+        <div class="c" style="display:flex;gap:8px;align-items:center"><div style="flex:1"><b>도장 찍을 칸 2개</b><div class="mut">교재 앞 기록표에 찍어요</div></div><span class="btn on">찍었어요</span></div>
+      </div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ③ -->
+<div class="idea">
+  <div class="txt">
+    <h2><span class="n">3</span>월 한 장 — 집으로 가는 성장 기록표</h2>
+    <p>매달 A4 한 장. 위는 설명 계단의 변화, 가운데는 아이가 직접 쓴 <b>이달의 아하 한 문장</b>, 아래는 원장님 손글씨 한 줄과 학부모 의견 세 줄입니다. 숫자는 세 개만 넣습니다.</p>
+    <p>자료는 앱이 채워서 인쇄하고, 원장님은 한 줄만 씁니다. 한 명 1분, 한 달 30분. 이 시간을 넘기면 접는 것이 조건입니다. 학부모 의견란은 <b>써도 되고 안 써도 되는 칸</b>입니다.</p>
+    <div class="say"><b>맞벌이 엄마</b> — 앱 알림은 제목만 보고 넘긴다. 냉장고에 붙는 한 장, 숫자 세 개와 선생님 손글씨면 안 버린다. <b>고1 학생</b> — 부모님께 가기 전에 내가 먼저 보고 싶다. → 학생앱에 하루 먼저 뜨게 합니다.</div>
+  </div>
+  <div class="pvs">
+    <div class="pv wide">
+      <div class="cap">종이 — A4 · 80% 축소본을 함께(냉장고용)</div>
+      <div class="paper">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><h5>12월 성장 기록표</h5><span class="sub">루멘수학 · 옥길동</span></div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px;text-align:center">
+          <div><div style="font-size:21px;font-weight:900">64%</div><div class="sub">이유까지 말한 설명<br>지난달 41%</div></div>
+          <div><div style="font-size:21px;font-weight:900">19 / 21</div><div class="sub">제때 끝낸 숙제<br>지난달 15 / 20</div></div>
+          <div><div style="font-size:21px;font-weight:900">7</div><div class="sub">풀린 질문(아하)<br>지난달 3</div></div>
+        </div>
+        <div style="border-top:1px solid var(--rule);margin-top:11px;padding-top:8px"><div class="sub">이달의 아하 — 학생이 직접 씁니다</div><div class="hand">닮음비가 2배면 넓이는 4배라는 걸 그림으로 설명할 수 있게 됐다.</div></div>
+        <div style="border-top:1px solid var(--rule);margin-top:8px;padding-top:8px"><div class="sub">선생님 한 줄</div><div class="hand" style="color:#14284a">「왜」를 먼저 말하는 습관이 생겼습니다. 다음 달은 조건을 바꿔 보는 연습을 합니다.</div></div>
+        <div style="border-top:1px solid var(--rule);margin-top:8px;padding-top:8px"><div class="sub">학부모 의견 (쓰셔도, 안 쓰셔도 됩니다)</div><div style="border-bottom:1px dotted var(--rule);height:17px"></div><div style="border-bottom:1px dotted var(--rule);height:17px"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ④ -->
+<div class="idea">
+  <div class="txt">
+    <h2><span class="n">4</span>아하 전구 — 질문이 풀린 자리에 불이 켜진다</h2>
+    <p>아하노트 질문이 해결되면 학생앱 단원 지도에서 회색 전구가 노랗게 켜집니다. 종이 쪽은 교재 그 문항 옆에 <b>노란 점 스티커</b> 하나. 원장님이 답해 주는 자리에서 붙이면 5초입니다.</p>
+    <p>교재를 넘기면 어디서 「아하」가 났는지 보입니다. 숙제 양이 아니라 <b>질문한 흔적</b>이 눈에 보이는 유일한 표시라, 루멘다운 물건이 됩니다.</p>
+    <div class="say"><b>박 실장</b> — 점수판이 아니라 학원 철학이 그대로 보이는 표시다. 스티커 한 통이면 된다.</div>
+  </div>
+  <div class="pvs">
+    <div class="pv">
+      <div class="cap">학생앱 — 단원 지도</div>
+      <div class="ph"><div class="top">아하 지도 <small>켜진 전구 7</small></div><div class="w"><div class="c">
+        <svg viewBox="0 0 300 150" width="100%" role="img" aria-label="단원별 전구 지도. 삼각형의 성질 3개, 사각형의 성질 3개, 도형의 닮음 1개가 켜짐">
+          <g font-size="10" font-weight="900" fill="#0d2240"><text x="8" y="26">삼각형의 성질</text><text x="8" y="76">사각형의 성질</text><text x="8" y="126">도형의 닮음</text></g>
+          <g>
+            <circle cx="112" cy="22" r="11" fill="#f5b301"/><circle cx="146" cy="22" r="11" fill="#f5b301"/><circle cx="180" cy="22" r="11" fill="#e3e8f0"/><circle cx="214" cy="22" r="11" fill="#f5b301"/><circle cx="248" cy="22" r="11" fill="#e3e8f0"/>
+            <circle cx="112" cy="72" r="11" fill="#e3e8f0"/><circle cx="146" cy="72" r="11" fill="#f5b301"/><circle cx="180" cy="72" r="11" fill="#f5b301"/><circle cx="214" cy="72" r="11" fill="#f5b301"/><circle cx="248" cy="72" r="11" fill="#e3e8f0"/>
+            <circle cx="112" cy="122" r="11" fill="#f5b301"/><circle cx="146" cy="122" r="11" fill="#e3e8f0"/><circle cx="180" cy="122" r="11" fill="#e3e8f0"/><circle cx="214" cy="122" r="11" fill="#e3e8f0"/><circle cx="248" cy="122" r="11" fill="#e3e8f0"/>
+          </g>
+        </svg>
+        <div class="mut">노란 전구를 누르면 그때 쓴 질문과 풀린 과정이 열려요</div></div></div></div>
+    </div>
+    <div class="pv">
+      <div class="cap">종이 — 교재 문항 옆 노란 점</div>
+      <div class="paper" style="font-size:12px;line-height:1.9">
+        <div><b>07</b> 　△ABC 에서 AB = AC 이고 ∠A = 40° 일 때 …</div>
+        <div><b>08</b> 　오른쪽 그림에서 x 의 크기를 구하여라. <span class="dot" title="질문이 풀린 문제"></span></div>
+        <div><b>09</b> 　이등변삼각형의 꼭지각의 이등분선은 …</div>
+        <div><b>10</b> 　다음 중 옳지 않은 것은? <span class="dot"></span></div>
+        <div class="foot"><span>노란 점 = 질문해서 풀린 문제. 시험 전에 이 문제부터 다시 봅니다.</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ⑤ -->
+<div class="idea">
+  <div class="txt">
+    <h2><span class="n">5</span>퀵 4문제와 「몇 개 맞힐까」</h2>
+    <p>수업 시작 5분. 오늘 배운 것이 아니라 <b>1주 전·3주 전 내 오답</b>에서 4문제를 매쓰플랫이 뽑습니다. 풀기 전에 「몇 개 맞힐까」를 먼저 고릅니다.</p>
+    <p>쌓이는 것은 점수가 아니라 <b>예상과 실제의 차이</b>입니다. 차이가 줄어들면 자기를 정확히 아는 것이고, 이것이 메타인지를 숫자로 보여 주는 화면입니다. 채점은 학생이 앱에서 하므로 원장님 손은 들지 않습니다.</p>
+    <div class="say"><b>김 이사</b> — 손으로 채점하면 주 60~90분. 자동이 아니면 하지 마라. <b>연구자</b> — 점수는 성적이 아니라 「복습할 것 찾기」로만 쓴다. <b>중2 학생</b> — 친구한테 뭐 나오냐고 물어볼 것. → 문제가 학생마다 달라 통하지 않습니다.</div>
+  </div>
+  <div class="pvs">
+    <div class="pv">
+      <div class="cap">학생앱 — 수업 시작</div>
+      <div class="ph"><div class="top">오늘의 퀵 4 <small>3주 전 · 1주 전 오답에서</small></div><div class="w">
+        <div class="c"><h4>풀기 전에 — 몇 개 맞힐 것 같아요?</h4><div class="row"><span class="btn">1</span><span class="btn">2</span><span class="btn on">3</span><span class="btn">4</span></div></div>
+        <div class="c"><h4>결과 2개 · 예상 3개</h4><div class="mut">틀린 2문제는 오늘 아하노트 후보로 들어갔어요</div></div>
+        <div class="c"><h4>예상과 실제의 차이</h4>
+          <svg viewBox="0 0 300 92" width="100%" role="img" aria-label="최근 8번의 퀵에서 예상과 실제의 차이가 2개에서 0개로 줄어듦">
+            <g stroke="#e6eaf1"><line x1="26" y1="12" x2="292" y2="12"/><line x1="26" y1="40" x2="292" y2="40"/><line x1="26" y1="68" x2="292" y2="68"/></g>
+            <g font-size="9" fill="#8693a8" font-weight="700"><text x="6" y="15">2개</text><text x="6" y="43">1개</text><text x="6" y="71">0개</text><text x="30" y="86">8번 전</text><text x="262" y="86">오늘</text></g>
+            <g fill="#1d4ed8"><rect x="34" y="12" width="20" height="56" rx="3"/><rect x="67" y="12" width="20" height="56" rx="3"/><rect x="100" y="40" width="20" height="28" rx="3"/><rect x="133" y="12" width="20" height="56" rx="3"/><rect x="166" y="40" width="20" height="28" rx="3"/><rect x="199" y="40" width="20" height="28" rx="3"/><rect x="232" y="65" width="20" height="3" rx="1.5"/><rect x="265" y="40" width="20" height="28" rx="3" fill="#f5b301"/></g>
+          </svg><div class="mut">막대가 낮을수록 나를 정확히 아는 것</div></div>
+      </div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ⑥ -->
+<div class="idea">
+  <div class="txt">
+    <h2><span class="n">6</span>「안다고 생각했는데 틀린 것」 목록</h2>
+    <p>숙제를 채점할 때 문항마다 <b>확실 · 애매 · 모름</b> 가운데 하나를 누릅니다. 매쓰플랫 정오답과 겹치면 네 칸이 나옵니다. 그 가운데 <b>확실했는데 틀린 것</b>만 따로 모읍니다.</p>
+    <p>이 목록이 다시 아하·아하노트·리커버리의 첫 번째 재료가 됩니다. 원장님은 수업 전에 이 칸만 보면 누구에게 무엇을 물어야 할지 압니다.</p>
+    <div class="say"><b>연구자</b> — 가장 위험한 오답은 모르는 줄 모르는 오답이다. 반대로 「모름인데 맞음」은 찍기 점검에 쓴다.</div>
+  </div>
+  <div class="pvs">
+    <div class="pv">
+      <div class="cap">학원앱 — 수업 전 한 화면</div>
+      <div class="ph"><div class="top">확신과 결과 <small>중2 월수금반 · 이번 주</small></div><div class="w"><div class="c">
+        <div style="display:grid;grid-template-columns:54px 1fr 1fr;gap:5px;text-align:center;font-weight:900">
+          <span></span><span class="mut">맞음</span><span class="mut">틀림</span>
+          <span class="mut" style="align-self:center">확실</span><div style="background:#e3f7ee;color:#0b7a53;border-radius:9px;padding:9px 0">182</div><div style="background:#fee2e2;color:#b91c1c;border-radius:9px;padding:9px 0;outline:2px solid #dc2626">23<div style="font-size:9.5px;font-weight:700">여기부터</div></div>
+          <span class="mut" style="align-self:center">애매</span><div style="background:#eef1f6;color:#55627a;border-radius:9px;padding:9px 0">41</div><div style="background:#fff4e0;color:#b45309;border-radius:9px;padding:9px 0">36</div>
+          <span class="mut" style="align-self:center">모름</span><div style="background:#e6eeff;color:#1d4ed8;border-radius:9px;padding:9px 0">9<div style="font-size:9.5px;font-weight:700">찍기 점검</div></div><div style="background:#eef1f6;color:#55627a;border-radius:9px;padding:9px 0">28</div>
+        </div></div>
+        <div class="c"><h4>확실했는데 틀린 유형</h4>
+          <div class="q"><div class="b"><b>평행사변형이 되는 조건</b><div class="mut">S03 · S07 · S11 · S15</div></div><span class="tag r">4명</span></div>
+          <div class="q"><div class="b"><b>이등변삼각형의 성질 활용</b><div class="mut">S07 · S19</div></div><span class="tag r">2명</span></div></div>
+      </div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ⑦ -->
+<div class="idea">
+  <div class="txt">
+    <h2><span class="n">7</span>만회 표시와 부활권 — 의견이 갈린 것</h2>
+    <p>중2 학생은 「지금은 밀리면 어차피 0이라 포기한다. 늦게라도 쳐주면 한다」고 했습니다. 박 실장과 독설가는 「늦어도 된다는 공식 허가다. 3스트라이크가 흐려진다」고 했습니다.</p>
+    <p><b>절충안</b> — 스트라이크와 숙제체크 눈금(0·30·60·100)은 그대로 둡니다. 다만 늦게라도 끝내면 그 칸에 <b>「늦게 끝냄」 표시</b>가 덧붙습니다. 기록이 0으로 굳지 않고, 격자와 성장 기록표에 끝낸 것으로 보입니다. 벌은 그대로, 흔적만 남기는 방식입니다.</p>
+    <p><b>XP 쓸 곳 하나</b> — XP 가 죽은 이유는 쌓여도 아무 일이 안 일어나서입니다. 쓸 곳을 하나만 둡니다. 연속 기록이 끊겼을 때 살리는 <b>부활권</b>(한 달 한 번). 힌트나 채점은 팔지 않습니다.</p>
+    <div class="say"><b>아빠</b> — 「늦어도 된다」로 읽힐까 걱정된다. <b>연구자</b> — 단계가 많으면 규칙 계산이 목적이 된다. 세 가지(제때·늦게·안 함)면 충분하다.</div>
+  </div>
+  <div class="pvs">
+    <div class="pv">
+      <div class="cap">학생앱 — 밀린 숙제</div>
+      <div class="ph"><div class="top">숙제 체크 <small>11월 27일 수업분</small></div><div class="w">
+        <div class="c"><h4>아직 끝나지 않았어요</h4><div class="mut">그날 확인은 30 으로 남았어요(스트라이크 1). 이번 주 안에 끝내면 기록표에 「늦게 끝냄」으로 바뀌어요.</div>
+          <div class="row" style="margin-top:8px"><span class="tag n">제때</span><span class="tag y">늦게 끝냄</span><span class="tag r">안 함</span></div>
+          <div class="row" style="margin-top:9px"><span class="btn on">다 끝냈어요 · 사진 올리기</span></div></div>
+        <div class="c" style="display:flex;gap:9px;align-items:center"><div style="flex:1"><b>연속 23일이 끊겼어요</b><div class="mut">부활권 1장(XP 300) · 이번 달 남은 횟수 1</div></div><span class="btn go">살리기</span></div>
+      </div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ⑧ -->
+<h3>작게 붙일 수 있는 것 셋</h3>
+<div class="two">
+  <div class="mini"><h4>주간 루프 쪽지</h4><p>요일 일곱 칸 띠에 계획·실천·하루 피드백을 채운 날만 색이 들어갑니다. 주 1회 A6 로 한꺼번에 인쇄해 플래너에 붙이고, 「다음 주 고칠 것」 한 줄은 손으로 씁니다. 박 실장 제안.</p>
+    <div class="paper" style="padding:10px 12px"><div class="sub">12월 1주 · 계획 → 실천 → 피드백</div>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:6px;text-align:center;font-size:9.5px;font-weight:900">
+        <div style="background:#1f3f8f;color:#fff;padding:5px 0">월</div><div style="background:#1f3f8f;color:#fff;padding:5px 0">화</div><div style="border:1px solid var(--rule);padding:4px 0">수</div><div style="background:#1f3f8f;color:#fff;padding:5px 0">목</div><div style="background:#8fa3d6;color:#fff;padding:5px 0">금</div><div style="border:1px solid var(--rule);padding:4px 0">토</div><div style="background:#1f3f8f;color:#fff;padding:5px 0">일</div></div>
+      <div class="hand" style="font-size:16px;margin-top:6px">다음 주: 수요일 학교 끝나고 바로 30분</div></div></div>
+  <div class="mini"><h4>학기말 아하 수료 카드</h4><p>엽서 크기 두꺼운 종이. 한 학기 설명 횟수, 연속 기록 최고일, 켜진 전구 수, 원장님 손글씨 한 줄. 상담 책상에 석 달치 성장 기록표와 함께 올려 둡니다. 최 팀장 제안.</p>
+    <div class="paper" style="background:#14284a;color:#f4efe0;padding:14px"><div style="font-size:10px;font-weight:700;opacity:.75;letter-spacing:.08em">2026 겨울 학기</div><div style="font-size:16px;font-weight:900;margin-top:2px">아하 수료</div>
+      <div style="display:flex;gap:14px;margin-top:9px;font-size:10px;font-weight:700;flex-wrap:wrap"><span><b style="font-size:17px;display:block">86</b>번 설명</span><span><b style="font-size:17px;display:block">41</b>일 연속</span><span><b style="font-size:17px;display:block">19</b>개 전구</span></div></div></div>
+  <div class="mini"><h4>반 전체 합계 한 줄</h4><p>벽에 개인 이름이나 순위는 걸지 않습니다. 대신 교실 문 옆에 「이번 달 우리 반이 켠 전구」 숫자 하나만 둡니다. 누가 꼴찌인지는 보이지 않고, 같이 채우는 숫자만 보입니다.</p>
+    <div class="paper" style="text-align:center;padding:14px"><div class="sub">12월 · 루멘이 켠 전구</div><div style="font-size:34px;font-weight:900;line-height:1.2">143 <span class="dot" style="width:14px;height:14px"></span></div><div class="sub">지난달 97</div></div></div>
+</div>
+
+<h3>하지 않기로 모인 것</h3>
+<div class="box scroll"><table>
+<tr><th>무엇</th><th>이유</th></tr>
+<tr><td><b>힌트권 · 채점 한번 더 쿠폰</b></td><td>도움을 귀하게 만들면 질문하는 아이를 벌주게 됩니다. 루멘의 규칙은 「아하노트를 쓰면 질문은 얼마든지」입니다. 고1 학생은 표지에 쿠폰을 붙이는 것이 초등학생 같다고도 했습니다.</td></tr>
+<tr><td><b>개인별 벽 현황판</b></td><td>파티션 한 칸 교실에서 30명이면 별명이어도 누구인지 다 압니다.</td></tr>
+<tr><td><b>부모가 듣고 등급 매기기</b></td><td>황소의 복습기록표는 부모가 매번 듣고 채점합니다. 루멘은 그 일을 학원이 맡습니다. 「설명은 아이가, 듣는 일은 학원이」.</td></tr>
+<tr><td><b>벌점 누적 · 강급</b></td><td>입학시험으로 거른 학원의 제도입니다. 루멘은 리커버리가 그 자리에 있습니다.</td></tr>
+<tr><td><b>황소 이름을 꺼내는 홍보</b></td><td>비교 광고가 됩니다. 양식도 닮지 않게 루멘 이름(아하 기록표 · 다시 아하 · 아하 전구)으로 만듭니다.</td></tr>
+</table></div>
+
+<h3>권하는 순서</h3>
+<div class="box" style="padding:14px 16px">
+<ol class="plan">
+  <li><b>먼저 확인</b> — 지난 하브루타 녹음 20개에 원장님이 계단을 매기고, 같은 것을 AI 가 매겨 얼마나 맞는지 봅니다. 맞지 않으면 ①은 기준부터 다시 잡습니다.</li>
+  <li><b>① 설명 계단 + ② 한 장 격자</b> — 한 반에서 4주. 격자의 설명 칸이 계단으로 채워지므로 둘은 한 묶음입니다. 중단 기준: 원장님 확인이 하루 10분을 넘거나, 종이 도장이 2주 연속 절반도 안 찍히면 접습니다.</li>
+  <li><b>③ 월 한 장</b> — 4주가 끝나는 달 말에 첫 장이 나갑니다. 따로 만드는 것이 아니라 ①②의 자료를 뽑는 것입니다.</li>
+  <li><b>④ 아하 전구</b> — 스티커 한 통으로 종이 쪽은 내일부터 할 수 있습니다. 앱 지도는 뒤에.</li>
+  <li>⑤ 퀵 4 · ⑥ 확신 목록 · ⑦ 만회 표시는 위가 자리 잡은 뒤에 하나씩.</li>
+</ol>
+</div>
+<p class="lead"><b>정해 주실 것 세 가지</b> — 설명 표시를 계단으로 할지 A~F 로 할지 / 4주 시험을 어느 반에서 할지 / ⑦ 만회 표시를 받아들일지(스트라이크는 그대로 두는 조건).</p>
+</div>
