@@ -1,0 +1,82 @@
+#!/usr/bin/env node
+/* 구글 Cloud Run 작업의 출입구 —  node cloud/runjob.js <작업이름>
+ *  1) 같은 작업이 아직 도는 중이면 이번 차례는 조용히 건너뛴다 (lumen_store 'job_lock_<이름>')
+ *  2) 저장소 main 의 최신 sync/ 를 받아 본다(20초 안에 안 되면 상자에 든 것으로 돈다)
+ *  3) 단계를 차례로 돌린다 — 한 단계가 실패해도 다음 단계는 돈다(GitHub 의 if: always() 와 같게)
+ *  4) 결과를 lumen_store 'job_beat_<이름>' 에 적는다 → 감시·알림이 이 값을 본다
+ * 비밀값은 전부 환경변수(구글 Secret Manager)로 받는다. 이 파일에 값을 적지 않는다. */
+const { spawnSync } = require('child_process');
+const fs = require('fs');
+const path = require('path');
+
+const JOBS = {
+  // 한국시간 04:25 — 플래너 새벽 채점 + 연속 기록 랭킹판  (.github/workflows/planner-night.yml 과 같다)
+  'planner-night': { lockMin: 50, steps: [
+    ['플래너 채점', ['sync/planner_night_grader.js', '--days', '7', '--max', '60']],
+    ['연속 기록 랭킹판', ['sync/streak_board.js']],
+  ] },
+  // 5분마다 — 지금 가져오기 · 학생앱 채점 매쓰플랫에 넘기기 · 적중 분석 · 리커버리 학습지  (mathflat-ondemand.yml)
+  'ondemand': { lockMin: 65, steps: [
+    ['요청 확인 후 수집', ['sync/collect_request_worker.js']],
+    ['적중 분석 요청', ['sync/exam_hit_worker.js']],
+    ['리커버리 학습지 예약', ['sync/rcws_make.js', '--req', '--gap', '3000']],
+  ] },
+};
+
+const name = process.argv[2];
+const job = JOBS[name];
+if (!job) { console.error('모르는 작업: ' + name + ' (가능: ' + Object.keys(JOBS).join(', ') + ')'); process.exit(2); }
+
+const SB = process.env.SUPABASE_URL, KEY = process.env.SUPABASE_SERVICE_KEY;
+if (!SB || !KEY) { console.error('SUPABASE_URL · SUPABASE_SERVICE_KEY 가 없습니다'); process.exit(2); }
+const H = { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' };
+async function get(key) {
+  const r = await fetch(`${SB}/rest/v1/lumen_store?key=eq.${encodeURIComponent(key)}&select=value`, { headers: H });
+  const j = await r.json(); return (j[0] && j[0].value) || null;
+}
+async function put(key, value) {
+  await fetch(`${SB}/rest/v1/lumen_store?on_conflict=key`, { method: 'POST',
+    headers: { ...H, Prefer: 'resolution=merge-duplicates,return=minimal' },
+    body: JSON.stringify({ key, value, updated_at: new Date().toISOString() }) });
+}
+
+function freshCode() {
+  // 저장소 main 의 최신 스크립트. 실패해도 상자에 든 것으로 돈다(GitHub 가 안 열려도 작업은 돈다).
+  if (process.env.LUMEN_NO_PULL === '1') return '/app';
+  const dir = '/tmp/src';
+  const repo = process.env.LUMEN_REPO || 'https://github.com/yellowtongki/lumen-math.git';
+  const sh = (args) => spawnSync('git', args, { timeout: 20000, stdio: 'ignore' }).status === 0;
+  try {
+    if (sh(['clone', '--depth', '1', '--filter=blob:none', '--sparse', '--branch', 'main', repo, dir]) &&
+        sh(['-C', dir, 'sparse-checkout', 'set', 'sync']) &&
+        fs.existsSync(path.join(dir, 'sync', 'collect_request_worker.js'))) return dir;
+  } catch (e) {}
+  console.log('⚠ 최신 코드를 받지 못해 상자에 든 것으로 돕니다');
+  return '/app';
+}
+
+(async () => {
+  const t0 = Date.now(), lockKey = 'job_lock_' + name, beatKey = 'job_beat_' + name;
+  const lock = await get(lockKey).catch(() => null);
+  if (lock && lock.at && Date.now() - new Date(lock.at).getTime() < job.lockMin * 60000) {
+    console.log('앞 차례가 아직 도는 중 — 이번 차례는 건너뜁니다 (' + lock.at + ')'); return;
+  }
+  await put(lockKey, { at: new Date().toISOString() });
+  const root = freshCode(), res = [];
+  try {
+    for (const [label, args] of job.steps) {
+      const s0 = Date.now();
+      console.log('\n━━ ' + label + ' ━━');
+      const r = spawnSync('node', [path.join(root, args[0]), ...args.slice(1)], { stdio: 'inherit', cwd: root, env: process.env });
+      res.push({ step: label, ok: r.status === 0, sec: Math.round((Date.now() - s0) / 1000) });
+    }
+  } finally {
+    await put(lockKey, { at: null }).catch(() => {});
+  }
+  const ok = res.every((x) => x.ok);
+  const prev = (await get(beatKey).catch(() => null)) || {};
+  await put(beatKey, { at: new Date().toISOString(), ok, sec: Math.round((Date.now() - t0) / 1000), steps: res,
+    where: 'gcloud', code: root === '/app' ? 'box' : 'main', lastOk: ok ? new Date().toISOString() : (prev.lastOk || null) }).catch(() => {});
+  console.log('\n' + (ok ? '✅ 끝' : '❌ 실패한 단계 있음') + ' · ' + JSON.stringify(res));
+  process.exit(ok ? 0 : 1);
+})().catch((e) => { console.error(e); process.exit(1); });

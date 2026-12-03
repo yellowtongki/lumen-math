@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# 구글 클라우드에 정시 작업을 올린다.  bash cloud/deploy.sh [build|jobs|schedule|all]
+# 먼저:  gcloud auth activate-service-account --key-file=<열쇠 파일>   (열쇠는 저장소에 두지 않는다)
+set -euo pipefail
+PROJECT="${GCP_PROJECT:-lumen-math-516604}"
+REGION="${GCP_REGION:-asia-northeast3}"          # 서울
+IMAGE="$REGION-docker.pkg.dev/$PROJECT/lumen/jobs:latest"
+RUNNER="lumen-jobs@$PROJECT.iam.gserviceaccount.com"   # 작업이 쓰는 계정(비밀값 읽기만)
+G="gcloud --project $PROJECT --quiet"
+what="${1:-all}"
+
+# 작업마다 받는 비밀값 (구글 Secret Manager 에 같은 이름으로 넣는다 — 값은 원장님만 넣는다)
+SEC_PLANNER="SUPABASE_URL=SUPABASE_URL:latest,SUPABASE_SERVICE_KEY=SUPABASE_SERVICE_KEY:latest,ANTHROPIC_API_KEY=ANTHROPIC_API_KEY:latest"
+SEC_ONDEMAND="$SEC_PLANNER,MATHFLAT_ID=MATHFLAT_ID:latest,MATHFLAT_PASSWORD=MATHFLAT_PASSWORD:latest,VAPID_PRIVATE_KEY=VAPID_PRIVATE_KEY:latest,MATHSECR_ID=MATHSECR_ID:latest,MATHSECR_PASSWORD=MATHSECR_PASSWORD:latest"
+
+if [[ $what == build || $what == all ]]; then
+  $G artifacts repositories describe lumen --location "$REGION" >/dev/null 2>&1 || \
+    $G artifacts repositories create lumen --repository-format docker --location "$REGION"
+  $G builds submit --config cloud/cloudbuild.yaml --substitutions "_IMAGE=$IMAGE" .
+fi
+
+job() {  # 이름 · 작업 인자 · 제한 시간 · 비밀값
+  local verb=create; $G run jobs describe "$1" --region "$REGION" >/dev/null 2>&1 && verb=update
+  $G run jobs $verb "$1" --region "$REGION" --image "$IMAGE" --args "$2" --task-timeout "$3" \
+    --max-retries 0 --memory 1Gi --cpu 1 --service-account "$RUNNER" --set-secrets "$4"
+}
+if [[ $what == jobs || $what == all ]]; then
+  job lumen-planner-night planner-night 50m "$SEC_PLANNER"
+  job lumen-ondemand      ondemand      65m "$SEC_ONDEMAND"
+fi
+
+sched() {  # 이름 · 시각표(한국시간) · 작업
+  local uri="https://run.googleapis.com/v2/projects/$PROJECT/locations/$REGION/jobs/$3:run"
+  local verb=create; $G scheduler jobs describe "$1" --location "$REGION" >/dev/null 2>&1 && verb=update
+  $G scheduler jobs $verb http "$1" --location "$REGION" --schedule "$2" --time-zone Asia/Seoul \
+    --uri "$uri" --http-method POST --oauth-service-account-email "$RUNNER"
+}
+if [[ $what == schedule || $what == all ]]; then
+  sched lumen-planner-night "25 4 * * *"  lumen-planner-night
+  sched lumen-ondemand      "*/5 * * * *" lumen-ondemand
+fi
+echo "끝: $what"
