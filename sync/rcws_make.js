@@ -484,7 +484,11 @@ async function main() {
   BOOKN = {}; Object.entries((st.mf_books && st.mf_books.books) || {}).forEach(([k, v]) => { if (v && v.n) BOOKN[k] = v.n; });
   console.log(`규칙: 시험 오답 쌍둥이 ${RULE.twinPer} · 교과서 ${RULE.tbPer} · 범위 안 교재 오답 ${RULE.bookTwin} · 보강 ${RULE.boost ? '켬' : '끔'} · 최근 오답 ${rule.recent.on !== false ? rule.recent.days + '일' : '끔'} · 유형마다 1개 ${rule.perType !== false ? '켬' : '끔'} · 최상 ${rule.hardest ? '포함' : '빼기'} · 자동 단원 ${rule.unitAuto ? '켬' : '끔'} · 문항 ${(Number(rule.min) || 0)}~${Number(rule.max) || '없음(2주 이상 40)'}${EXCL_RE ? ' · 빼는 유형 ' + EXCL_RE.source : ''}${args.includes('--classic') ? ' (--classic)' : ''}`);
   console.log(`주 ${wk} (보충일 ${recDate}) · 기준 기간 ${from}~${to} · 자동채점 ${AUTO ? (MF_AUTO ? '매쓰플랫 기준(객관식)' : '서술형 제외·정답 있는 문항') : '제한 없음'} · ${DRY ? '[설계만]' : '[실제 생성·배정]'}`);
-  const keys = Object.keys(C).filter((k) => C[k] && C[k].on && !C[k].done && !C[k].noshow && (!ONLY || String(ONLY).split(',').map((x) => x.trim()).indexOf(k) >= 0) && SKIP.indexOf(k) < 0);
+  // 2026-12-03 (학원앱 v19-209): 사유가 «숙제만»(rsn 'h')인 학생은 학습지를 만들지 않는다 — 원장 결정 «숙제만이면 밀린 숙제 마무리, 학습지 없음».
+  //   --only 로 이름을 직접 준 학생은 그대로 만든다.
+  const hwOnly = Object.keys(C).filter((k) => C[k] && C[k].on && !C[k].done && C[k].rsn === 'h' && !ONLY);
+  if (hwOnly.length) console.log(`숙제만 사유 ${hwOnly.length}명은 학습지를 건너뜁니다 (rsn h)`);
+  const keys = Object.keys(C).filter((k) => C[k] && C[k].on && !C[k].done && !C[k].noshow && (ONLY || C[k].rsn !== 'h') && (!ONLY || String(ONLY).split(',').map((x) => x.trim()).indexOf(k) >= 0) && SKIP.indexOf(k) < 0);
   if (!DRY) await mfLogin();
   else await mfLogin();   // 조회(필터·쌍둥이)는 dry 에서도 매쓰플랫 로그인이 필요하다 (쓰기는 없음)
   if (REQ) {
