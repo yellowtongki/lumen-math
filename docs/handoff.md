@@ -3,6 +3,10 @@
 새 세션은 **이 문서를 먼저 읽고** 시작한다. 설명은 원장님께 한국어로, 비개발자가 알아듣게 한다(CLAUDE.md).
 큰 주제 하나가 끝나거나 자동 압축이 1~2번 일어나면 원장님이 「인수인계해줘」라고 한다. 그때 이 문서를 갱신하고 새 세션으로 넘긴다.
 
+## 0. ☁️ 오늘(12/3) 끝난 것 — 구글 클라우드 새벽 채점
+- 새벽 플래너 채점이 **구글 클라우드에서도 돈다**(작업 `lumen-planner-night` · 매일 **04:40 KST** · 시험 성공). GitHub 04:25 와 일주일 나란히 → 12/10 쯤 `job_beat_planner-night` 확인 후 구글 04:25 · GitHub 끔.
+- 남은 것: 5분 작업(`lumen-ondemand`)은 등록만 됨(VAPID 옮김 완료) — GitHub 쪽 끄는 날 예약 · Claude 키 90일 만료(2027-03 초) · 키 없는 방식(페더레이션). 자세한 것은 아래 «☁️ 구글 클라우드 이전» 단락.
+
 ## 1. 지금 버전 (서버 `lumen_store.app_latest` 와 같다)
 | 앱 | 최신 파일 | 고정 주소(사용자가 여는 곳) |
 |---|---|---|
@@ -619,6 +623,13 @@ NODE_PATH=node_modules node sync/appbuild/syntax.js lumen_v19-92.html   # 문법
 > - 만든 것(아직 올리지 않음): `cloud/Dockerfile` · `cloud/runjob.js`(출입구 — 겹침 막기 `job_lock_<이름>` · 결과 기록 `job_beat_<이름>` · main 의 최신 `sync/` 를 받아 돌고 안 되면 상자에 든 것으로) · `cloud/deploy.sh`(상자 조립 → 작업 2개 → 시각표) · `.gcloudignore`.
 > - 첫 묶음 = **`planner-night`(04:25 채점+연속 랭킹)** 와 **`ondemand`(5분 — 지금 가져오기 · 학생앱 채점 매쓰플랫에 넘기기 · 적중 분석 · 리커버리 학습지)**. ondemand 가 GitHub 예약에서 가장 많이 빠진다(12/1·12/2 하루 한 번씩만 돎 → 12/3 낮 학생 6명 채점 312건이 `hw_sync_` 에 대기).
 > - ✅ **12/3 원장이 끝낸 것**: API 5개 켬 · 서비스 계정 `lumen-deploy`(편집자 + 프로젝트 IAM 관리자) · 키를 base64 한 줄로 Default 환경 변수 `GCP_SA_KEY` 에 저장(첫 키는 캡처에 일부가 보여 지우고 새로 만들라고 안내 — 새 세션에서 키 목록에 키가 1개인지 확인). 이 컨테이너에서 googleapis 주소는 열려 있다(추가 허용 불필요).
+> - ✅ **12/3 낮 (이어서)**: 환경 변수 이름은 실제로 **`GCA_SA_KEY`**(오타지만 그대로 쓴다 — 원장 결정 불필요). 로그인 시 이 컨테이너의 `CLOUDSDK_AUTH_ACCESS_TOKEN` 을 먼저 `unset` 해야 서비스 계정이 쓰인다. 키 1개 확인 · Cloud Resource Manager·IAM API 추가로 켬 · `lumen-jobs` 계정 + 역할 2개 · Secret Manager 8칸(6개 값 넣음, **ANTHROPIC_API_KEY · VAPID_PRIVATE_KEY 는 빈 칸 → 원장이 콘솔에서 «새 버전»으로 값 넣기**) · `deploy.sh build` 성공(상자 올라감). `deploy.sh jobs` 는 ANTHROPIC 값이 없어 멈춤 → 값이 들어오면 `jobs` → `--dry` 시험 → `schedule`.
+> - ✅ **12/3 오후 — 새벽 채점 구글 이전 1차 완료**: 원장이 Claude 키를 새로 만들어(`google-cloud` · 만료 90일 → **2027-03 초 만료 2주 전에 원장께 알릴 것**) Secret Manager 에 넣음. `lumen-planner-night` 작업 등록 · 수동 시험 성공(채점 1 · 랭킹판 저장 · 44초). 시각표 **04:40 KST**(GitHub 04:25 와 겹쳐 같은 세트를 두 번 채점하지 않게 15분 뒤 — 일주일 나란히 보는 동안 구글은 «남은 것 줍기»). 일주일 뒤 `job_beat_planner-night` 확인 → 구글을 04:25 로 당기고 GitHub `planner-night.yml` schedule 끔.
+>   - `lumen-ondemand` 는 **VAPID_PRIVATE_KEY 값이 없어 미등록**(원장이 값을 잊음 · 새로 만들면 학생 알림 재허용 필요 → 만들지 말 것). 옮기는 법: 한 번만 도는 GitHub 작업이 `secrets.VAPID_PRIVATE_KEY` 를 구글 금고에 `secrets versions add` 로 넣는다(구글 인증은 단기 키 또는 페더레이션). 그 뒤 `deploy.sh jobs` · `schedule`.
+>   - 할 일: Claude API 키를 **Workload Identity Federation**(키 없는 방식)으로 바꾸기 — 원장 관심 있음, 새벽 채점이 일주일 안정된 뒤.
+>   - 로그인 메모: `GCA_SA_KEY`(base64) → 파일 → `unset CLOUDSDK_AUTH_ACCESS_TOKEN` → `gcloud auth activate-service-account`. 로그 보기: `gcloud logging read 'resource.labels.job_name="lumen-planner-night"' --freshness 1d`.
+> - ✅ **12/3 저녁 — VAPID 옮김 · 5분 작업 등록(예약 없음)**: 구글에 «GitHub 출입문»(Workload Identity 풀 `github` · 공급자 `lumen-math` · 조건 `repository=='yellowtongki/lumen-math'`) 만듦. 원장이 콘솔에서 `lumen-deploy` 에 «Workload Identity Pool Admin» 추가(Claude 가 제 권한 올리기는 막힘). 이 출입문에 **VAPID 칸 값 넣기만**(프로젝트 수준 조건부 `secretVersionAdder` · `gh-only-vapid`) → `.github/workflows/vapid-to-gcp.yml` 1회 실행 성공. (서비스 계정 빌리기 방식은 조건식이 안 먹어 실패 → 계정 `lumen-gh` 지움.) `lumen-ondemand` 작업 등록됨 — **시각표 안 걸었다**(GitHub 5분 작업과 같이 돌면 매쓰플랫 요청 두 배). 옮길 때: GitHub `mathflat-ondemand.yml` 의 schedule 을 끄는 커밋과 `deploy.sh schedule` 을 같은 날 · 첫 회는 수동 실행으로 확인.
+>   - 이 출입문은 Claude 키 없애기(페더레이션)에도 다시 쓸 수 있다.
 > - ▶ **다음 세션 순서**: 로그인 → `lumen-jobs` 계정 만들기 + 역할(Secret Manager 접근자 · Cloud Run 호출자) → Secret Manager 칸 만들기(SUPABASE_URL·SUPABASE_SERVICE_KEY·MATHFLAT_*·MATHSECR_* 은 이 환경 변수에서 옮길 수 있다 · **ANTHROPIC_API_KEY · VAPID_PRIVATE_KEY 는 여기 없다 → 원장이 콘솔에서 직접 넣게 안내**) → `bash cloud/deploy.sh build` → 작업 2개 → `planner-night` 수동 시험 1회(`--dry` 먼저) → 시각표. ondemand 는 켜는 날 GitHub `mathflat-ondemand` 의 schedule 을 끈다.
 > - ✅ 12/3 13:34 KST 원장 수동 실행으로 대기하던 학생앱 채점 312건 매쓰플랫에 모두 넘어감(남은 대기 0 · 실패 0). GitHub 5분 예약은 여전히 하루 한두 번만 돈다 → ondemand 이전이 급하다.
 > - (예전 메모) 막힌 곳: 이 작업 환경이 구글에 로그인돼 있지 않았다. 원장이 서비스 계정 열쇠를 환경 설정에 넣어야 한다(변수 이름 `GCP_SA_KEY` — 원장에게는 **맥 터미널 `base64 -i <키파일> | pbcopy` 로 한 줄짜리로 바꿔 붙이라고** 안내했다(JSON 의 따옴표·줄바꿈이 환경 변수에서 깨질 수 있어서). 채팅·저장소에 적지 않는다). 새 세션부터 읽힌다 → `{` 로 시작하면 그대로, 아니면 `printf '%s' "$GCP_SA_KEY" | base64 -d > <임시파일>;` (권한: `lumen-deploy` = 편집자 + 프로젝트 IAM 관리자 · 12/3 원장 확인) → gcloud auth activate-service-account --key-file=<임시파일>` → `bash cloud/deploy.sh all`.
