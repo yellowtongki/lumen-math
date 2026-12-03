@@ -614,3 +614,11 @@ NODE_PATH=node_modules node sync/appbuild/syntax.js lumen_v19-92.html   # 문법
 - 서버 구조 바꾸는 SQL·수만 건 일괄 갱신은 새벽에만(19~23시 금지).
 - 옛 버전 파일 수정·삭제는 원장 지시 때만. 새 스크립트는 sync/, 문서는 docs/.
 - 원장님 질문·상의에는 코딩 전에 먼저 답한다.
+
+> ☁️ **구글 클라우드 이전 — 틀 준비됨 (2026-12-03)**: 원장이 새 프로젝트를 만들었다 → **프로젝트 ID `lumen-math-516604`** (번호 116503775360 · 서울 `asia-northeast3` 로 쓴다).
+> - 만든 것(아직 올리지 않음): `cloud/Dockerfile` · `cloud/runjob.js`(출입구 — 겹침 막기 `job_lock_<이름>` · 결과 기록 `job_beat_<이름>` · main 의 최신 `sync/` 를 받아 돌고 안 되면 상자에 든 것으로) · `cloud/deploy.sh`(상자 조립 → 작업 2개 → 시각표) · `.gcloudignore`.
+> - 첫 묶음 = **`planner-night`(04:25 채점+연속 랭킹)** 와 **`ondemand`(5분 — 지금 가져오기 · 학생앱 채점 매쓰플랫에 넘기기 · 적중 분석 · 리커버리 학습지)**. ondemand 가 GitHub 예약에서 가장 많이 빠진다(12/1·12/2 하루 한 번씩만 돎 → 12/3 낮 학생 6명 채점 312건이 `hw_sync_` 에 대기).
+> - **막힌 곳**: 이 작업 환경이 구글에 로그인돼 있지 않다. 원장이 서비스 계정 열쇠를 환경 설정에 넣어야 한다(변수 이름 `GCP_SA_KEY` — 열쇠 JSON 통째로. 채팅·저장소에 적지 않는다). 새 세션부터 읽힌다 → `printf '%s' "$GCP_SA_KEY" > <임시파일>; gcloud auth activate-service-account --key-file=<임시파일>` → `bash cloud/deploy.sh all`.
+> - 올리기 전에 할 것: ① 콘솔에서 API 켜기(Cloud Run · Cloud Scheduler · Cloud Build · Artifact Registry · Secret Manager) ② 서비스 계정 2개(`lumen-deploy` 올리기용 · `lumen-jobs` 작업용) ③ Secret Manager 에 비밀값(SUPABASE_URL · SUPABASE_SERVICE_KEY · ANTHROPIC_API_KEY · MATHFLAT_ID · MATHFLAT_PASSWORD · VAPID_PRIVATE_KEY · MATHSECR_ID · MATHSECR_PASSWORD) ④ 예산 알림 1만 원.
+> - ⚠️ 확인할 것: 구글 서버 주소에서 매쓰플랫 로그인이 막히지 않는지(첫 실행은 한 번만 · WAF_BLOCKED 면 멈춘다). `ondemand` 를 구글에서 켜는 날 GitHub 의 `mathflat-ondemand` 예약은 같이 끈다(둘이 같은 대기열을 동시에 넘기지 않게). 새벽 채점은 이미 채점한 세트를 건너뛰므로 일주일 나란히 돌려도 된다.
+> - 📌 `lumen_store` 의 겉 시각(`updated_at`)은 학생앱 문항 채점(`hw_scores_`)에서 갱신되지 않는다 — 최근 활동은 값 안쪽 `at` 으로 센다(12/3 에 겉 시각만 보고 «11/17 이후 채점 없음»이라고 잘못 말했다).
