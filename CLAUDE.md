@@ -122,6 +122,27 @@
 - 새 화면이 큰 표(`mf_answer_records` 등)를 새 조건으로 읽게 되면 **색인을 먼저** 만든다 (`docs/index_speedup.sql`)
 - 서버 잠금(RLS) 확인은 `LUMEN_TEACHER_KEY=… node sync/check_rls_lock.js`. 원장 열쇠는 **저장소·문서에 절대 적지 않는다** (공개 저장소)
 
+## 🖨 매쓰플랫 학습지를 만들 때 (2026-12-03 원장 지시 「학습지는 항상 출처표시로 한다」)
+
+`POST /worksheet` 의 설계값(`pdf` 칸에 저장된다)은 **아래를 기본으로 쓴다.** 원장님이 따로 말씀하지 않으면 바꾸지 않는다.
+
+```js
+const DESIGN = {
+  layoutType: 3, layoutColor: 'SAPPHIRE', designTemplateId: 46163, problemPadding: 60, partitionType: 4,
+  problemTrendFlag: true,        // ★ 출처 표기 — 항상 켠다
+  conceptNameFlag: true,         // ★ 개념명 표기 — 항상 켠다
+  relationWorkbookFlag: true,    // ★ 연관 교재 표기 — 항상 켠다
+  answerRateFlag: false, qrFlag: true, includeProblemFlag: false, wrongAnswerNoteFlag: false,
+  pdfDateType: 'TODAY', pdfDate: null, conceptSortType: 'CHAPTER',
+};
+```
+
+- 작성자는 **`writer: '루멘수학'`**, 주간테스트 머리말은 **`prefix: '주간 TEST'`**, 태그는 `tag: 'WEEKLY_TEST'`
+- 위 값은 원장님이 손으로 만든 주간테스트(학습지 85443911)에서 읽어 온 것이다. 새 기준이 필요하면 최근 학습지의 `pdf` 칸을 먼저 읽어 맞춘다
+- ⚠ `filterId` 는 **학습지 하나에 한 번만 쓸 수 있다.** 두 장을 이어 만들면 두 번째가 `WORKSHEET_NOT_FOUND` 로 실패하니 **장마다 필터를 새로 만든다**
+- ⚠ **쌍둥이 문제로 만든 학습지**는 매쓰플랫이 「원본이 교재 몇 쪽 몇 번인지」를 찍어 주지 못한다(쌍둥이는 문제은행의 다른 문항). 그런 학습지는 **출처 대조표를 `docs/weekly_tests/` 에 따로 남긴다** (예: `2026-12-03_중3_공수1_주간테스트_출처대조표.md`)
+- ⚠ 매쓰플랫 호출은 **반드시 「로그인 줄이기」를 거쳐서** 한다 — 채팅에서 즉석으로 짠 스크립트는 `NODE_OPTIONS="--require $PWD/sync/mf_login_guard.js"` 를 붙여야 user-agent 가 실려 WAF(403)에 막히지 않는다 (`docs/handoff_mf_waf_useragent.md`)
+
 ## 📌 다른 채팅과 이어지는 작업
 
 - **아이디어 보관함**: `docs/ideas.md` — 원장님이 던진 아이디어를 모아두는 곳. 바로 개발하지 않아도 됨
