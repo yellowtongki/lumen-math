@@ -15,6 +15,9 @@ const JOBS = {
     ['플래너 채점', ['sync/planner_night_grader.js', '--days', '7', '--max', '60']],
     ['연속 기록 랭킹판', ['sync/streak_board.js']],
   ] },
+  // 한국시간 06:30 — 새벽 채점이 돌았는지 보고 안 됐으면 텔레그램 (watch-test = 시험 메시지)
+  'watch': { lockMin: 5, steps: [['새벽 작업 감시', ['sync/job_watch.js']]] },
+  'watch-test': { lockMin: 5, steps: [['텔레그램 시험', ['sync/job_watch.js', '--test']]] },
   // 5분마다 — 지금 가져오기 · 학생앱 채점 매쓰플랫에 넘기기 · 적중 분석 · 리커버리 학습지  (mathflat-ondemand.yml)
   'ondemand': { lockMin: 65, steps: [
     ['요청 확인 후 수집', ['sync/collect_request_worker.js']],

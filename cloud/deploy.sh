@@ -13,6 +13,8 @@ what="${1:-all}"
 SEC_PLANNER="SUPABASE_URL=SUPABASE_URL:latest,SUPABASE_SERVICE_KEY=SUPABASE_SERVICE_KEY:latest,ANTHROPIC_API_KEY=ANTHROPIC_API_KEY:latest"
 SEC_ONDEMAND="$SEC_PLANNER,MATHFLAT_ID=MATHFLAT_ID:latest,MATHFLAT_PASSWORD=MATHFLAT_PASSWORD:latest,VAPID_PRIVATE_KEY=VAPID_PRIVATE_KEY:latest,MATHSECR_ID=MATHSECR_ID:latest,MATHSECR_PASSWORD=MATHSECR_PASSWORD:latest"
 
+SEC_WATCH="SUPABASE_URL=SUPABASE_URL:latest,SUPABASE_SERVICE_KEY=SUPABASE_SERVICE_KEY:latest,TELEGRAM_BOT_TOKEN=TELEGRAM_BOT_TOKEN:latest"
+
 if [[ $what == build || $what == all ]]; then
   $G artifacts repositories describe lumen --location "$REGION" >/dev/null 2>&1 || \
     $G artifacts repositories create lumen --repository-format docker --location "$REGION"
@@ -27,6 +29,7 @@ job() {  # 이름 · 작업 인자 · 제한 시간 · 비밀값
 if [[ $what == jobs || $what == all ]]; then
   job lumen-planner-night planner-night 50m "$SEC_PLANNER"
   job lumen-ondemand      ondemand      65m "$SEC_ONDEMAND"
+  job lumen-watch         watch         5m  "$SEC_WATCH"
 fi
 
 sched() {  # 이름 · 시각표(한국시간) · 작업
@@ -37,6 +40,7 @@ sched() {  # 이름 · 시각표(한국시간) · 작업
 }
 if [[ $what == schedule || $what == all ]]; then
   sched lumen-planner-night "40 4 * * *"  lumen-planner-night
-  sched lumen-ondemand      "*/5 * * * *" lumen-ondemand
+  # sched lumen-ondemand      "*/5 * * * *" lumen-ondemand   # GitHub 5분 작업을 끄는 날 켠다
+  sched lumen-watch         "30 6 * * *"  lumen-watch
 fi
 echo "끝: $what"
