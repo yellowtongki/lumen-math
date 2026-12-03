@@ -130,7 +130,7 @@
 const DESIGN = {
   layoutType: 3, layoutColor: 'SAPPHIRE', designTemplateId: 46163, problemPadding: 60, partitionType: 4,
   problemTrendFlag: true,        // ★ 출처 표기 — 항상 켠다
-  conceptNameFlag: true,         // ★ 개념명 표기 — 항상 켠다
+  conceptNameFlag: false,        // ★ 개념명(단원명) 표기 — 항상 «끈다» (2026-12-03 원장 지시)
   relationWorkbookFlag: true,    // ★ 연관 교재 표기 — 항상 켠다
   answerRateFlag: false, qrFlag: true, includeProblemFlag: false, wrongAnswerNoteFlag: false,
   pdfDateType: 'TODAY', pdfDate: null, conceptSortType: 'CHAPTER',
@@ -150,6 +150,16 @@ problemList: items.map((x) => ({ id: x.id, tagTop: '[쌍둥이] 개념원리 p.'
 
 리커버리 학습지도 같은 방식이다(`[쌍둥이] 초6 (2026.11.21) 16번`). 학습지에 그대로 찍혀 나온다.
 표로도 남겨 두면 채점할 때 편하다 → **출처 대조표를 `docs/weekly_tests/` 에** (예: `2026-12-03_중3_공수1_주간테스트_출처대조표.md`)
+
+**문항 머리에 찍히는 줄은 이 한 줄뿐이어야 한다** (2026-12-03 원장 지시 — 실제 출력물을 보고 결정).
+
+```
+| 다항식의 덧셈과 뺄셈 |        ← 개념명(단원명). 필요 없다 → conceptNameFlag: false
+[쌍둥이] 개념원리 p.33 44번     ← 이것만 남긴다 (tagTop)
+01  두 다항식 A = …
+```
+
+→ **`conceptNameFlag` 는 항상 끈다.** 단원명 줄이 출처 위에 또 붙으면 지저분하다.
 
 ### ★ 자동채점 학습지로 만들기 — 필터의 `onlyAutoScorable: true`
 
