@@ -1,0 +1,23 @@
+# 한 번만 쓰는 작업 — GitHub 금고의 VAPID_PRIVATE_KEY 를 구글 금고(Secret Manager)로 옮긴다.
+# 열쇠 없이 들어간다(구글 «GitHub 출입문» · lumen-gh 계정은 VAPID 칸에 값 넣기만 할 수 있다). 값은 로그에 찍지 않는다.
+name: vapid-to-gcp (한 번만)
+on: workflow_dispatch
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/116503775360/locations/global/workloadIdentityPools/github/providers/lumen-math
+          service_account: lumen-gh@lumen-math-516604.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: 옮기기
+        env:
+          V: ${{ secrets.VAPID_PRIVATE_KEY }}
+        run: |
+          if [ -z "$V" ]; then echo "GitHub 금고에 VAPID_PRIVATE_KEY 가 없습니다"; exit 1; fi
+          printf '%s' "$V" | gcloud secrets versions add VAPID_PRIVATE_KEY --project lumen-math-516604 --data-file=- >/dev/null
+          echo "옮김 (길이 ${#V})"
