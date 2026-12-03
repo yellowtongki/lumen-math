@@ -139,8 +139,31 @@ const DESIGN = {
 
 - 작성자는 **`writer: '루멘수학'`**, 주간테스트 머리말은 **`prefix: '주간 TEST'`**, 태그는 `tag: 'WEEKLY_TEST'`
 - 위 값은 원장님이 손으로 만든 주간테스트(학습지 85443911)에서 읽어 온 것이다. 새 기준이 필요하면 최근 학습지의 `pdf` 칸을 먼저 읽어 맞춘다
+
+### ★ 문항마다 출처 찍기 — `problemList[].tagTop`
+
+원장님이 말하는 「출처」는 **「개념원리 p.33 44번」처럼 원본 교재의 쪽·번호**다. 위의 `problemTrendFlag`(매쓰플랫 자체 출처)로는 안 되고, **문항마다 `tagTop` 에 직접 적어 보낸다.**
+
+```js
+problemList: items.map((x) => ({ id: x.id, tagTop: '[쌍둥이] 개념원리 p.' + x.src.pg + ' ' + x.src.no + '번' }))
+```
+
+리커버리 학습지도 같은 방식이다(`[쌍둥이] 초6 (2026.11.21) 16번`). 학습지에 그대로 찍혀 나온다.
+표로도 남겨 두면 채점할 때 편하다 → **출처 대조표를 `docs/weekly_tests/` 에** (예: `2026-12-03_중3_공수1_주간테스트_출처대조표.md`)
+
+### ★ 자동채점 학습지로 만들기 — 필터의 `onlyAutoScorable: true`
+
+「자동채점 학습지」 배지(`autoScorableFlag`)는 **문항 종류가 아니라 필터 설정을 따라간다.** 2026-12-03 실측:
+
+| 필터 `onlyAutoScorable` | 결과 |
+|---|---|
+| `false` | 단답 20문항이 전부 `autoScored: true` 여도 **`autoScorableFlag: false`** |
+| **`true`** | 같은 문항으로 **`autoScorableFlag: true`** |
+
+→ `/worksheet/filter/concept` 를 만들 때 **`onlyAutoScorable: true`** 를 준다. 단답형(`SHORT_ANSWER`)·`HIGH_KEYPAD` 가 섞여 있어도 켜진다.
+(`docs/mathflat_one_worksheet.md` 의 「객관식만 자동채점된다」는 2026-09-17 기록은 그 뒤 매쓰플랫이 바뀌어 더 이상 맞지 않는다.)
+
 - ⚠ `filterId` 는 **학습지 하나에 한 번만 쓸 수 있다.** 두 장을 이어 만들면 두 번째가 `WORKSHEET_NOT_FOUND` 로 실패하니 **장마다 필터를 새로 만든다**
-- ⚠ **쌍둥이 문제로 만든 학습지**는 매쓰플랫이 「원본이 교재 몇 쪽 몇 번인지」를 찍어 주지 못한다(쌍둥이는 문제은행의 다른 문항). 그런 학습지는 **출처 대조표를 `docs/weekly_tests/` 에 따로 남긴다** (예: `2026-12-03_중3_공수1_주간테스트_출처대조표.md`)
 - ⚠ 매쓰플랫 호출은 **반드시 「로그인 줄이기」를 거쳐서** 한다 — 채팅에서 즉석으로 짠 스크립트는 `NODE_OPTIONS="--require $PWD/sync/mf_login_guard.js"` 를 붙여야 user-agent 가 실려 WAF(403)에 막히지 않는다 (`docs/handoff_mf_waf_useragent.md`)
 
 ## 📌 다른 채팅과 이어지는 작업
