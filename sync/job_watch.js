@@ -18,7 +18,7 @@ async function chatId() {
   if (saved && saved.id) return saved.id;
   const u = await tg('getUpdates', {});
   const c = (u.result || []).map((x) => (x.message || x.my_chat_member || {}).chat).filter((c) => c && c.type === 'private').pop();
-  if (!c) return null;
+  if (!c) { console.log('봇이 받은 대화 ' + (u.result || []).length + '건 · ok=' + u.ok + (u.description ? ' · ' + u.description : '')); return null; }
   await put('telegram_chat', { id: c.id, at: new Date().toISOString() });
   return c.id;
 }
