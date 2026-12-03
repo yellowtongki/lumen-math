@@ -1,0 +1,195 @@
+<title>숙제 리커버리 미리보기</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* 레이아웃: 위 = 리커버리 명단(이름 앞 체크 2개) · 아래 왼쪽 = 고른 학생의 안내문 · 오른쪽 = 판단 근거 */
+:root{
+  --bg:#f5f6fa; --card:#ffffff; --fg:#1e2433; --mute:#667085; --line:#e3e6ee;
+  --test:#c2410c; --test-bg:#ffedd5; --hw:#6d28d9; --hw-bg:#ede9fe; --ok:#15803d; --ok-bg:#dcfce7;
+  --sel:#eef2ff; --sms:#f0fdf4; --sms-line:#bbf7d0;
+  --f-head:"Space Grotesk","Pretendard","Apple SD Gothic Neo",system-ui,sans-serif;
+  --f-body:"Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12151d; --card:#1a1f2b; --fg:#e7eaf2; --mute:#98a2b3; --line:#2b3242;
+  --test:#fb923c; --test-bg:#3b2414; --hw:#a78bfa; --hw-bg:#2a2147; --ok:#4ade80; --ok-bg:#14301f;
+  --sel:#232a40; --sms:#13261b; --sms-line:#1f4d2e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12151d; --card:#1a1f2b; --fg:#e7eaf2; --mute:#98a2b3; --line:#2b3242;
+  --test:#fb923c; --test-bg:#3b2414; --hw:#a78bfa; --hw-bg:#2a2147; --ok:#4ade80; --ok-bg:#14301f;
+  --sel:#232a40; --sms:#13261b; --sms-line:#1f4d2e; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 48px}
+.wrap{max-width:1080px;margin:0 auto;display:grid;gap:20px}
+h1{font-family:var(--f-head);font-size:1.5rem;margin:0;text-wrap:balance}
+h2{font-family:var(--f-head);font-size:1.05rem;margin:0 0 10px}
+.lead{color:var(--mute);margin:4px 0 0;max-width:68ch}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:.85rem;color:var(--mute);margin-bottom:10px}
+.tbl{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.9rem;min-width:640px}
+th{font-size:.75rem;color:var(--mute);text-align:left;font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr.row{cursor:pointer} tr.row:hover td{background:var(--sel)} tr.row.on td{background:var(--sel)}
+.chk{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:7px;border:2px solid var(--line);
+  font-weight:800;font-size:.8rem;cursor:pointer;background:transparent;color:var(--mute);margin-right:4px}
+.chk.t.on{background:var(--test);border-color:var(--test);color:#fff}
+.chk.h.on{background:var(--hw);border-color:var(--hw);color:#fff}
+.chk:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.name{font-weight:700}
+.chip{display:inline-block;border-radius:999px;padding:1px 9px;font-size:.78rem;font-weight:700;margin:1px 2px;white-space:nowrap}
+.c-t{background:var(--test-bg);color:var(--test)} .c-h{background:var(--hw-bg);color:var(--hw)} .c-ok{background:var(--ok-bg);color:var(--ok)}
+.auto{font-size:.72rem;color:var(--mute)}
+.split{display:grid;grid-template-columns:1.2fr 1fr;gap:16px}
+@media (max-width:760px){.split{grid-template-columns:1fr}}
+.split>*{min-width:0}
+.sms{background:var(--sms);border:1px solid var(--sms-line);border-radius:12px;padding:14px;white-space:pre-wrap;font-size:.92rem;min-height:220px}
+.kind{font-size:.8rem;font-weight:800;margin-bottom:6px}
+.days{width:100%;border-collapse:collapse;font-size:.85rem;min-width:0}
+.days td{padding:5px 6px;border-bottom:1px dashed var(--line)}
+.bar{display:inline-block;height:8px;border-radius:4px;background:var(--hw);vertical-align:middle}
+.src{font-size:.72rem;color:var(--mute)}
+ol.dec{margin:0;padding-left:20px;display:grid;gap:10px}
+ol.dec li b{display:block}
+.rec{color:var(--ok);font-weight:700;font-size:.85rem}
+.mute{color:var(--mute);font-size:.85rem}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>🚑 리커버리 · 숙제 미흡 체크</h1>
+    <p class="lead">명단 이름 앞에 체크 두 개를 둡니다. <b>주</b> = 주간테스트 미달, <b>숙</b> = 숙제 미흡. 학원앱이 학생앱 숙제체크를 읽어 숙제 쪽을 자동으로 체크하고, 원장님은 눌러서 끄고 켤 수 있습니다. 체크 조합에 따라 학부모 안내문이 바뀝니다. <span class="mute">(이름·점수는 예시)</span></p>
+  </header>
+
+  <section class="box">
+    <h2>12월 6일(토) 리커버리 명단 · 화·목·토 반</h2>
+    <div class="legend">
+      <span><span class="chk t on" aria-hidden="true">주</span> 주간테스트 미달 (지금처럼 점수로 자동)</span>
+      <span><span class="chk h on" aria-hidden="true">숙</span> 숙제 미흡 (학생앱 숙제체크로 자동)</span>
+      <span>체크를 누르면 바로 바뀝니다 · 줄을 누르면 아래 안내문</span>
+    </div>
+    <div class="tbl">
+      <table>
+        <thead><tr><th style="width:80px">사유</th><th>이름</th><th>학년·반</th><th>근거</th><th>시간</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="split">
+    <div class="box">
+      <h2>📨 학부모 안내문 <span class="mute" id="who"></span></h2>
+      <div class="kind" id="kind"></div>
+      <div class="sms" id="sms"></div>
+      <p class="mute" style="margin:8px 0 0">지금처럼 «📋 복사»만 합니다. 보내기는 원장님이 문자앱에서.</p>
+    </div>
+    <div class="box">
+      <h2>📚 숙제 근거 (최근 수업 3번)</h2>
+      <table class="days"><tbody id="days"></tbody></table>
+      <p class="src" style="margin:8px 0 0">종합 = (풀이 + 채점 + 오답) ÷ 3. 원장님 확인값이 있으면 그것, 없으면 학생앱에서 낸 값.</p>
+    </div>
+  </section>
+
+  <section class="box">
+    <h2>숙제 미흡 자동 체크 규칙</h2>
+    <p style="margin:0">최근 수업일 <b>3번 중 2번 이상</b> 숙제 종합이 <b>60% 미만</b>이면 <span class="chk h on" aria-hidden="true" style="width:20px;height:20px;font-size:.7rem">숙</span>을 켭니다. 숙제체크 화면에 이미 있는 «🚑 후보»와 같은 기준이라 두 화면이 어긋나지 않습니다. 60%는 숙제체크 설정의 «미흡 기준»을 그대로 씁니다.</p>
+  </section>
+
+  <section class="box">
+    <h2>정해 주실 것</h2>
+    <ol class="dec">
+      <li><b>숙제를 아예 안 낸 날(학생 미제출 · 원장 확인도 없음)을 미흡으로 칠까요?</b>
+        <span class="rec">추천: 미흡(0%)으로 친다.</span> <span class="mute">안 치면 숙제를 안 낸 학생이 오히려 빠집니다.</span></li>
+      <li><b>원장님 확인 전인 날, 학생이 스스로 체크한 값도 쓸까요?</b>
+        <span class="rec">추천: 쓴다. 근거 칸에 «학생 체크»로 따로 표시.</span> <span class="mute">원장님이 확인하면 그 값으로 바뀝니다.</span></li>
+      <li><b>숙제만 미흡한 학생은 리커버리 때 무엇을 하나요?</b>
+        <span class="rec">추천: 밀린 숙제 채점·오답 정리 마무리(학습지 없음).</span> <span class="mute">둘 다 해당이면 지금 리커버리 학습지 + 밀린 숙제. 예전 시안의 «숙제미흡 60문항 학습지»는 나중에.</span></li>
+      <li><b>학생앱 🚑 카드에도 사유(주간테스트 / 숙제)를 보여 줄까요?</b>
+        <span class="rec">추천: 보여 준다.</span> <span class="mute">학생이 왜 불렸는지 알아야 숙제를 챙깁니다.</span></li>
+    </ol>
+  </section>
+</div>
+
+<script>
+var S=[
+ {n:'윤이솔',g:'중2 · 화목토',t:{s:56,c:14,tot:25,d:'12/2 화'},rx:'일차부등식 활용',time:'09:00',
+  hw:[{d:'11/27 목',p:100,c:30,w:0,src:'원장'},{d:'11/29 토',p:60,c:0,w:0,src:'학생'},{d:'12/2 화',p:100,c:100,w:60,src:'원장'}]},
+ {n:'김하준',g:'중1 · 화목토',t:null,rx:'',time:'',
+  hw:[{d:'11/27 목',p:30,c:0,w:0,src:'원장'},{d:'11/29 토',p:null,src:'미제출'},{d:'12/2 화',p:60,c:30,w:0,src:'학생'}]},
+ {n:'박서연',g:'중3 · 화목토',t:{s:48,c:12,tot:25,d:'12/2 화'},rx:'이차방정식 근의 공식',time:'10:30',
+  hw:[{d:'11/27 목',p:100,c:100,w:100,src:'원장'},{d:'11/29 토',p:100,c:100,w:60,src:'원장'},{d:'12/2 화',p:100,c:60,w:60,src:'학생'}]},
+ {n:'이도윤',g:'초6 · 화목토',t:null,rx:'',time:'',hand:true,
+  hw:[{d:'11/27 목',p:100,c:60,w:30,src:'원장'},{d:'11/29 토',p:100,c:100,w:100,src:'원장'},{d:'12/2 화',p:60,c:60,w:30,src:'원장'}]}
+];
+function tot(h){return h.p==null?0:Math.round((h.p+h.c+h.w)/3)}
+function weak(st){return st.hw.filter(function(h){return tot(h)<60}).length>=2}
+S.forEach(function(st){st.T=!!(st.t&&st.t.s<70);st.H=weak(st);st.autoT=st.T;st.autoH=st.H;});
+var cur=0;
+function nick(n){var g=n.length>=3?n.slice(1):n,ch=g.charCodeAt(g.length-1),b=(ch>=0xAC00&&ch<=0xD7A3)&&((ch-0xAC00)%28!==0);return g+(b?'이가':'가')}
+function missing(st){
+  var bad=st.hw.filter(function(h){return tot(h)<60});
+  var noSub=bad.filter(function(h){return h.p==null}).length;
+  var noP=bad.filter(function(h){return h.p!=null&&h.p<60}).length;
+  if(noSub&&noSub===bad.length) return '숙제를 내지 못했고';
+  if(noP>=bad.length/2) return '풀이를 끝까지 하지 못했고'+(noSub?' 한 번은 숙제를 내지 못했으며':'');
+  return '풀이는 했지만 채점과 오답 정리가 빠져 있었고';
+}
+function msg(st){
+  var L=['[루멘수학] 안녕하세요,','',nick(st.n)];
+  var bad=st.hw.filter(function(h){return tot(h)<60}).length;
+  var days=st.hw.map(function(h){return h.d}).join(' · ');
+  var when='12월 6일(토)'+(st.time?' '+st.time:'');
+  var test=st.t?('이번 주 주간테스트('+st.t.d+')에서 '+st.t.tot+'문항 중 '+st.t.c+'문항을 맞혀 '+st.t.s+'점이 나와'):'';
+  if(st.T&&!st.H){
+    L.push(test+' '+when+' 리커버리 보충수업을 하려고 합니다.');
+    if(st.rx) L.push('보충 내용: '+st.rx+'.');
+  } else if(st.H&&!st.T){
+    L.push('최근 세 번의 숙제('+days+') 중 '+bad+'번은 '+missing(st)+', '+when+' 숙제 리커버리를 하려고 합니다.');
+    L.push('학원에서 밀린 채점과 오답 정리를 함께 마무리하고, 다음 숙제부터 혼자 끝낼 수 있도록 순서를 다시 잡아 주겠습니다.');
+  } else if(st.H&&st.T){
+    L.push((st.t?('이번 주 주간테스트('+st.t.d+')에서 '+st.t.s+'점이 나왔고'):'이번 주 점검 결과가 낮았고')+', 최근 숙제도 세 번 중 '+bad+'번은 '+missing(st).replace(/고$/,'습니다').replace(/며$/,'습니다')+'.');
+    L.push('숙제에서 놓친 부분이 시험으로 이어진 것으로 보여 '+when+' 리커버리 보충수업에서 두 가지를 함께 잡으려고 합니다.');
+    L.push('보충 내용: 밀린 숙제 마무리'+(st.rx?' + '+st.rx:'')+'.');
+  } else return '(체크가 없으면 안내문을 만들지 않습니다)';
+  L.push(st.time?('네이버 예약('+st.time+')은 확인했습니다. 시간 맞춰 보내 주세요.'):'네이버 예약으로 편하신 시간(09:00 · 10:30)을 잡아 주시면 감사하겠습니다.');
+  L.push('','감사합니다.');
+  return L.join('\n');
+}
+function kind(st){
+  if(st.T&&st.H) return '<span class="chip c-t">주간테스트</span>+<span class="chip c-h">숙제</span> 둘 다 해당 안내문';
+  if(st.T) return '<span class="chip c-t">주간테스트 미달</span> 안내문 (지금 쓰는 모양)';
+  if(st.H) return '<span class="chip c-h">숙제 미흡</span> 안내문';
+  return '<span class="mute">해당 없음</span>';
+}
+function render(){
+  var tb=document.getElementById('rows'),h='';
+  S.forEach(function(st,i){
+    var ev=[];
+    if(st.t) ev.push('<span class="chip '+(st.t.s<70?'c-t':'c-ok')+'">주간 '+st.t.s+'점 · '+st.t.d.split(' ')[0]+'</span>');
+    var bad=st.hw.filter(function(x){return tot(x)<60}).length;
+    ev.push('<span class="chip '+(bad>=2?'c-h':'c-ok')+'">숙제 '+st.hw.map(tot).join('·')+'%</span>');
+    if(st.hand) ev.push('<span class="chip c-ok">👋 직접 추가</span>');
+    var man=(st.T!==st.autoT||st.H!==st.autoH)?' <span class="auto">손으로 바꿈</span>':'';
+    h+='<tr class="row'+(i===cur?' on':'')+'" data-i="'+i+'"><td>'
+      +'<button class="chk t'+(st.T?' on':'')+'" data-i="'+i+'" data-k="T" aria-pressed="'+st.T+'" title="주간테스트 미달">주</button>'
+      +'<button class="chk h'+(st.H?' on':'')+'" data-i="'+i+'" data-k="H" aria-pressed="'+st.H+'" title="숙제 미흡">숙</button></td>'
+      +'<td class="name">'+st.n+man+'</td><td class="mute">'+st.g+'</td><td>'+ev.join('')+'</td><td>'+(st.time||'<span class="mute">예약 아직</span>')+'</td></tr>';
+  });
+  tb.innerHTML=h;
+  var st=S[cur];
+  document.getElementById('who').textContent='· '+st.n;
+  document.getElementById('kind').innerHTML=kind(st);
+  document.getElementById('sms').textContent=msg(st);
+  document.getElementById('days').innerHTML=st.hw.map(function(x){
+    var t=tot(x);
+    return '<tr><td>'+x.d+'</td><td>'+(x.p==null?'<span class="chip c-h">미제출</span>':'풀이 '+x.p+' · 채점 '+x.c+' · 오답 '+x.w)+'</td>'
+      +'<td style="white-space:nowrap"><span class="bar" style="width:'+Math.max(4,t*0.6)+'px;'+(t>=60?'background:var(--ok)':'')+'"></span> <b>'+t+'%</b></td>'
+      +'<td class="src">'+(x.src==='원장'?'원장 확인':x.src==='학생'?'학생 체크':'')+'</td></tr>';
+  }).join('');
+}
+document.getElementById('rows').addEventListener('click',function(e){
+  var b=e.target.closest('.chk');
+  if(b){var st=S[+b.dataset.i];st[b.dataset.k]=!st[b.dataset.k];cur=+b.dataset.i;render();return;}
+  var r=e.target.closest('tr.row'); if(r){cur=+r.dataset.i;render();}
+});
+render();
+</script>
