@@ -1,0 +1,94 @@
+<title>학생앱 리커버리 카드</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* 레이아웃: 휴대폰 화면 3개(주간만 · 숙제만 · 둘 다)를 나란히, 좁으면 한 줄씩. 카드 색은 학생앱 지금 카드(빨강 그라데이션) 그대로 */
+:root{
+  --bg:#eef1f6; --fg:#1d2330; --mute:#667085; --phone:#ffffff; --line:#dfe3ea;
+  --rc1:#b91c1c; --rc2:#ef4444; --on:#ffffff;
+  --f:"Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#11141b;--fg:#e8ebf2;--mute:#9aa3b5;--phone:#1b202b;--line:#2c3342;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#11141b;--fg:#e8ebf2;--mute:#9aa3b5;--phone:#1b202b;--line:#2c3342;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--f);line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 48px}
+.wrap{max-width:1100px;margin:0 auto;display:grid;gap:18px}
+h1{font-size:1.4rem;margin:0}
+.lead{color:var(--mute);margin:4px 0 0;max-width:70ch}
+.phones{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:18px}
+.ph{background:var(--phone);border:1px solid var(--line);border-radius:26px;padding:16px 14px 20px;min-width:0}
+.cap{font-size:.8rem;font-weight:800;color:var(--mute);margin-bottom:10px;text-align:center}
+.card{display:flex;gap:11px;border-radius:16px;padding:14px 15px;background:linear-gradient(135deg,var(--rc1),var(--rc2));box-shadow:0 6px 16px rgba(239,68,68,.3);color:var(--on)}
+.card .ic{font-size:26px;line-height:1.2}
+.card .tt{display:block;font-size:15px;font-weight:900}
+.card .dd{display:block;font-size:12px;font-weight:700;opacity:.93;margin-top:3px;line-height:1.5}
+.tags{display:flex;gap:5px;margin-top:6px;flex-wrap:wrap}
+.tag{font-size:10.5px;font-weight:900;border-radius:999px;padding:1px 8px;background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.45)}
+.hwrow{display:flex;gap:6px;margin-top:7px}
+.hd{flex:1;min-width:0;background:rgba(255,255,255,.16);border-radius:9px;padding:4px 0;text-align:center;font-size:10.5px;font-weight:800}
+.hd b{display:block;font-size:13px}
+.hd.bad{background:rgba(255,255,255,.34);outline:1.5px solid rgba(255,255,255,.8)}
+.ghost{height:40px;border-radius:14px;background:var(--line);opacity:.5;margin-top:10px}
+.ghost.s{height:24px;width:70%}
+.note{background:var(--phone);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.note ul{margin:6px 0 0;padding-left:18px;display:grid;gap:4px}
+.mute{color:var(--mute);font-size:.85rem}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>🚑 학생앱 리커버리 카드 · 사유 표시</h1>
+    <p class="lead">홈 화면 맨 위 빨간 카드에 «왜 불렸는지»를 붙입니다. 학원앱에서 «📣 학생앱에 알리기»를 누르면 주·숙 체크가 그대로 넘어옵니다. <span class="mute">(예시 날짜·점수)</span></p>
+  </header>
+
+  <div class="phones">
+    <div class="ph">
+      <div class="cap">주간테스트만 (지금 카드와 거의 같음)</div>
+      <div class="card"><span class="ic">🔥</span><div>
+        <span class="tt">12월 6일(토) 10:30 리커버리 수업</span>
+        <div class="tags"><span class="tag">📝 주간테스트 56점</span></div>
+        <span class="dd">함께 다질 부분: 일차부등식 활용</span>
+      </div></div>
+      <div class="ghost"></div><div class="ghost s"></div>
+    </div>
+
+    <div class="ph">
+      <div class="cap">숙제만</div>
+      <div class="card"><span class="ic">📚</span><div>
+        <span class="tt">12월 6일(토) 숙제 리커버리</span>
+        <div class="tags"><span class="tag">📚 숙제 3번 중 2번 덜 끝남</span></div>
+        <div class="hwrow">
+          <div class="hd">11/27 목<b>100</b></div>
+          <div class="hd bad">11/29 토<b>20</b></div>
+          <div class="hd bad">12/2 화<b>43</b></div>
+        </div>
+        <span class="dd">밀린 채점·오답 정리를 학원에서 같이 끝내요. 다음 숙제는 혼자 끝까지!</span>
+      </div></div>
+      <div class="ghost"></div><div class="ghost s"></div>
+    </div>
+
+    <div class="ph">
+      <div class="cap">둘 다</div>
+      <div class="card"><span class="ic">🔥</span><div>
+        <span class="tt">12월 6일(토) 09:00 리커버리 수업</span>
+        <div class="tags"><span class="tag">📝 주간테스트 48점</span><span class="tag">📚 숙제 3번 중 2번</span></div>
+        <div class="hwrow">
+          <div class="hd bad">11/27 목<b>✗</b></div>
+          <div class="hd bad">11/29 토<b>30</b></div>
+          <div class="hd">12/2 화<b>100</b></div>
+        </div>
+        <span class="dd">밀린 숙제부터 마무리하고, 시험에서 틀린 이차방정식을 다시 풀어요.</span>
+      </div></div>
+      <div class="ghost"></div><div class="ghost s"></div>
+    </div>
+  </div>
+
+  <div class="note">
+    <b>이렇게 만듭니다</b>
+    <ul>
+      <li>숙제 칸 숫자는 그날 숙제 종합 %, ✗는 안 낸 날. 덜 끝난 날은 테두리로 표시합니다.</li>
+      <li>숙제만이면 아이콘이 📚, 제목이 «숙제 리커버리»가 됩니다. 시험이 끼면 지금처럼 🔥입니다.</li>
+      <li>보충일 이틀 뒤 저절로 사라지는 것은 지금과 같습니다.</li>
+      <li>학원앱 v19-209가 이미 이 자료(사유·숙제 3번)를 함께 싣습니다. 학생앱은 새 판(v2-170)으로 만들고, 배포는 원장님이 정합니다.</li>
+    </ul>
+  </div>
+</div>
