@@ -80,6 +80,9 @@ function freshCode() {
   const prev = (await get(beatKey).catch(() => null)) || {};
   await put(beatKey, { at: new Date().toISOString(), ok, sec: Math.round((Date.now() - t0) / 1000), steps: res,
     where: 'gcloud', code: root === '/app' ? 'box' : 'main', lastOk: ok ? new Date().toISOString() : (prev.lastOk || null) }).catch(() => {});
+  if (name === 'planner-night' && process.env.TELEGRAM_BOT_TOKEN) {   // 새벽 채점 결과를 텔레그램으로
+    try { const { send, nightSummary } = require('./tglib'); const s = await nightSummary(); await send((ok ? '✅ 새벽 채점 끝\n' : '⚠️ 새벽 채점 — 실패한 단계 있음\n') + s.text); } catch (e) { console.log('텔레그램 보내기 실패', e.message); }
+  }
   console.log('\n' + (ok ? '✅ 끝' : '❌ 실패한 단계 있음') + ' · ' + JSON.stringify(res));
   process.exit(ok ? 0 : 1);
 })().catch((e) => { console.error(e); process.exit(1); });

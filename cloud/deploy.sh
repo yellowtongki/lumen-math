@@ -10,8 +10,8 @@ G="gcloud --project $PROJECT --quiet"
 what="${1:-all}"
 
 # 작업마다 받는 비밀값 (구글 Secret Manager 에 같은 이름으로 넣는다 — 값은 원장님만 넣는다)
-SEC_PLANNER="SUPABASE_URL=SUPABASE_URL:latest,SUPABASE_SERVICE_KEY=SUPABASE_SERVICE_KEY:latest,ANTHROPIC_API_KEY=ANTHROPIC_API_KEY:latest"
-SEC_ONDEMAND="$SEC_PLANNER,MATHFLAT_ID=MATHFLAT_ID:latest,MATHFLAT_PASSWORD=MATHFLAT_PASSWORD:latest,VAPID_PRIVATE_KEY=VAPID_PRIVATE_KEY:latest,MATHSECR_ID=MATHSECR_ID:latest,MATHSECR_PASSWORD=MATHSECR_PASSWORD:latest"
+SEC_PLANNER="SUPABASE_URL=SUPABASE_URL:latest,SUPABASE_SERVICE_KEY=SUPABASE_SERVICE_KEY:latest,ANTHROPIC_API_KEY=ANTHROPIC_API_KEY:latest,TELEGRAM_BOT_TOKEN=TELEGRAM_BOT_TOKEN:latest"
+SEC_ONDEMAND="SUPABASE_URL=SUPABASE_URL:latest,SUPABASE_SERVICE_KEY=SUPABASE_SERVICE_KEY:latest,ANTHROPIC_API_KEY=ANTHROPIC_API_KEY:latest,MATHFLAT_ID=MATHFLAT_ID:latest,MATHFLAT_PASSWORD=MATHFLAT_PASSWORD:latest,VAPID_PRIVATE_KEY=VAPID_PRIVATE_KEY:latest,MATHSECR_ID=MATHSECR_ID:latest,MATHSECR_PASSWORD=MATHSECR_PASSWORD:latest"
 
 SEC_WATCH="SUPABASE_URL=SUPABASE_URL:latest,SUPABASE_SERVICE_KEY=SUPABASE_SERVICE_KEY:latest,TELEGRAM_BOT_TOKEN=TELEGRAM_BOT_TOKEN:latest"
 
@@ -42,5 +42,10 @@ if [[ $what == schedule || $what == all ]]; then
   sched lumen-planner-night "40 4 * * *"  lumen-planner-night
   # sched lumen-ondemand      "*/5 * * * *" lumen-ondemand   # GitHub 5분 작업을 끄는 날 켠다
   sched lumen-watch         "30 6 * * *"  lumen-watch
+fi
+SEC_BOT="SUPABASE_URL=SUPABASE_URL:latest,SUPABASE_SERVICE_KEY=SUPABASE_SERVICE_KEY:latest,TELEGRAM_BOT_TOKEN=TELEGRAM_BOT_TOKEN:latest,TELEGRAM_WEBHOOK_SECRET=TELEGRAM_WEBHOOK_SECRET:latest"
+if [[ $what == bot || $what == all ]]; then   # 텔레그램 명령 일꾼 (주소가 공개라 비밀 머리표로 막는다)
+  $G run deploy lumen-tgbot --region "$REGION" --image "$IMAGE" --command node --args /app/cloud/tgbot.js \
+    --service-account "$RUNNER" --set-secrets "$SEC_BOT" --memory 256Mi --cpu 1 --max-instances 1 --no-invoker-iam-check
 fi
 echo "끝: $what"
