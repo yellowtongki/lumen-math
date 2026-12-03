@@ -36,7 +36,7 @@ sched() {  # 이름 · 시각표(한국시간) · 작업
     --uri "$uri" --http-method POST --oauth-service-account-email "$RUNNER"
 }
 if [[ $what == schedule || $what == all ]]; then
-  sched lumen-planner-night "25 4 * * *"  lumen-planner-night
+  sched lumen-planner-night "40 4 * * *"  lumen-planner-night
   sched lumen-ondemand      "*/5 * * * *" lumen-ondemand
 fi
 echo "끝: $what"
