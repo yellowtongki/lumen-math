@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>기출 점수 기록지</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+/* 루멘수학 기출 점수 기록지 — 학생이 손으로 적는 A4 한 장 (학년별)
+   목록은 sync/score_sheet_build.js 가 학원앱 「기출 해설집」 목록에서 채운다 */
+:root{--red:#c03f3f;--navy:#073756;--ink:#1c1414;--muted:#6b5a5a;--line:#cfc3b8;--soft:#f8f4ef;--bg:#ece7e1}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 'Pretendard',-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif}
+.ctl{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);padding:12px max(4vw,16px);display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-start}
+.ctl h1{font-size:20px;margin:4px 0;color:var(--navy);flex-basis:100%}
+.grp{display:flex;flex-direction:column;gap:6px}
+.grp>b{font-size:13px;color:var(--muted);font-weight:600}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tabs button,.go{font:inherit;font-weight:700;border:1.5px solid var(--navy);background:#fff;color:var(--navy);border-radius:10px;padding:6px 14px;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--navy);color:#fff}
+.go{background:var(--red);border-color:var(--red);color:#fff;padding:10px 22px;font-size:16px}
+.schools{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px}
+textarea{font:inherit;font-size:16px;width:min(260px,80vw);height:74px;border:1.5px solid var(--line);border-radius:10px;padding:6px 10px}
+select{font:inherit;font-size:16px;border:1.5px solid var(--line);border-radius:10px;padding:5px 8px}
+.note{font-size:13px;color:var(--muted);flex-basis:100%;margin:0}
+.pages{padding:20px max(4vw,16px) 60px;display:flex;flex-direction:column;align-items:center;gap:20px}
+.sheet{width:210mm;min-height:297mm;background:#fff;padding:13mm 12mm 11mm;box-shadow:0 2px 12px rgba(0,0,0,.12);display:flex;flex-direction:column}
+.wrapx{width:100%;overflow-x:auto;display:flex;justify-content:center}
+.top{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2.5px solid var(--red);padding-bottom:3mm}
+.brand{font-size:11pt;font-weight:800;color:var(--red);letter-spacing:.02em}
+.top h2{font-size:21pt;line-height:1.1;margin:1mm 0 0;color:var(--navy)}
+.who{display:grid;grid-template-columns:auto 34mm auto 26mm;gap:2mm 2.5mm;align-items:end;font-size:10.5pt;font-weight:700}
+.who span{border-bottom:1px solid var(--ink);height:7mm}
+.howto{display:flex;gap:6mm;font-size:9pt;color:var(--muted);margin:2.5mm 0 3mm}
+.howto b{color:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:10pt;table-layout:fixed}
+th{background:var(--navy);color:#fff;font-weight:700;font-size:9pt;padding:1.6mm 1mm;border:1px solid var(--navy)}
+td{border:1px solid var(--line);height:9.2mm;padding:0 1.6mm;vertical-align:middle}
+td.no{text-align:center;color:var(--muted);font-size:9pt}
+td.sc{font-weight:700;white-space:nowrap}
+td.tm{white-space:nowrap}
+td.q{text-align:center;color:var(--muted);font-size:9pt}
+td.pt{text-align:right;color:var(--muted);font-size:9pt;padding-right:2mm}
+td.ck{text-align:center;font-size:12pt;color:var(--line)}
+tr.sch td{border-top:1.6px solid var(--navy)}
+tr.blank td{background:var(--soft)}
+.foot{margin-top:auto;padding-top:4mm;display:flex;justify-content:space-between;font-size:8.5pt;color:var(--muted)}
+.goal{display:flex;gap:8mm;margin-top:4mm;font-size:10pt;font-weight:700}
+.goal span{display:inline-block;width:24mm;border-bottom:1px solid var(--ink);margin-left:2mm}
+@page{size:A4 portrait;margin:0}
+@media print{
+  body{background:#fff}
+  .ctl{display:none}
+  .pages{padding:0;gap:0;display:block}
+  .wrapx{display:block;overflow:visible}
+  .sheet{box-shadow:none;page-break-after:always;break-after:page;width:210mm;height:297mm;min-height:0}
+  th,tr.blank td{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<div class="ctl">
+  <h1>기출 점수 기록지</h1>
+  <div class="grp"><b>학년</b><div class="tabs" id="tabs"></div></div>
+  <div class="grp"><b>넣을 학교</b><div class="schools" id="schools"></div></div>
+  <div class="grp"><b>학생 이름 (한 줄에 한 명 · 비우면 빈 칸 1장)</b><textarea id="names" placeholder="김루멘&#10;이루멘"></textarea></div>
+  <div class="grp"><b>빈 줄</b><select id="blank"><option>2</option><option selected>4</option><option>6</option><option>8</option></select></div>
+  <div class="grp"><b>&nbsp;</b><button class="go" id="print" type="button">인쇄하기</button></div>
+  <p class="note">목록 기준일 <span id="upd">2026-12-04</span> · 이름은 이 화면에만 쓰이고 어디에도 저장되지 않습니다 · 빈 줄에는 목록에 없는 시험을 직접 적습니다</p>
+</div>
+<div class="pages" id="pages"></div>
+<script>
+{
+const EXAMS=/*EXAMS*/[
+{"g":"고1","s":"범박고","t":"2023 2학기 기말","n":25,"c":"beombak_g1_2023_2fin"},
+{"g":"고1","s":"범박고","t":"2024 2학기 기말","n":23,"c":"beombak_g1_2024_2fin"},
+{"g":"고1","s":"범박고","t":"2025 2학기 중간","n":23,"c":"beombak_g1_2025_2mid"},
+{"g":"고1","s":"범박고","t":"2025 2학기 기말","n":23,"c":"beombak_g1_2025_2fin"},
+{"g":"고1","s":"범박고","t":"2026 2학기 중간","n":23,"c":"beombak_g1_2026_2mid"},
+{"g":"고1","s":"소래고","t":"2024 2학기 기말","n":22,"c":"sorae_g1_2024_2fin"},
+{"g":"고1","s":"소래고","t":"2025 2학기 기말","n":22,"c":"sorae_g1_2025_2fin"},
+{"g":"고1","s":"소래고","t":"2026 1학기 중간","n":21,"c":"sorae_g1_2026_1mid"},
+{"g":"고1","s":"소사고","t":"2023 2학기 기말","n":20,"c":"sosa_g1_2023_2fin"},
+{"g":"고1","s":"소사고","t":"2024 2학기 기말","n":21,"c":"sosa_g1_2024_2fin"},
+{"g":"고1","s":"소사고","t":"2025 2학기 중간","n":21,"c":"sosa_g1_2025_2mid"},
+{"g":"고1","s":"소사고","t":"2025 2학기 기말","n":21,"c":"sosa_g1_2025_2fin"},
+{"g":"고1","s":"소사고","t":"2026 2학기 중간","n":24,"c":"sosa_g1_2026_2mid"},
+{"g":"고1","s":"소사고","t":"21~24 기말 모음","n":30,"c":"sosa_g1_2fin_pack_2021_2024"},
+{"g":"고1","s":"숙명여고","t":"2025 2학기 기말","n":23,"c":"sookmyung_g1_2025_2fin"},
+{"g":"고1","s":"중대부고","t":"2025 2학기 기말","n":23,"c":"jungdae_g1_2025_2fin"},
+{"g":"고2","s":"범박고","t":"2023 2학기 기말","n":22,"c":"beombak_g2_2023_2fin"},
+{"g":"고2","s":"범박고","t":"2024 2학기 기말","n":25,"c":"beombak_g2_2024_2fin"},
+{"g":"고2","s":"범박고","t":"2025 2학기 기말","n":23,"c":"beombak_g2_2025_2fin"},
+{"g":"고2","s":"범박고","t":"2026 2학기 중간","n":23,"c":"beombak_g2_2026_2mid"},
+{"g":"고2","s":"소사고","t":"2023 2학기 기말","n":20,"c":"sosa_g2_2023_2fin"},
+{"g":"고2","s":"소사고","t":"2024 2학기 중간","n":20,"c":"sosa_g2_2024_2mid"},
+{"g":"고2","s":"소사고","t":"2024 2학기 기말","n":20,"c":"sosa_g2_2024_2fin"},
+{"g":"고2","s":"소사고","t":"2025 2학기 기말","n":23,"c":"sosa_g2_2025_2fin"},
+{"g":"고2","s":"소사고","t":"2026 2학기 중간","n":24,"c":"sosa_g2_2026_2mid"},
+{"g":"중1","s":"범박중","t":"2024 2학기 기말","n":20,"c":"beombak_m1_2024_2fin"},
+{"g":"중1","s":"범박중","t":"2025 2학기 기말","n":20,"c":"beombak_m1_2025_2fin"},
+{"g":"중1","s":"옥길중","t":"2024 2학기 중간","n":20,"c":"okgil_m1_2024_2mid"},
+{"g":"중1","s":"옥길중","t":"2024 2학기 기말","n":20,"c":"okgil_m1_2024_2fin"},
+{"g":"중1","s":"옥길중","t":"2025 2학기 중간","n":21,"c":"okgil_m1_2025_2mid"},
+{"g":"중1","s":"옥길중","t":"2025 2학기 기말","n":21,"c":"okgil_m1_2025_2fin"},
+{"g":"중1","s":"온다 모의고사","t":"2026 2학기 기말","n":22,"c":"onda_m1_2026_2fin_01"},
+{"g":"중2","s":"범박중","t":"2025 2학기 중간","n":20,"c":"beombak_m2_2025_2mid"},
+{"g":"중2","s":"옥길중","t":"2024 2학기 기말","n":25,"c":"okgil_m2_2024_2fin"},
+{"g":"중2","s":"옥길중","t":"2025 2학기 중간","n":20,"c":"okgil_m2_2025_2mid"},
+{"g":"중2","s":"옥길중","t":"2025 2학기 기말","n":20,"c":"okgil_m2_2025_2fin"},
+{"g":"중2","s":"옥길중","t":"2026 2학기 중간","n":22,"c":"okgil_m2_2026_2mid"},
+{"g":"중3","s":"범박중","t":"2024 2학기 기말","n":22,"c":"beombak_m3_2024_2fin"},
+{"g":"중3","s":"범박중","t":"2025 2학기 중간","n":20,"c":"beombak_m3_2025_2mid"},
+{"g":"중3","s":"범박중","t":"2025 2학기 기말","n":20,"c":"beombak_m3_2025_2fin"},
+{"g":"중3","s":"부천일신중","t":"2025 2학기 중간","n":23,"c":"ilsin_m3_2025_2mid"},
+{"g":"중3","s":"옥길중","t":"2024 2학기 기말","n":20,"c":"okgil_m3_2024_2fin"},
+{"g":"중3","s":"옥길중","t":"2025 2학기 중간","n":21,"c":"okgil_m3_2025_2mid"},
+{"g":"중3","s":"옥길중","t":"2025 2학기 기말","n":21,"c":"okgil_m3_2025_2fin"},
+{"g":"중3","s":"옥길중","t":"23·24 중간 모음","n":22,"c":"okgil_m3_2026_2mid_pack"},
+{"g":"중3","s":"옥길중","t":"22·23 기말 모음","n":19,"c":"okgil_m3_2026_2fin_pack"},
+{"g":"중3","s":"온다 모의고사","t":"2026 2학기 기말","n":22,"c":"onda_m3_2026_2fin01"}
+]/*END*/;
+const G=[...new Set(EXAMS.map(e=>e.g))].sort((a,b)=>(a[0]===b[0]?a.localeCompare(b):a[0]==='중'?-1:1));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let grade=decodeURIComponent(location.hash.slice(1))||G[0]; if(!G.includes(grade)) grade=G[0];
+let off=new Set();
+const $=id=>document.getElementById(id);
+function tabs(){ $('tabs').innerHTML=G.map(g=>`<button type="button" data-g="${esc(g)}" aria-pressed="${g===grade}">${esc(g)}</button>`).join(''); }
+function schools(){
+  const S=[...new Set(EXAMS.filter(e=>e.g===grade).map(e=>e.s))];
+  $('schools').innerHTML=S.map(s=>`<label><input type="checkbox" data-s="${esc(s)}" ${off.has(s)?'':'checked'}> ${esc(s)}</label>`).join('');
+}
+function sheet(name){
+  const L=EXAMS.filter(e=>e.g===grade&&!off.has(e.s)); let k=0, prev='';
+  const rows=L.map(e=>{ const first=e.s!==prev; prev=e.s; k++;
+    return `<tr class="${first&&k>1?'sch':''}"><td class="no">${k}</td><td class="sc">${first?esc(e.s):''}</td><td class="tm">${esc(e.t)}</td><td class="q">${e.n}</td><td></td><td class="pt">/ 100</td><td></td><td class="ck">☐</td><td class="ck">☐</td></tr>`; }).join('');
+  const nb=+$('blank').value;
+  const blanks=Array.from({length:nb},()=>{k++;return `<tr class="blank"><td class="no">${k}</td><td></td><td></td><td></td><td></td><td class="pt">/ 100</td><td></td><td class="ck">☐</td><td class="ck">☐</td></tr>`;}).join('');
+  return `<div class="wrapx"><section class="sheet">
+  <div class="top"><div><div class="brand">루멘수학</div><h2>기출 시험 점수 기록 · ${esc(grade)}</h2></div>
+  <div class="who"><b>이름</b><span>${name?esc(name):''}</span><b>학교</b><span></span></div></div>
+  <div class="howto"><span><b>점수</b> — 시간을 재고 풀어 채점한 점수</span><span><b>틀린 문항</b> — 번호만 (예: 7, 15, 19)</span><span><b>다시 풀기</b> — 틀린 문제를 다시 풀면 ☑</span></div>
+  <table><colgroup><col style="width:9mm"><col style="width:24mm"><col style="width:38mm"><col style="width:11mm"><col style="width:19mm"><col style="width:20mm"><col><col style="width:17mm"><col style="width:14mm"></colgroup>
+  <thead><tr><th>No</th><th>학교</th><th>시험</th><th>문항</th><th>푼 날짜</th><th>점수</th><th>틀린 문항</th><th>다시풀기</th><th>선생님</th></tr></thead>
+  <tbody>${rows}${blanks}</tbody></table>
+  <div class="goal"><div>이번 시험 목표<span></span>점</div><div>가장 높은 기출 점수<span></span>점</div></div>
+  <div class="foot"><span>시험이 끝나면 이 종이를 선생님께 보여 주세요</span><span>루멘수학</span></div>
+  </section></div>`;
+}
+function draw(){
+  const N=$('names').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  $('pages').innerHTML=(N.length?N:['']).map(sheet).join('');
+}
+$('tabs').addEventListener('click',ev=>{const g=ev.target.dataset.g; if(!g) return; grade=g; off=new Set(); history.replaceState(null,'','#'+encodeURIComponent(g)); tabs(); schools(); draw();});
+$('schools').addEventListener('change',ev=>{const s=ev.target.dataset.s; if(!s) return; ev.target.checked?off.delete(s):off.add(s); draw();});
+$('names').addEventListener('input',draw); $('blank').addEventListener('change',draw);
+$('print').addEventListener('click',()=>window.print());
+window.addEventListener('hashchange',()=>{const g=decodeURIComponent(location.hash.slice(1)); if(G.includes(g)&&g!==grade){grade=g;off=new Set();tabs();schools();draw();}});
+tabs(); schools(); draw();
+}
+</script>
+</body>
+</html>

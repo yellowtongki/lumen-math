@@ -27,6 +27,7 @@
 4. **조립** — `cat parts/head.html parts/cover.html parts/q0[1-9].html parts/q1*.html parts/q20.html parts/tail.html > 해설집.html`
 5. **렌더 검증** — 로컬 MathJax(Playwright, chromium `/opt/pw-browsers/chromium-1194/chrome-linux/chrome` `--no-sandbox`)로 열어 확인: 수식 오류 0, 가로넘침 0, 그림 정상, 원시 `\lt`/`\gt` 텍스트 잔존 0.
 6. **게시+저장** — Artifact로 게시(링크 원장님께), 저장소 `docs/exam_reports/<시험폴더>/`에 커밋·푸시.
+7. **기출 점수 기록지 갱신** (2026-12-04) — 앱에 올린 뒤 `node sync/score_sheet_build.js` 를 돌리면 `score_sheet.html`(학생이 손으로 점수를 적는 학년별 A4 기록지) 목록에 새 시험이 들어간다. 함께 커밋한다.
 
 ## 정답과 개념 범위 — 가장 중요 (2026-10-01 원장 지시)
 옥길중 중1 2025 2학기 중간 해설집에서 15번·20번 정답이 틀린 채 나갔고, 학생들이 그 해설대로
