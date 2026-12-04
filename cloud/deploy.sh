@@ -13,6 +13,7 @@ what="${1:-all}"
 SEC_PLANNER="SUPABASE_URL=SUPABASE_URL:latest,SUPABASE_SERVICE_KEY=SUPABASE_SERVICE_KEY:latest,ANTHROPIC_API_KEY=ANTHROPIC_API_KEY:latest,TELEGRAM_BOT_TOKEN=TELEGRAM_BOT_TOKEN:latest"
 SEC_ONDEMAND="SUPABASE_URL=SUPABASE_URL:latest,SUPABASE_SERVICE_KEY=SUPABASE_SERVICE_KEY:latest,ANTHROPIC_API_KEY=ANTHROPIC_API_KEY:latest,MATHFLAT_ID=MATHFLAT_ID:latest,MATHFLAT_PASSWORD=MATHFLAT_PASSWORD:latest,VAPID_PRIVATE_KEY=VAPID_PRIVATE_KEY:latest,MATHSECR_ID=MATHSECR_ID:latest,MATHSECR_PASSWORD=MATHSECR_PASSWORD:latest"
 
+SEC_ALRIMI="SUPABASE_URL=SUPABASE_URL:latest,SUPABASE_SERVICE_KEY=SUPABASE_SERVICE_KEY:latest,ALRIMI_KEY=ALRIMI_KEY:latest"
 SEC_WATCH="SUPABASE_URL=SUPABASE_URL:latest,SUPABASE_SERVICE_KEY=SUPABASE_SERVICE_KEY:latest,TELEGRAM_BOT_TOKEN=TELEGRAM_BOT_TOKEN:latest"
 
 if [[ $what == build || $what == all ]]; then
@@ -30,6 +31,8 @@ if [[ $what == jobs || $what == all ]]; then
   job lumen-planner-night planner-night 50m "$SEC_PLANNER"
   job lumen-ondemand      ondemand      65m "$SEC_ONDEMAND"
   job lumen-watch         watch         5m  "$SEC_WATCH"
+  job lumen-alrimi        alrimi        40m "$SEC_ALRIMI"
+  job lumen-alrimi-probe  alrimi-probe  40m "$SEC_ALRIMI"
 fi
 
 sched() {  # 이름 · 시각표(한국시간) · 작업
@@ -42,6 +45,7 @@ if [[ $what == schedule || $what == all ]]; then
   sched lumen-planner-night "40 4 * * *"  lumen-planner-night
   # sched lumen-ondemand      "*/5 * * * *" lumen-ondemand   # GitHub 5분 작업을 끄는 날 켠다
   sched lumen-watch         "30 6 * * *"  lumen-watch
+  sched lumen-alrimi        "10 3 * * 0"  lumen-alrimi     # 일요일 03:10 학교알리미
 fi
 SEC_BOT="SUPABASE_URL=SUPABASE_URL:latest,SUPABASE_SERVICE_KEY=SUPABASE_SERVICE_KEY:latest,TELEGRAM_BOT_TOKEN=TELEGRAM_BOT_TOKEN:latest,TELEGRAM_WEBHOOK_SECRET=TELEGRAM_WEBHOOK_SECRET:latest"
 if [[ $what == bot || $what == all ]]; then   # 텔레그램 명령 일꾼 (주소가 공개라 비밀 머리표로 막는다)
