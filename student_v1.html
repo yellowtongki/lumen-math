@@ -3143,6 +3143,13 @@ body.lyp-lock{overflow:hidden;}
 .rcv170-d{flex:1;min-width:0;background:rgba(255,255,255,.16);border-radius:9px;padding:4px 0;text-align:center;font-size:10.5px;font-weight:800;color:#fff;white-space:nowrap}
 .rcv170-d b{display:block;font-size:13px}.rcv170-d.bad{background:rgba(255,255,255,.34);outline:1.5px solid rgba(255,255,255,.8)}
 #h3-rcv-x{display:block}
+/* v2-169: 아이폰 홈 화면 앱 — 모자란 높이(--iosgap)만큼 화면을 늘리고 아래 탭 줄을 내린다 (iosGapFix 가 켠다) */
+html.iosgap-on{height:calc(100% + var(--iosgap));overflow:hidden;overscroll-behavior:none}
+html.iosgap-on .screen{height:calc(var(--scrh, 100vh) + var(--iosgapz))}
+@supports (height: 100dvh){ html.iosgap-on .screen{height:calc(var(--scrhd, 100dvh) + var(--iosgapz))} }
+html.iosgap-on .btabs{bottom:calc(-1 * var(--iosgapz))}
+/* v2-172: 아래 탭 줄 밑 빈 띠 덮개 — 아이폰 홈 화면 앱이 높이를 짧게 알려도 탭 줄 색으로 채운다(빈 띠가 없으면 화면 밖) */
+.btabs::after{content:'';position:absolute;left:0;right:0;top:100%;height:160px;background:#fff;pointer-events:none}
 </style>
 <style>
 /* ══ v2-116: K안 홈 — 공지 크게 · 오늘 · 리그 4종목 · 큰 칸 4 · 🔔 서랍 · 아래 탭 (원장 결정 2026-09-29) ══ */
@@ -5646,7 +5653,7 @@ const SUPA_KEY = 'sb_publishable_D3ryC0YXrf5Fq2Buu8IA8A_OvmCQbbi';
  *   · 「🙋 스스로 해결」 점수를 +4 → +2 로 낮췄습니다(원장 결정 2026-09-08).
  *     규칙 칸에 「🎲 선생님이 무작위로 설명을 시킬 수 있어요」 안내를 넣었습니다.
  * ══════════════════════════════════════════════════════════════ */
-var STU_VER = 'v2-170';
+var STU_VER = 'v2-173';
 /* ═══ v2-128: 🌐 전국 등수 — 보고 싶은 학생만 (원장 결정 2026-10-07) ═══
  *   원장님 설정(wk_pub.natMode): 'all' 모두 · 'optin' 신청한 학생만 · nat:false 끔
  *   신청 = lumen_store natopt_<내 코드> { on, at, by:'student' } — 원장님도 학원앱에서 켜고 끌 수 있다
@@ -26175,7 +26182,7 @@ rcvHomeLoad = async function(){
     var hw = Array.isArray(me.hw) ? me.hw : [], bad = hw.filter(function(x){ return (Number(x.t) || 0) < 60; }).length;
     var x = '<span class="rcv170-tags">';
     if (T) x += '<span class="rcv170-tag">📝 주간테스트' + (me.test && me.test.score != null ? ' ' + rcv170Esc(me.test.score) + '점' : '') + '</span>';
-    if (H) x += '<span class="rcv170-tag">📚 숙제 ' + (hw.length ? hw.length + '번 중 ' + bad + '번' + (T ? '' : ' 덜 끝남') : '미흡') + '</span>';
+    if (H) x += '<span class="rcv170-tag">📚 숙제 ' + (hw.length && bad ? hw.length + '번 중 ' + bad + '번' + (T ? '' : ' 덜 끝남') : '챙기기') + '</span>';
     x += '</span>';
     if (H && hw.length) {
       x += '<span class="rcv170-hw">' + hw.map(function(h){
@@ -26191,6 +26198,81 @@ rcvHomeLoad = async function(){
     el.style.display = 'flex';
   } catch(e){}
 };
+
+
+/* ═══════════════════════════════════════════════════════════════════
+ * v2-169: 📱 아이폰 «홈 화면에 추가»로 열었을 때 아래 탭 밑에 빈 띠가 남는 것 고침
+ *   원장 2026-12-02 「학생앱 핸드폰에서 비율이 안 맞는다」(캡처: 아래 탭 줄 밑에 약 60px 빈 띠 · 위 상태 표시줄은 겹쳐 그려짐)
+ *   [원인] 아이폰 홈 화면 앱(navigator.standalone) + viewport-fit=cover + 상태 표시줄 겹쳐 그리기일 때, 일부 iOS 는
+ *          «화면 높이»를 위 안전 영역(약 47~59px)만큼 짧게 알려 준다 → 100dvh 로 잡은 화면과 bottom:0 탭 줄이 그만큼 위에서 끝난다.
+ *   [고침] 그 경우에만(홈 화면 앱 · 실제 화면 높이 − 알려 준 높이 = 20~120px) 모자란 만큼 화면 높이를 늘리고 탭 줄을 내린다.
+ *          사파리로 연 경우 · 안드로이드 · 높이가 맞는 아이폰은 아무것도 바꾸지 않는다. 글씨 크기(🔠 body zoom)도 계산에 넣는다.
+ * ═══════════════════════════════════════════════════════════════════ */
+window.iosGapFix = function(){
+  try {
+    var de = document.documentElement;
+    var off = function(){ de.classList.remove('iosgap-on'); };
+    if (navigator.standalone !== true){ off(); return 0; }
+    var port = window.innerHeight >= window.innerWidth;
+    var sh = port ? Math.max(screen.height, screen.width) : Math.min(screen.height, screen.width);
+    var diff = Math.round(sh - window.innerHeight);
+    if (!(diff >= 20 && diff <= 120)){ off(); return 0; }
+    var z = 1; try { z = parseFloat(getComputedStyle(document.body).zoom) || 1; } catch(e){}
+    de.style.setProperty('--iosgap', diff + 'px'); de.style.setProperty('--iosgapz', (diff / z) + 'px'); de.classList.add('iosgap-on');
+    try { if (window.stuTabPad) stuTabPad(); } catch(e){}
+    return diff;
+  } catch(e){ return 0; }
+};
+(function(){
+  var run = function(){ iosGapFix(); };
+  try { window.addEventListener('resize', function(){ setTimeout(run, 80); }); window.addEventListener('orientationchange', function(){ setTimeout(run, 300); }); window.addEventListener('pageshow', run); } catch(e){}
+  run(); setTimeout(run, 400); setTimeout(run, 1500);
+  /* 글씨 크기를 바꾸면 zoom 이 달라진다 — fzApply 뒤에 다시 */
+  try { if (typeof window.fzApply === 'function'){ var f0 = window.fzApply; window.fzApply = function(){ var r = f0.apply(this, arguments); setTimeout(run, 0); return r; }; } } catch(e){}
+})();
+
+
+/* v2-173: 🚑 리커버리 — 앱을 켜면 팝업으로 (원장 2026-12-04 「홈 화면에 추가가 아니고 처음 앱을 켰을 때 팝업으로 알림이 뜨는 것」)
+ *  카드(#h3-rcv)는 원래대로 🔔 알림 서랍 안. rcvHomeLoad 가 카드를 띄우면(이번 리커버리 대상) 앱을 켠 뒤 «처음 한 번»
+ *  같은 카드를 팝업으로 보여 준다. «확인했어요» · 바깥 누름 · Esc 로 닫는다. 앱을 다시 켜면 다시 뜬다(보충일 이틀 뒤엔 카드도 팝업도 없음). */
+(function(){
+  try {
+    var css = document.createElement('style');
+    css.textContent = '.rcp173-ov{position:fixed;inset:0;z-index:2147483000;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:20px;animation:rcp173f .2s ease}'
+      + '.rcp173-box{width:100%;max-width:400px;background:#fff;border-radius:22px;padding:18px 16px 16px;box-shadow:0 18px 50px rgba(0,0,0,.3)}'
+      + '.rcp173-hd{font-size:16px;font-weight:900;color:#0d2240;margin:0 2px 12px;display:flex;align-items:center;gap:6px}'
+      + '.rcp173-box .h3-rcv{margin:0;cursor:default}'
+      + '.rcp173-ok{display:block;width:100%;margin-top:14px;border:none;border-radius:14px;padding:14px;background:#0d2240;color:#fff;font-family:inherit;font-size:15px;font-weight:900;line-height:1;cursor:pointer}'
+      + '.rcp173-ok:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}'
+      + '@keyframes rcp173f{from{opacity:0}to{opacity:1}}';
+    (document.head || document.documentElement).appendChild(css);
+  } catch(e){}
+})();
+var RCP173 = { done: false };
+window.rcp173Close = function(){ var o = document.getElementById('rcp173'); if (o) o.parentNode.removeChild(o); };
+function rcp173Show(){
+  if (RCP173.done) return;
+  var el = document.getElementById('h3-rcv'); if (!el || el.style.display === 'none') return;
+  RCP173.done = true;
+  var c = el.cloneNode(true); c.removeAttribute('id'); c.style.display = 'flex';
+  c.querySelectorAll('[id]').forEach(function(x){ x.removeAttribute('id'); });
+  var ov = document.createElement('div'); ov.className = 'rcp173-ov'; ov.id = 'rcp173';
+  ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', '리커버리 안내');
+  var box = document.createElement('div'); box.className = 'rcp173-box';
+  box.innerHTML = '<div class="rcp173-hd">🚑 리커버리 안내</div>';
+  box.appendChild(c);
+  var ok = document.createElement('button'); ok.type = 'button'; ok.className = 'rcp173-ok'; ok.textContent = '확인했어요'; ok.onclick = rcp173Close;
+  box.appendChild(ok); ov.appendChild(box);
+  ov.addEventListener('click', function(ev){ if (ev.target === ov) rcp173Close(); });
+  document.body.appendChild(ov);
+  try { ok.focus(); } catch(e){}
+}
+try { document.addEventListener('keydown', function(ev){ if (ev.key === 'Escape') rcp173Close(); }); } catch(e){}
+rcvHomeLoad = (function(orig){ return async function(){
+  var r = await orig.apply(this, arguments);
+  try { rcp173Show(); } catch(e){}
+  return r;
+}; })(rcvHomeLoad);
 
 </script>
 </body>
