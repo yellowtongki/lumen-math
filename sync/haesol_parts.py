@@ -152,3 +152,39 @@ V2_CSS = """
 .anstbl a.k b{color:var(--red)}
 @media print{.anstbl a{background:none;border:1px solid var(--line)}}
 """
+
+
+# ───────── 휴대폰 폭(390) 자동 줄바꿈 (2026-12-04) ─────────
+#   긴 식을 «,\quad» · «\ \Rightarrow\ » · «\quad(» 앞과 두 번째 «=» 앞에서 gathered 로 나눈다.
+#   쓰는 법:  from haesol_parts import use_autosplit; M, ME = use_autosplit()
+def _top_eq(t):
+    d = 0; out = []
+    for i, ch in enumerate(t):
+        if ch in '{(': d += 1
+        elif ch in '})': d -= 1
+        elif ch == '=' and d == 0 and t[i - 1:i] not in ('\\', '<', '>'): out.append(i)
+    return out
+
+
+def autosplit(t, limit=22, line=26):
+    if 'gathered' in t or len(t) < limit:
+        return t
+    u = (t.replace(r',\quad ', r'\\[4pt]').replace(r',\quad', r'\\[4pt]')
+          .replace(r'\quad(', r'\\[4pt](').replace(r'\ \Rightarrow\ ', r'\\[4pt]\Rightarrow\ '))
+    out = []
+    for ln in u.split(r'\\[4pt]'):
+        if len(ln) > line:
+            eq = [i for i in _top_eq(ln) if i >= 3]
+            if len(eq) >= 2:
+                eq = eq[1:] if len(ln[:eq[0]]) < 10 else eq
+            prev = 0
+            for k in eq:
+                out.append(ln[prev:k]); prev = k
+            ln = ln[prev:]
+        out.append(ln)
+    u = r'\\[4pt]'.join(x for x in out if x)
+    return r'\begin{gathered}' + u + r'\end{gathered}' if u != t else t
+
+
+def use_autosplit():
+    return (lambda t: M(autosplit(t))), (lambda t, tag: ME(autosplit(t), tag))
