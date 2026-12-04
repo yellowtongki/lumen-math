@@ -3,9 +3,13 @@
 새 세션은 **이 문서를 먼저 읽고** 시작한다. 설명은 원장님께 한국어로, 비개발자가 알아듣게 한다(CLAUDE.md).
 큰 주제 하나가 끝나거나 자동 압축이 1~2번 일어나면 원장님이 「인수인계해줘」라고 한다. 그때 이 문서를 갱신하고 새 세션으로 넘긴다.
 
-## 0. ☁️ 오늘(12/3) 끝난 것 — 구글 클라우드 새벽 채점
-- 새벽 플래너 채점이 **구글 클라우드에서도 돈다**(작업 `lumen-planner-night` · 매일 **04:40 KST** · 시험 성공). GitHub 04:25 와 일주일 나란히 → 12/10 쯤 `job_beat_planner-night` 확인 후 구글 04:25 · GitHub 끔.
-- 남은 것: 5분 작업(`lumen-ondemand`)은 등록만 됨(VAPID 옮김 완료) — GitHub 쪽 끄는 날 예약 · Claude 키 90일 만료(2027-03 초) · 키 없는 방식(페더레이션). 자세한 것은 아래 «☁️ 구글 클라우드 이전» 단락.
+## 0. ☁️ 오늘(12/3) 끝난 것 — 구글 클라우드 + 텔레그램
+- **구글 클라우드(`lumen-math-516604` · 서울)에서 도는 것**: 새벽 채점 `lumen-planner-night`(매일 **04:40** · 끝나면 텔레그램으로 결과) · 감시 `lumen-watch`(매일 **06:30** · 채점이 안 돌았거나 실패면 ⚠️) · 텔레그램 명령 일꾼 `lumen-tgbot`(`/status` · `/grade` · `/help`, 한글 «상태» «채점»도). 원장이 `/status` 시험 성공 확인(12/3 밤).
+- **등록만**: 5분 작업 `lumen-ondemand`(VAPID 옮김 완료) — GitHub `mathflat-ondemand.yml` schedule 끄는 날 `deploy.sh schedule` 의 주석 풀고 켠다(동시에 돌면 매쓰플랫 요청 두 배).
+- **12/4 아침 확인**: 04:40 «✅ 새벽 채점 끝» 텔레그램이 처음 오는지(실제 발송은 아직 0회). 안 오면 `gcloud logging read 'resource.labels.job_name="lumen-planner-night"' --freshness 1d`.
+- **12/10 쯤**: 일주일 나란히 본 뒤 구글 04:25 · GitHub `planner-night.yml` schedule 끔.
+- **남은 것**: Claude 키 90일 만료(2027-03 초, 2주 전 알림) · 키 없는 방식(페더레이션 — 출입문 `github` 풀 재사용) · 텔레그램 명령 늘리기(원장 아이디어: 오늘 수업 학생 · 아하노트 미해결 · 매쓰플랫 지금 가져오기) · 말로 시키기(큰 단계, 방법 확인 필요).
+- 자세한 것은 아래 «☁️ 구글 클라우드 이전» 단락.
 
 - **main 학원앱 판** = v19-190~209 + v19-42 (12/3 v19-189 정리). 다음 배포(v19-210) 때 v19-190 을 지운다.
 ## 0-1. 🚑 리커버리 «주 · 숙» — 숙제 미흡도 리커버리 (12/3 · 학원앱 v19-209 · 학생앱 v2-170 배포)
@@ -641,6 +645,9 @@ NODE_PATH=node_modules node sync/appbuild/syntax.js lumen_v19-92.html   # 문법
 >   - 로그인 메모: `GCA_SA_KEY`(base64) → 파일 → `unset CLOUDSDK_AUTH_ACCESS_TOKEN` → `gcloud auth activate-service-account`. 로그 보기: `gcloud logging read 'resource.labels.job_name="lumen-planner-night"' --freshness 1d`.
 > - ✅ **12/3 저녁 — VAPID 옮김 · 5분 작업 등록(예약 없음)**: 구글에 «GitHub 출입문»(Workload Identity 풀 `github` · 공급자 `lumen-math` · 조건 `repository=='yellowtongki/lumen-math'`) 만듦. 원장이 콘솔에서 `lumen-deploy` 에 «Workload Identity Pool Admin» 추가(Claude 가 제 권한 올리기는 막힘). 이 출입문에 **VAPID 칸 값 넣기만**(프로젝트 수준 조건부 `secretVersionAdder` · `gh-only-vapid`) → `.github/workflows/vapid-to-gcp.yml` 1회 실행 성공. (서비스 계정 빌리기 방식은 조건식이 안 먹어 실패 → 계정 `lumen-gh` 지움.) `lumen-ondemand` 작업 등록됨 — **시각표 안 걸었다**(GitHub 5분 작업과 같이 돌면 매쓰플랫 요청 두 배). 옮길 때: GitHub `mathflat-ondemand.yml` 의 schedule 을 끄는 커밋과 `deploy.sh schedule` 을 같은 날 · 첫 회는 수동 실행으로 확인.
 >   - 이 출입문은 Claude 키 없애기(페더레이션)에도 다시 쓸 수 있다.
+> - ✅ **12/3 밤 — 감시·알림 켬**: 텔레그램 봇 `@lumen_alarm_bot`(대화방 이름 «lumen») · 열쇠 = Secret Manager `TELEGRAM_BOT_TOKEN` · 채팅 ID 는 봇이 getUpdates 로 찾아 `lumen_store.telegram_chat` 에 저장. `sync/job_watch.js` + 작업 `lumen-watch`(매일 **06:30 KST** · `job_beat_planner-night` 이 오늘 03시 이후·ok 아니면 알림) · 시험용 `lumen-watch-test`(수동 실행 → 시험 메시지) 시험 성공. 원장 텔레그램에 «Lumen Alarms» 라는 다른 봇 대화방도 있다(예전에 만든 것으로 보임 — 쓰지 않음).
+>   - 원장 관심: **텔레그램으로 명령 내리기** — 쉬운 단계(`/상태` · `/채점` 등 정해진 명령 → 구글 작은 일꾼)부터. BotFather «Commands» 에 등록하면 메뉴가 생긴다. 말로 시키는 큰 단계는 방법 확인 뒤.
+> - ✅ **12/3 밤 — 텔레그램 명령 · 채점 결과 알림**: Cloud Run 서비스 `lumen-tgbot`(`cloud/tgbot.js` · 공개 주소, 비밀 머리표 `TELEGRAM_WEBHOOK_SECRET` + `telegram_chat` 방만 듣는다) · 명령 `/status`(상태) `/grade`(채점 다시 → `lumen-planner-night` 실행) `/help`. webhook·명령 메뉴는 1회 작업 `lumen-tgsetup`(`cloud/tgsetup.js`)으로 등록. `runjob.js` 가 planner-night 끝에 결과(오늘 03시 이후 채점 세트 수 · 단계)를 텔레그램으로 보낸다(`cloud/tglib.js`). 원장이 `lumen-deploy` 에 «Cloud Run Admin» 추가(공개 주소 열기에 필요). 명령 늘리기 = `tgbot.js` 의 handle 에 한 줄 + `tgsetup.js` 메뉴 → `deploy.sh build` · `bot` · tgsetup 재실행.
 > - ▶ **다음 세션 순서**: 로그인 → `lumen-jobs` 계정 만들기 + 역할(Secret Manager 접근자 · Cloud Run 호출자) → Secret Manager 칸 만들기(SUPABASE_URL·SUPABASE_SERVICE_KEY·MATHFLAT_*·MATHSECR_* 은 이 환경 변수에서 옮길 수 있다 · **ANTHROPIC_API_KEY · VAPID_PRIVATE_KEY 는 여기 없다 → 원장이 콘솔에서 직접 넣게 안내**) → `bash cloud/deploy.sh build` → 작업 2개 → `planner-night` 수동 시험 1회(`--dry` 먼저) → 시각표. ondemand 는 켜는 날 GitHub `mathflat-ondemand` 의 schedule 을 끈다.
 > - ✅ 12/3 13:34 KST 원장 수동 실행으로 대기하던 학생앱 채점 312건 매쓰플랫에 모두 넘어감(남은 대기 0 · 실패 0). GitHub 5분 예약은 여전히 하루 한두 번만 돈다 → ondemand 이전이 급하다.
 > - (예전 메모) 막힌 곳: 이 작업 환경이 구글에 로그인돼 있지 않았다. 원장이 서비스 계정 열쇠를 환경 설정에 넣어야 한다(변수 이름 `GCP_SA_KEY` — 원장에게는 **맥 터미널 `base64 -i <키파일> | pbcopy` 로 한 줄짜리로 바꿔 붙이라고** 안내했다(JSON 의 따옴표·줄바꿈이 환경 변수에서 깨질 수 있어서). 채팅·저장소에 적지 않는다). 새 세션부터 읽힌다 → `{` 로 시작하면 그대로, 아니면 `printf '%s' "$GCP_SA_KEY" | base64 -d > <임시파일>;` (권한: `lumen-deploy` = 편집자 + 프로젝트 IAM 관리자 · 12/3 원장 확인) → gcloud auth activate-service-account --key-file=<임시파일>` → `bash cloud/deploy.sh all`.

@@ -10,5 +10,5 @@ RUN npm install --no-audit --no-fund --loglevel=error pdf-parse@1.1.1 pdf-lib@1.
 ENV NODE_PATH=/app/node_modules
 COPY package.json /app/package.json
 COPY sync /app/sync
-COPY cloud/runjob.js /app/cloud/runjob.js
+COPY cloud /app/cloud
 ENTRYPOINT ["node", "/app/cloud/runjob.js"]

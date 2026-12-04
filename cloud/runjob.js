@@ -15,6 +15,9 @@ const JOBS = {
     ['플래너 채점', ['sync/planner_night_grader.js', '--days', '7', '--max', '60']],
     ['연속 기록 랭킹판', ['sync/streak_board.js']],
   ] },
+  // 한국시간 06:30 — 새벽 채점이 돌았는지 보고 안 됐으면 텔레그램 (watch-test = 시험 메시지)
+  'watch': { lockMin: 5, steps: [['새벽 작업 감시', ['sync/job_watch.js']]] },
+  'watch-test': { lockMin: 5, steps: [['텔레그램 시험', ['sync/job_watch.js', '--test']]] },
   // 5분마다 — 지금 가져오기 · 학생앱 채점 매쓰플랫에 넘기기 · 적중 분석 · 리커버리 학습지  (mathflat-ondemand.yml)
   'ondemand': { lockMin: 65, steps: [
     ['요청 확인 후 수집', ['sync/collect_request_worker.js']],
@@ -77,6 +80,9 @@ function freshCode() {
   const prev = (await get(beatKey).catch(() => null)) || {};
   await put(beatKey, { at: new Date().toISOString(), ok, sec: Math.round((Date.now() - t0) / 1000), steps: res,
     where: 'gcloud', code: root === '/app' ? 'box' : 'main', lastOk: ok ? new Date().toISOString() : (prev.lastOk || null) }).catch(() => {});
+  if (name === 'planner-night' && process.env.TELEGRAM_BOT_TOKEN) {   // 새벽 채점 결과를 텔레그램으로
+    try { const { send, nightSummary } = require('./tglib'); const s = await nightSummary(); await send((ok ? '✅ 새벽 채점 끝\n' : '⚠️ 새벽 채점 — 실패한 단계 있음\n') + s.text); } catch (e) { console.log('텔레그램 보내기 실패', e.message); }
+  }
   console.log('\n' + (ok ? '✅ 끝' : '❌ 실패한 단계 있음') + ' · ' + JSON.stringify(res));
   process.exit(ok ? 0 : 1);
 })().catch((e) => { console.error(e); process.exit(1); });
