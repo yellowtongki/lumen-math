@@ -533,12 +533,13 @@ async function runHwSync() {
     await runTwinRequests();
   } catch (e) { log('기출 쌍둥이 오류:', e.message); }
   // 학습지 생성 요청은 수집보다 가볍고 빠르므로 먼저 처리한다
-  if (!ANS_ONLY) try { await runWsRequests(); } catch (e) { log('학습지 요청 처리 오류:', e.message); }
+  const TWIN_OK = !ANS_ONLY || process.env.MF_ALLOW_TWIN_WS === '1';   // 2026-12-05 프리윌린 「쌍둥이 학습지도 된다」
+  if (TWIN_OK) try { await runWsRequests(); } catch (e) { log('학습지 요청 처리 오류:', e.message); }
   // ★ v19-169: 📄 오답 쌍둥이 — 학원앱 「👁 다시 계산」·「📤 지금 출제」는 wt_req {status:'requested', batch, dry, only:[코드], at} 를 남긴다
   //   (정기 출제는 wrongtwin.yml 금·토 새벽 5시). 요청이 없으면 조회 한 번으로 끝난다.
   try {
     const wq = await getKv('wt_req');
-    if (ANS_ONLY && wq && wq.status === 'requested') {
+    if (!TWIN_OK && wq && wq.status === 'requested') {
       await setKv('wt_req', { ...wq, status: 'error', doneAt: new Date().toISOString(), error: '매쓰플랫 쌍둥이 조회 중지(2026-12-05) — 매쓰플랫 화면에서 직접 만들어 주세요' });
     } else if (wq && wq.status === 'requested') {
       await setKv('wt_req', { ...wq, status: 'running', startedAt: new Date().toISOString() });
