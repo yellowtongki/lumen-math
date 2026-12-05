@@ -65,7 +65,17 @@ def board_sdr(c):
     mx = np.maximum(c.max(1), 1e-6)
     keep = np.maximum(ss((r - b) / mx, 0.02, 0.09), ss((b - g) / mx, 0.03, 0.10))
     wt = (ss(Y2, 0.45, 0.72) * (1 - keep))[:, None]
-    return o * (1 - wt) + Y2[:, None] * wt                 # 밝은 글씨는 순백색
+    o = o * (1 - wt) + Y2[:, None] * wt                    # 밝은 글씨는 순백색
+    if '--yellow' not in sys.argv: return o
+    # 노란 필기: 흰 글씨에 낀 칠판빛(TINT)을 걷어 낸 뒤 색상이 노랑이면 흰색으로 보내지 않고 노랗게 칠한다
+    wb = c / np.array(TINT)[None, :]
+    h, s, v = hsv(wb)
+    ky = ss(h, 36, 46) * (1 - ss(h, 78, 92)) * ss(s, 0.10, 0.22) * ss(Y2, 0.40, 0.70)
+    yel = np.array(YELLOW)[None, :] * np.minimum(Y2 / 0.90, 1.0)[:, None]
+    return o * (1 - ky[:, None]) + yel * ky[:, None]
+
+TINT = (0.816, 1.0, 0.838)      # 12/5 영상에서 잰 흰 필기의 색(초록 칠판빛이 낀 정도)
+YELLOW = (1.0, 0.90, 0.25)      # 노란 필기를 칠할 색
 
 if '--sdr' in sys.argv:
     # boardfix 는 이렇게 부른다:  --cubes 이폴더 --gop 1 --sharp 0.5 --refr 0.27 --refg 0.40 --refb 0.34
