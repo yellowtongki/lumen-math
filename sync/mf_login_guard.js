@@ -45,9 +45,11 @@ const ANSWER_PATHS = [
   /^\/student-workbook\/scoring$/,                                      // 학생앱 교재 채점 반영
   /^\/report\/worksheet\/download$/, /^\/report\/[\w-]+$/,             // 학습지 보고서(역량·등수) · 월간보고서 점수
   /^\/exam\/schedule$/, /^\/exam\/by-year-month$/,                      // KMM 경시 성적
-  /* 월간보고서 — 이미 만들어진 우리 학생 보고서를 읽고 · 선생님 의견을 고치고 · 학부모앱에 공개/취소 (원장님이 학원앱에서 누른 요청만).
-   * «새로 만들기»(POST /v2/report/custom · /v2/report/custom/scoring · /ai/report-comment)는 통과시키지 않는다. */
-  { re: /^\/v2\/report\/custom$/, m: ['GET'] },
+  /* 월간보고서 — 우리 학생 보고서 만들기 · 읽기 · 선생님 의견 고치기 · 학부모앱 공개/취소.
+   * 2026-12-05 프리윌린 답 「월간보고서는 상관없다」. */
+  { re: /^\/v2\/report\/custom$/, m: ['GET', 'POST'] },
+  { re: /^\/v2\/report\/custom\/scoring$/, m: ['POST'] },
+  { re: /^\/ai\/report-comment$/, m: ['POST'] },
   { re: /^\/v2\/report\/custom\/\d+\/scoring$/, m: ['GET'] },
   { re: /^\/v2\/report\/custom\/\d+$/, m: ['PUT'] },
   { re: /^\/v2\/report\/custom\/(share|unshare)\/parent-app$/, m: ['POST'] },

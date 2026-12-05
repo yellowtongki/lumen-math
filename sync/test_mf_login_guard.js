@@ -76,7 +76,8 @@ function world(loginAnswer) {
       t('열쇠가 만료(401)되면 같이 쓰기를 버리고 새로 로그인(2번째)', Z.mfLogins === 2, Z.mfLogins); }
     { const rr = async (m, u) => (await X.g.guarded('https://api.mathflat.com' + u, { method: m })).status;
       t('정오답만: 월간보고서 읽기·의견 저장·공개는 통과', (await rr('GET', '/v2/report/custom?page=0')) === 200 && (await rr('GET', '/v2/report/custom/123/scoring')) === 200 && (await rr('PUT', '/v2/report/custom/123')) === 200 && (await rr('POST', '/v2/report/custom/share/parent-app')) === 200, '');
-      t('정오답만: 월간보고서 «새로 만들기»는 막힘', (await rr('POST', '/v2/report/custom')) === 403 && (await rr('POST', '/v2/report/custom/scoring')) === 403 && (await rr('POST', '/ai/report-comment')) === 403, ''); }
+      t('정오답만: 월간보고서 만들기도 통과(12/5 프리윌린 확인)', (await rr('POST', '/v2/report/custom')) === 200 && (await rr('POST', '/v2/report/custom/scoring')) === 200 && (await rr('POST', '/ai/report-comment')) === 200, '');
+      t('정오답만: 보고서 주소라도 콘텐츠 쪽은 막힘', (await rr('POST', '/derivation/problem/1')) === 403 && (await rr('POST', '/worksheet')) === 403, ''); }
     const Y = world(); Y.store = {}; const q = await Y.g.guarded('https://api.mathflat.com/concept/chips', {});
     t('모드가 꺼져 있으면 예전처럼 통과', q.status === 200, q.status);
   }
