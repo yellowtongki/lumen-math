@@ -1,0 +1,73 @@
+<title>월수금 오후 흐름표</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Gowun+Dodum&display=swap">
+<style>
+/* Layout: 시간 축(세로) × 반 3개 + 원장님 칸, 반마다 색, 활동마다 무늬 */
+:root{--bg:#f5f6f3;--card:#fff;--fg:#1e2722;--muted:#66726a;--line:#dde3dc;
+ --a:#c0632a;--b:#b0368a;--c:#2f62b8;--t:#2f7a4f;--n:#7a5a1f;--h:#8a3a3a;
+ --f-body:"Noto Sans KR",system-ui,sans-serif;--f-head:"Gowun Dodum","Noto Sans KR",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#151a17;--card:#1d2420;--fg:#e5ebe6;--muted:#9aa69e;--line:#2f3933;--a:#e8915a;--b:#e06bb8;--c:#6d9bea;--t:#7cc39d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#151a17;--card:#1d2420;--fg:#e5ebe6;--muted:#9aa69e;--line:#2f3933;--a:#e8915a;--b:#e06bb8;--c:#6d9bea;--t:#7cc39d;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body)}
+.wrap{max-width:1100px;margin:0 auto;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:14px}
+h1{font-family:var(--f-head);font-size:24px;margin:0}.sub{color:var(--muted);margin:4px 0 0;line-height:1.6}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px}.sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:5px}
+.scroll{overflow-x:auto}
+.grid{display:grid;grid-template-columns:64px repeat(6,minmax(120px,1fr)) 70px;min-width:960px;position:relative;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px}
+.hd{font-family:var(--f-head);font-size:16px;text-align:center;padding:6px 4px;border-bottom:2px solid var(--line)}
+.hd small{display:block;font-family:var(--f-body);font-size:12px;color:var(--muted)}
+.col{position:relative;border-left:1px solid var(--line)}
+.tl{position:absolute;right:8px;font-size:12px;color:var(--muted);transform:translateY(-50%);font-variant-numeric:tabular-nums}
+.hr{position:absolute;left:0;right:0;border-top:1px solid var(--line)}.hr.m{border-top-style:dotted;opacity:.5}
+.b{position:absolute;left:4px;right:4px;border-radius:7px;padding:4px 7px;font-size:13px;line-height:1.3;overflow:hidden;border-left:6px solid var(--k)}
+.b b{display:block;font-size:14px}.b span{font-size:11.5px;opacity:.85;font-variant-numeric:tabular-nums}
+.lec{background:var(--k);color:#fff;border-left-color:rgba(0,0,0,.25)}
+.test{background:color-mix(in srgb,var(--k) 30%,var(--card));color:var(--fg)}
+.self{background-color:color-mix(in srgb,var(--k) 14%,var(--card));background-image:repeating-linear-gradient(135deg,transparent 0 6px,rgba(127,127,127,.16) 6px 12px);color:var(--fg)}
+.qa{background:color-mix(in srgb,var(--k) 55%,var(--card));color:var(--fg);font-weight:500}
+.note{font-size:13px;color:var(--muted);line-height:1.7}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:8px;padding:6px 14px}button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+</style>
+<div class="wrap">
+ <header><h1>월수금 오후 흐름표 (15:00~22:00)</h1>
+ <p class="sub">오답 정리는 당일에. 월·금은 테스트 15분, 수요일은 주간테스트 40분. 1교시 = 칠판 강의실, 2교시 = 테스트·자습. 오른쪽 「인원」 칸은 15분마다 학원 전체 인원(정원 8명, 넘으면 빨간색).</p></header>
+ <div class="legend">
+  <span><i class="sw" style="background:var(--a)"></i>초등반 15:00~16:50</span>
+  <span><i class="sw" style="background:var(--b)"></i>M4 16:00~18:00</span>
+  <span><i class="sw" style="background:var(--c)"></i>초6반 17:00~19:00</span>
+  <span><i class="sw" style="background:var(--n)"></i>신규 18:00~19:30</span><span><i class="sw" style="background:var(--t)"></i>원장님</span><span>1교시 = 칠판 강의실(판서 전용) · 2교시 = 테스트·자습</span>
+  <span>진한 칸 = 수업(판서) · 연한 칸 = 테스트 · 빗금 = 채점·오답·아하노트 · 중간 진하기 = 질문 정리</span>
+ </div>
+ <div id="days" style="display:flex;gap:8px"><button data-d="mf">월·금 (테스트 15분)</button><button data-d="w">수 (주간테스트 40분)</button></div>
+ <div class="scroll"><div class="grid" id="g"></div></div>
+ <p class="note">운영 팁: 채점은 매쓰플랫 자동채점·정답지로 학생이 직접 · 막힌 문제는 아하노트에 「번호·막힌 곳」을 적고 질문 정리 시간에 모아서 풀이 · 일찍 끝난 학생은 리커버리 학습지 · 18:00 신규반은 초6반 수업과 겹치니 자습·진단 테스트로.</p>
+</div>
+<script>
+const T0=15,T1=22,PX=150; // 1시간 = 150px
+const M=(h,m)=>h+m/60;
+const DAYS={
+mf:{t:"월·금 (매일 테스트 15분)",C:[
+ {h:"초등반",n:1,s:"15:00~16:50",k:"--a",B:[[15,16,"lec","수업 60분 · 1교시"],[16,M(16,15),"test","테스트 15분 · 1교시 (M4와 동시)"],[M(16,15),M(16,35),"qa","오답클리닉 · 1교시 (M4와 함께)"],[M(16,35),M(16,50),"self","숙제 정리·귀가"]]},
+ {h:"M4",n:4,s:"16:00~18:00",k:"--b",B:[[16,M(16,15),"test","테스트 15분 · 2교시"],[M(16,15),M(16,35),"qa","오답클리닉 · 2교시"],[M(16,35),M(17,35),"lec","수업 60분 · 1교시"],[M(17,35),18,"self","숙제·자습 · 2교시"]]},
+ {h:"초6반",n:5,s:"17:00~19:00",k:"--c",B:[[17,M(17,15),"test","테스트 15분 · 2교시"],[M(17,15),M(17,35),"self","채점·오답·아하노트 · 2교시"],[M(17,35),M(17,50),"qa","오답클리닉 15분 · 1교시"],[M(17,50),M(18,40),"lec","수업 50분 · 1교시"],[M(18,40),19,"self","숙제 정리"]]},
+ {h:"신규",n:4,s:"18:00~19:30",k:"--n",B:[[18,M(18,15),"test","테스트 15분 · 2교시"],[M(18,15),M(18,40),"self","채점·오답·자습 · 2교시"],[M(18,40),M(19,30),"lec","클리닉 10 + 수업 40 · 1교시"]]},
+ {h:"고등",n:7,s:"19:30~22:00",k:"--h",B:[[19.5,22,"lec","고등 두 반 정규 (함께 진행)"]]},
+ {h:"원장님",s:"하는 일",k:"--t",B:[[15,16,"lec","초등 판서"],[16,M(16,15),"test","두 반 테스트 감독"],[M(16,15),M(16,35),"qa","초등·M4 함께 클리닉"],[M(16,35),M(17,35),"lec","M4 판서"],[M(17,35),M(17,50),"qa","초6 클리닉"],[M(17,50),M(18,40),"lec","초6 판서"],[M(18,40),M(19,30),"lec","신규 클리닉+수업"],[19.5,22,"lec","고등 정규"]]}]},
+w:{t:"수 (주간테스트 40분)",C:[
+ {h:"초등반",n:1,s:"15:00~16:50",k:"--a",B:[[15,M(15,50),"lec","수업 50분 · 1교시"],[M(15,50),M(16,30),"test","주간테스트 40분 · 1교시"],[M(16,30),M(16,50),"qa","오답클리닉 20분 · 1교시"]]},
+ {h:"M4",n:4,s:"16:00~18:00",k:"--b",B:[[16,M(16,40),"test","주간테스트 40분 · 2교시"],[M(16,40),17,"qa","오답클리닉 20분 · 2교시"],[17,M(17,50),"lec","수업 50분 · 1교시"],[M(17,50),18,"self","숙제 정리"]]},
+ {h:"초6반",n:5,s:"17:00~19:00",k:"--c",B:[[17,M(17,40),"test","주간테스트 40분 · 2교시"],[M(17,40),M(17,50),"self","채점 · 2교시"],[M(17,50),M(18,10),"qa","오답클리닉 20분 · 1교시"],[M(18,10),19,"lec","수업 50분 · 1교시"]]},
+ {h:"신규",n:4,s:"18:00~19:30",k:"--n",B:[[18,M(18,40),"test","주간테스트 40분 · 2교시"],[M(18,40),19,"self","채점·오답 · 2교시"],[19,M(19,30),"qa","오답클리닉·피드백 30분 · 1교시"]]},
+ {h:"고등",n:7,s:"19:30~22:00",k:"--h",B:[[19.5,22,"lec","고등 두 반 정규 (함께 진행)"]]},
+ {h:"원장님",s:"하는 일",k:"--t",B:[[15,M(15,50),"lec","초등 판서"],[M(15,50),M(16,30),"test","테스트 감독·채점 준비"],[M(16,30),17,"qa","초등·M4 클리닉 (두 교실)"],[17,M(17,50),"lec","M4 판서"],[M(17,50),M(18,10),"qa","초6 클리닉"],[M(18,10),19,"lec","초6 판서"],[19,M(19,30),"qa","신규 클리닉·피드백"],[19.5,22,"lec","고등 정규"]]}]}};
+let DAY="mf";let COLS=DAYS[DAY].C;
+function draw(){COLS=DAYS[DAY].C;const f=h=>{const m=Math.round((h%1)*60);return `${Math.floor(h)}:${String(m).padStart(2,"0")}`};
+let x;const H=(T1-T0)*PX;x=`<div></div>`+COLS.map(c=>`<div class="hd" style="color:var(${c.k})">${c.h}<small>${c.s}${c.n?` · ${c.n}명`:""}</small></div>`).join("")+`<div class="hd">인원<small>정원 8</small></div>`;
+x+=`<div class="col" style="height:${H}px;border-left:0">`;for(let t=T0;t<=T1;t+=.5)x+=`<span class="tl" style="top:${(t-T0)*PX}px">${f(t)}</span>`;x+="</div>";
+COLS.forEach(c=>{x+=`<div class="col" style="height:${H}px">`;for(let t=T0;t<=T1;t+=1/2)x+=`<div class="hr ${Math.abs(t%0.5)<1e-6||Math.abs(t%0.5-0.5)<1e-6?"":"m"}" style="top:${(t-T0)*PX}px"></div>`;
+ c.B.forEach(([a,b,cls,t])=>{x+=`<div class="b ${cls}" style="--k:var(${c.k});top:${(a-T0)*PX+1}px;height:${(b-a)*PX-3}px"><b>${t}</b><span>${f(a)}~${f(b)}</span></div>`});x+="</div>"});
+x+=`<div class="col" style="height:${H}px">`;for(let t=T0;t<T1;t+=0.25){const n=COLS.filter(c=>c.n).reduce((a,c)=>a+(c.B.some(([a1,b1])=>a1<=t+1e-6&&t+1e-6<b1)?c.n:0),0);if(n)x+=`<div style="position:absolute;left:2px;right:2px;top:${(t-T0)*PX+1}px;height:${PX/4-2}px;border-radius:4px;font-size:11px;text-align:center;font-weight:700;background:${n>8?"#e5534b":"color-mix(in srgb,var(--t) 25%,var(--card))"};color:${n>8?"#fff":"var(--fg)"}">${n}명</div>`}x+="</div>";
+document.getElementById("g").innerHTML=x;
+document.querySelectorAll("#days button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.d===DAY))}
+document.querySelectorAll("#days button").forEach(b=>b.onclick=()=>{DAY=b.dataset.d;draw()});draw();
+</script>

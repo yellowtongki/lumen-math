@@ -89,6 +89,25 @@ const CODES = String(opt('--codes', '')).split(',').map((s) => s.trim()).filter(
 
 function log(...a) { const t = new Date().toISOString().replace('T', ' ').slice(0, 19); console.log(`[${t}]`, ...a); }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+/* 🟢 정오답만 (2026-12-05 프리윌린 답 「정오답 수집은 괜찮다 · 콘텐츠 조회는 하지 말라」)
+ *   --answers-only 또는 MF_ANSWERS_ONLY=1 : 학생 명단 · 학습 내역 · 채점 결과(O/X)만 받는다.
+ *   교재 정답사전·문제 그림·유형/단원 사전·보고서 PDF·수학비서 올리기는 하지 않는다. 요청마다 ANS_GAP_MS 쉰다.
+ *   403·429 가 한 번이라도 오면 그 자리에서 멈추고 하루 동안 로그인하지 않는다(다시 두드리지 않는다). */
+const ANS_ONLY = has('--answers-only') || process.env.MF_ANSWERS_ONLY === '1';
+const ANS_GAP_MS = Number(process.env.MF_ANS_GAP_MS || 500);
+/* 12/5 첫 실행 실측: 매쓰플랫 열쇠는 6분이면 만료된다 → 수집이 20분 걸리면 로그인이 3번.
+ *   로그인을 줄이려면 수집을 짧게 끝내야 한다: 쉬는 시간 0.5초(12/5 이전은 0.1초였다) · 같은 학습 내역 주소는 한 번만 받는다(_ansMemo). */
+const _ansMemo = new Map();
+async function ansStop(status, code, pathname) {
+  console.error(`⛔ 매쓰플랫이 막음 (${status} ${code || ''} @ ${pathname}) — 수집을 멈추고 24시간 로그인하지 않습니다. 다시 시도하지 않습니다.`);
+  try {
+    const g = require('./mf_login_guard.js').make(fetch);
+    const st = await g.read();
+    Object.assign(st, { blockedUntil: new Date(Date.now() + 24 * 3600000).toISOString(), reason: code || ('HTTP_' + status), blockedAt: new Date().toISOString(), body: null, at: null });
+    await g.write(st);
+  } catch (e) {}
+  process.exit(2);
+}
 const fmt = (d) => d.toISOString().slice(0, 10);
 // 매쓰플랫 원본 result: CORRECT / WRONG(INCORRECT) / UNKNOWN(학생이 누른 「모름」) / NONE(미채점)
 //   「모름」은 학생이 스스로 “이건 모르겠다”고 표시한 것 = 아하노트에 올려야 할 문제 그 자체라
@@ -107,9 +126,16 @@ function _apiHeaders() {
   };
 }
 async function api(pathname, _retried) {
+  if (ANS_ONLY && !_retried && _ansMemo.has(pathname)) return _ansMemo.get(pathname);
+  if (ANS_ONLY) await sleep(ANS_GAP_MS);
   const res = await fetch(`${API}${pathname}`, { headers: _apiHeaders() });
   const text = await res.text();
   let json = null; try { json = JSON.parse(text); } catch (_) {}
+  if (ANS_ONLY && (res.status === 403 || res.status === 429)) {
+    const c = json && json.code;
+    if (c === 'MF_CONTENT_BLOCKED' || c === 'MF_PAUSED') throw new Error(`${res.status} ${c} @ ${pathname}`);   // 우리 안전장치가 막은 것
+    await ansStop(res.status, c, pathname);
+  }
   // 토큰 만료(401) → 재로그인 후 1회 재시도 (긴 수집 중 세션 끊김 대응)
   if (res.status === 401 && !_retried) {
     log('토큰 만료 감지 → 재로그인');
@@ -117,7 +143,9 @@ async function api(pathname, _retried) {
     return api(pathname, true);
   }
   if (!res.ok) throw new Error(`${res.status} ${(json && json.code) || ''} @ ${pathname}`);
-  return json ? (json.data !== undefined ? json.data : json) : null;
+  const out = json ? (json.data !== undefined ? json.data : json) : null;
+  if (ANS_ONLY && pathname.startsWith('/student-history/')) _ansMemo.set(pathname, out);
+  return out;
 }
 
 async function login() {
@@ -1090,6 +1118,27 @@ async function main() {
     if (sessions.length) await upsert('mf_study_sessions', sessions, 'mf_student_id,book_id,student_workbook_id,student_book_id,update_datetime');
     await saveWsTags();
     await saveWsAssign();
+    if (ANS_ONLY) {
+      /* 우리 학생 기록(2026-12-05 원장 「우리 학생 기록 켜 줘」): 역량·등수 · KMM · 월간 점수 · 학생별 교재 상태 · 학습지 채점 목록.
+       * 그 밖(교재 정답사전·유형/단원 사전·교재 목록·주간테스트 목록·해설 그림·수학비서 올리기)은 콘텐츠라 하지 않는다. */
+      await saveWsBehaviors();
+      await backfillBehaviors(14);
+      await refreshKmm();
+      await refreshWeekly();
+      await refreshWkCand();
+      await refreshMonthCounts();
+      await refreshTypeAch();
+      await refreshMonthScores(students);
+      await refreshStuck();
+      await refreshStudentWorkbooks();
+      await refreshWorksheetQueue();
+      try { const { runRace } = require('./race_engine.js'); await runRace(); }
+      catch (e) { log('진도 레이스 집계 실패(치명적 아님):', e.message); }
+      try { const { run: runWsRecent } = require('./aha_ws_recent.js'); await runWsRecent(); }
+      catch (e) { log('최근 학습지 발행 실패(치명적 아님):', e.message); }
+      log('정오답만 모드 — 교재 정답사전·유형/단원 사전·교재 목록·해설 그림·수학비서 단계는 하지 않음');
+      return;
+    }
     await saveWsBehaviors();
     await backfillBehaviors(14); // 놓친 행동영역·전국등수 매일 자동 재시도 (v16-43)
     await refreshConceptNames();

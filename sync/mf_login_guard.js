@@ -14,11 +14,18 @@
  *   ④ 차단 기록: 로그인 답이 WAF_BLOCKED · CAPTCHA_REQUIRED 면 blockedUntil = 지금 + PAUSE_MS(3시간) 을 남긴다
  *      → 다른 작업들도 그 시간 동안 로그인하지 않는다. 사람이 풀었으면 `node sync/mf_login_guard.js --clear`
  *   서버(SUPABASE_URL·SUPABASE_SERVICE_KEY)가 없으면 아무것도 안 하고 그대로 통과한다.
+ *   ⑤ 정오답만(2026-12-05): 12/5 매쓰플랫이 «자동화된 대량 조회»로 요청을 제한 → 원장 문의 → 프리윌린 답
+ *      「정오답 수집은 괜찮다 · 콘텐츠 조회는 하지 말라 · API 는 준비 중」. 그래서 lumen_store «mf_login_guard».mode 가
+ *      'answers-only' 이면 ⓐ MF_ANSWERS_ONLY=1 로 띄운 작업(하루 1번 정오답 수집)만 로그인하고 나머지는 MF_PAUSED
+ *      ⓑ 그 작업도 학생 기록 주소(ANSWER_PATHS)만 부를 수 있다 — 문제·쌍둥이·유형·교재 같은 콘텐츠 주소는 MF_CONTENT_BLOCKED.
+ *      켜고 끄기: node sync/mf_login_guard.js --answers-only on|off  (끄는 것은 원장 지시가 있을 때만)
  *   열쇠(토큰)는 lumen_store 에 저장한다 — 공개 저장소에는 절대 적지 않는다(로그에도 안 찍는다).
  *
  * 쓰는 법
  *   NODE_OPTIONS="--require $PWD/sync/mf_login_guard.js" node sync/rcws_make.js …     (채팅 세션)
  *   node sync/mf_login_guard.js --status | --clear | --pause 3h
+ *   하루 여러 번 도는 정오답 수집은 MFG_REUSE_MS 를 길게(12시간) 준다 — 열쇠가 살아 있는 동안은 로그인하지 않고,
+ *   만료(401)되면 그때 한 번만 새로 로그인한다(2026-12-05 원장 「로그인 횟수가 많은 것만 고치면 된다」).
  *   환경변수로 바꾸기: MFG_REUSE_MS · MFG_GAP_MS · MFG_PAUSE_MS · MFG_OFF=1(끄기)
  * ═══════════════════════════════════════════════════════════════════ */
 'use strict';
@@ -28,6 +35,41 @@ const GAP_MS = Number(process.env.MFG_GAP_MS || 60000);
 const PAUSE_MS = Number(process.env.MFG_PAUSE_MS || 3 * 3600000);
 const MAX_WAIT = 90000;
 const BLOCK_CODES = ['WAF_BLOCKED', 'CAPTCHA_REQUIRED'];
+/* 정오답만 모드에서 부를 수 있는 주소 — 우리 학원 학생의 명단·학습 내역·채점 결과뿐이다 */
+const ANSWER_PATHS = [
+  /^\/v2\/login$/, /^\/students$/,
+  /^\/student-history\/work\/student\/[\w-]+$/,                       // 학습 내역
+  /^\/student-worksheet\/assign\/[\w-]+(\/problem|\/scoring)?$/,       // 학습지 채점 결과 · 학생앱 채점 반영
+  /^\/student-worksheet\/lesson-class\/[\w-]+$/, /^\/lesson-classes$/,  // 반별 배정 학습지 목록(학생앱 채점 목록 · 배정 확인)
+  /^\/student-workbook\/student\/[\w-]+(\/[\w-]+\/[\w-]+(\/[\w-]+)?)?$/,  // 학생별 교재·회차·쪽 · 교재 채점 결과
+  /^\/student-workbook\/scoring$/,                                      // 학생앱 교재 채점 반영
+  /^\/report\/worksheet\/download$/, /^\/report\/[\w-]+$/,             // 학습지 보고서(역량·등수) · 월간보고서 점수
+  /^\/exam\/schedule$/, /^\/exam\/by-year-month$/,                      // KMM 경시 성적
+  /* 월간보고서 — 우리 학생 보고서 만들기 · 읽기 · 선생님 의견 고치기 · 학부모앱 공개/취소.
+   * 2026-12-05 프리윌린 답 「월간보고서는 상관없다」. */
+  { re: /^\/v2\/report\/custom$/, m: ['GET', 'POST'] },
+  { re: /^\/v2\/report\/custom\/scoring$/, m: ['POST'] },
+  { re: /^\/ai\/report-comment$/, m: ['POST'] },
+  { re: /^\/v2\/report\/custom\/\d+\/scoring$/, m: ['GET'] },
+  { re: /^\/v2\/report\/custom\/\d+$/, m: ['PUT'] },
+  { re: /^\/v2\/report\/custom\/(share|unshare)\/parent-app$/, m: ['POST'] },
+];
+/* 쌍둥이 학습지 만들기 (2026-12-05 프리윌린 「쌍둥이 학습지도 된다」) — MF_ALLOW_TWIN_WS=1 로 띄운 작업만.
+ *   오답 쌍둥이 숙제(wrongtwin_make) · 리커버리 학습지(rcws_make · rcws_hw_make)가 «학습지를 만드는 그 순간»에 부르는 주소다.
+ *   미리 받아 쌓아 두기(mf_derivation_warm)·교재 정답사전 같은 «상설 내려받기»에는 쓰지 않는다.
+ *   이 주소들은 요청 사이를 TWIN_GAP_MS(3초) 이상 띄우고, 403·429 가 오면 그 작업은 거기서 끝난다(24시간 로그인 멈춤). */
+const TWIN_PATHS = [
+  { re: /^\/derivation\/problem\/\d+$/, m: ['POST'] },
+  { re: /^\/worksheet\/filter\/concept$/, m: ['POST'] },
+  { re: /^\/worksheet\/problem$/, m: ['POST'] },
+  { re: /^\/worksheet$/, m: ['POST'] },
+  { re: /^\/worksheet\/\d+$/, m: ['GET'] },
+  { re: /^\/concept\/chips$/, m: ['GET'] },
+];
+const TWIN_GAP_MS = Number(process.env.MFG_TWIN_GAP_MS || 3000);
+function twinPathOk(p, method) { const M = String(method || 'GET').toUpperCase(); return TWIN_PATHS.some((x) => x.re.test(p) && x.m.indexOf(M) >= 0); }
+function answerPathOk(p, method) { const M = String(method || 'GET').toUpperCase(); return ANSWER_PATHS.some((x) => (x.re ? (x.re.test(p) && x.m.indexOf(M) >= 0) : x.test(p))); }
+function mfPath(url) { const u = String((url && url.url) || url || ''); const m = u.match(/^https?:\/\/[^\/]*\bmathflat\.com(\/[^?#]*)?/); return m ? (m[1] || '/') : null; }
 const UA = process.env.MFG_UA || 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 
 function make(realFetch, opts) {
@@ -37,6 +79,9 @@ function make(realFetch, opts) {
   const now = opts.now || (() => Date.now());
   const sleep = opts.sleep || ((ms) => new Promise((r) => setTimeout(r, ms)));
   const log = opts.log || ((...a) => console.log('[로그인 줄이기]', ...a));
+  const answersProc = 'answersProc' in opts ? !!opts.answersProc : process.env.MF_ANSWERS_ONLY === '1';
+  const twinProc = 'twinProc' in opts ? !!opts.twinProc : process.env.MF_ALLOW_TWIN_WS === '1';
+  let modeCache, lastTwinAt = 0, stopped = '';   /* 작업 하나 안에서는 처음 읽은 mode 를 그대로 쓴다(요청마다 서버를 읽지 않게) */
   const H = { apikey: SK, authorization: 'Bearer ' + SK, 'content-type': 'application/json' };
   async function read() {
     try {
@@ -85,7 +130,35 @@ function make(realFetch, opts) {
   }
   async function guarded(url, init) {
     init = withUA(url, init);
-    if (!SB || !SK || process.env.MFG_OFF === '1' || !isLogin(url, init)) return realFetch(url, init);
+    const mp = mfPath(url);
+    if (SB && SK && mp !== null) {
+      if (modeCache === undefined) modeCache = (await read()).mode || '';
+      if (modeCache === 'answers-only') {
+        const meth = (init && init.method) || (url && url.method);
+        if (stopped) return fake(429, { code: 'MF_PAUSED', message: '매쓰플랫이 막아 이 작업을 멈춤 (' + stopped + ')' });
+        if (!answersProc && !twinProc) { log('정오답만 모드 — 이 작업은 매쓰플랫을 부르지 않음 (' + mp + ')'); return fake(429, { code: 'MF_PAUSED', message: '매쓰플랫은 정오답 수집만 허용 중(2026-12-05)' }); }
+        if (twinProc && twinPathOk(mp, meth)) {
+          const w = TWIN_GAP_MS - (now() - lastTwinAt); if (lastTwinAt && w > 0) await sleep(w);
+          lastTwinAt = now();
+          const r1 = await realFetch(url, init);
+          if (r1 && (r1.status === 403 || r1.status === 429)) {
+            let c = ''; try { c = ((await r1.clone().json()) || {}).code || ''; } catch (e) {}
+            stopped = c || ('HTTP_' + r1.status);
+            const s1 = await read(); Object.assign(s1, { blockedUntil: new Date(now() + 24 * 3600000).toISOString(), reason: stopped, blockedAt: new Date(now()).toISOString(), body: null, at: null }); await write(s1);
+            log('⛔ ' + stopped + ' @ ' + mp + ' — 이 작업을 멈추고 24시간 로그인하지 않음. 다시 시도하지 않는다');
+          }
+          return r1;
+        }
+        if (!answerPathOk(mp, meth)) { log('⛔ 콘텐츠 주소 막음 ' + mp); return fake(403, { code: 'MF_CONTENT_BLOCKED', message: '정오답만 모드에서 부를 수 없는 주소 ' + mp }); }
+      }
+    }
+    if (!SB || !SK || process.env.MFG_OFF === '1') return realFetch(url, init);
+    if (!isLogin(url, init)) {
+      const r0 = await realFetch(url, init);
+      /* 같이 쓰던 열쇠가 만료(401)되면 지운다 → 바로 다음 로그인은 진짜로 한다(오래 같이 쓰기 MFG_REUSE_MS 를 길게 잡아도 안전) */
+      if (mp !== null && r0 && r0.status === 401) { const s0 = await read(); if (s0.body || s0.at) { s0.body = null; s0.at = null; await write(s0); log('열쇠 만료 — 다음 로그인은 새로 함'); } }
+      return r0;
+    }
     let st = await read(); const t = now();
     if (st.blockedUntil && Date.parse(st.blockedUntil) > t) {
       log('멈춤 중 — ' + st.reason + ' · ' + st.blockedUntil + ' 까지 로그인하지 않음');
@@ -111,7 +184,7 @@ function make(realFetch, opts) {
   }
   return { guarded, read, write };
 }
-module.exports = { make, KEY };
+module.exports = { make, KEY, ANSWER_PATHS, TWIN_PATHS, mfPath, answerPathOk, twinPathOk };
 
 /* --require 로 불렸을 때: 전역 fetch 감싸기 */
 if (require.main !== module && typeof globalThis.fetch === 'function' && !globalThis.__mfLoginGuard) {
@@ -125,8 +198,9 @@ if (require.main === module) {
   (async () => {
     const g = make(globalThis.fetch.bind(globalThis));
     const a = process.argv.slice(2), st = await g.read();
-    const show = (s) => console.log(JSON.stringify({ blockedUntil: s.blockedUntil || null, reason: s.reason || '', blockedAt: s.blockedAt || null, lastLoginAt: s.lastLoginAt || null, logins: s.logins || 0, tokenAt: s.at || null }, null, 1));
+    const show = (s) => console.log(JSON.stringify({ blockedUntil: s.blockedUntil || null, reason: s.reason || '', blockedAt: s.blockedAt || null, lastLoginAt: s.lastLoginAt || null, logins: s.logins || 0, mode: s.mode || '', tokenAt: s.at || null }, null, 1));
     if (a[0] === '--clear') { Object.assign(st, { blockedUntil: null, reason: '', body: null, at: null }); await g.write(st); console.log('풀었음'); }
+    else if (a[0] === '--answers-only') { const on = a[1] !== 'off'; Object.assign(st, { mode: on ? 'answers-only' : '' }); if (on) Object.assign(st, { blockedUntil: null, reason: '', body: null, at: null }); await g.write(st); console.log('정오답만 모드 ' + (on ? '켬' : '끔')); }
     else if (a[0] === '--pause') { const h = parseFloat(a[1] || '3'); Object.assign(st, { blockedUntil: new Date(Date.now() + h * 3600000).toISOString(), reason: 'MANUAL', body: null, at: null }); await g.write(st); console.log(h + '시간 멈춤'); }
     show(st.blockedUntil !== undefined || a.length ? await g.read() : st);
   })();

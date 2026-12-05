@@ -25,7 +25,7 @@ while i < args.count {
     if args[i].hasPrefix("--") { opts[String(args[i].dropFirst(2))] = i + 1 < args.count ? args[i + 1] : ""; i += 2 }
     else { pos.append(args[i]); i += 1 }
 }
-guard pos.count == 2, let cubeDir = opts["cubes"] else { die("usage: boardfix in.mov out.mov --cubes DIR [--start s] [--dur s] [--debug mask|sdr] [--mbps 20]") }
+guard pos.count == 2, let cubeDir = opts["cubes"] else { die("usage: boardfix in.mov out.mov --cubes DIR [--start s] [--dur s] [--debug mask|sdr] [--mbps 20] [--gop 2] [--tsmooth 0.08] [--denoise 0.25]") }
 let inURL = URL(fileURLWithPath: pos[0]), outURL = URL(fileURLWithPath: pos[1])
 let startSec = Double(opts["start"] ?? "0") ?? 0
 let durSec = opts["dur"].flatMap { Double($0) }
@@ -88,7 +88,7 @@ let win = AVAssetWriterInput(mediaType: .video, outputSettings: [
     AVVideoCompressionPropertiesKey: [
         AVVideoAverageBitRateKey: Int(mbps * 1_000_000),
         AVVideoExpectedSourceFrameRateKey: Int(fps.rounded()),
-        AVVideoMaxKeyFrameIntervalKey: Int(fps.rounded()) * 2,
+        AVVideoMaxKeyFrameIntervalKey: max(1, Int((Double(fps) * (Double(opts["gop"] ?? "") ?? 2.0)).rounded())),   // --gop 초: 손실 없이 자를 수 있는 지점 간격
     ],
 ])
 win.expectsMediaDataInRealTime = false
@@ -124,10 +124,64 @@ kernel vec4 k(__sample a, __sample L, vec3 ref, float maxGain){
 let refBG = CIVector(x: CGFloat(Double(opts["refr"] ?? "0.45")!), y: CGFloat(Double(opts["refg"] ?? "0.53")!), z: CGFloat(Double(opts["refb"] ?? "0.43")!))
 let sharpAmt = Double(opts["sharp"] ?? "1.0")!
 
+// ── 칠판 판정이 프레임마다 깜빡이지 않게 (표의 색 칸처럼 경계값에 걸린 곳이 켜졌다 꺼졌다 한다)
+// 화면이 «그대로»인 곳은 앞 프레임 판정을 천천히 따라가고(a0), 사람이 움직인 곳은 바로 새 판정을 쓴다.
+guard let diffK = CIColorKernel(source: "kernel vec4 k(__sample c, __sample p){ vec3 d = abs(c.rgb - p.rgb); float m = max(max(d.r, d.g), d.b); return vec4(m, m, m, 1.0); }") else { die("커널 실패") }
+guard let tempK = CIColorKernel(source: """
+kernel vec4 k(__sample m, __sample pm, __sample d, float a0, float t0, float t1){
+  float a = mix(a0, 1.0, smoothstep(t0, t1, d.r));
+  float v = mix(pm.r, m.r, a);
+  return vec4(v, v, v, 1.0);
+}
+""") else { die("커널 실패") }
+// 칠판 안 중간 밝기(표의 색 칸 등)는 대비 곡선이 가파른 자리라 촬영 잡음이 2~3배로 커져 «반짝»인다.
+// → 곡선에 넣기 전에, 화면이 그대로인 화소만 앞 프레임과 섞어 잡음을 줄인다(움직인 곳은 그대로).
+guard let denK = CIColorKernel(source: """
+kernel vec4 k(__sample c, __sample p, __sample d, float a0, float t0, float t1){
+  float a = mix(a0, 1.0, smoothstep(t0, t1, d.r));
+  return vec4(mix(p.rgb, c.rgb, a), 1.0);
+}
+""") else { die("커널 실패") }
+let dnA0 = Double(opts["denoise"] ?? "0.25")!          // 1 이면 끔
+func makeFullPB() -> CVPixelBuffer {
+    var pb: CVPixelBuffer?
+    CVPixelBufferCreate(nil, W, H, kCVPixelFormatType_32BGRA, [kCVPixelBufferMetalCompatibilityKey: true, kCVPixelBufferIOSurfacePropertiesKey: [:]] as CFDictionary, &pb)
+    return pb!
+}
+let tA0 = Double(opts["tsmooth"] ?? "0.08")!           // 0 이면 완전 고정, 1 이면 예전처럼 프레임마다 새로
+let hW = W / 2, hH = H / 2
+func makePB() -> CVPixelBuffer {
+    var pb: CVPixelBuffer?
+    CVPixelBufferCreate(nil, hW, hH, kCVPixelFormatType_32BGRA, [kCVPixelBufferMetalCompatibilityKey: true, kCVPixelBufferIOSurfacePropertiesKey: [:]] as CFDictionary, &pb)
+    return pb!
+}
+var maskPB = [makePB(), makePB()], smallPB = [makePB(), makePB()]
+var srcPB = [makeFullPB(), makeFullPB()]
+var tIdx = 0, tHave = false
+let hRect = CGRect(x: 0, y: 0, width: hW, height: hH)
+func pbImage(_ pb: CVPixelBuffer) -> CIImage { CIImage(cvPixelBuffer: pb, options: [.colorSpace: NSNull()]) }
+
 func process(_ src: CIImage) -> CIImage {
     let ext = src.extent
-    let sdr = src
-    if debug == "sdr" { return sdr }
+    if debug == "sdr" { return src }
+    let cur = tIdx, prev = 1 - tIdx
+    // 움직임 지도: 절반 크기 화면을 살짝 흐려 앞 프레임과 비교한다
+    let rawHalf = src.transformed(by: CGAffineTransform(scaleX: 0.5, y: 0.5))
+    let small = rawHalf.clampedToExtent().applyingFilter("CIGaussianBlur", parameters: ["inputRadius": 2.0]).cropped(to: hRect)
+    ctx.render(small, to: smallPB[cur], bounds: hRect, colorSpace: nil)
+    var dMove: CIImage? = nil
+    if tHave { dMove = diffK.apply(extent: hRect, arguments: [pbImage(smallPB[cur]), pbImage(smallPB[prev])])! }
+    // 칠판 처리에 넣을 화면(sdr): 그대로인 화소는 앞 프레임과 섞어 잡음을 줄인다. 사람·벽에는 쓰지 않는다(맨 끝에서 원본 src 와 합친다)
+    var sdr = src
+    if dnA0 < 0.999 {
+        if let d = dMove {
+            let dUp = morph(d.clampedToExtent(), "CIMorphologyMaximum", 3).cropped(to: hRect)
+                .transformed(by: CGAffineTransform(scaleX: 2, y: 2))
+            sdr = denK.apply(extent: ext, arguments: [src, pbImage(srcPB[prev]), dUp, dnA0, 0.02, 0.06])!
+        }
+        ctx.render(sdr, to: srcPB[cur], bounds: ext, colorSpace: nil)
+        sdr = pbImage(srcPB[cur])
+    }
 
     // 칠판 영역: 절반 크기에서 찾는다(경계는 어차피 흐린다)
     let half = sdr.transformed(by: CGAffineTransform(scaleX: 0.5, y: 0.5))
@@ -136,6 +190,16 @@ func process(_ src: CIImage) -> CIImage {
     let rc = 12.5 * k / 2, ro = 7.5 * k / 2
     mb = morph(mb, "CIMorphologyMaximum", rc); mb = morph(mb, "CIMorphologyMinimum", rc)   // 구멍 메우기
     mb = morph(mb, "CIMorphologyMinimum", ro); mb = morph(mb, "CIMorphologyMaximum", ro)   // 잡티 지우기
+    if tA0 < 0.999 {
+        var mNow = mb.cropped(to: hRect)
+        if let d0 = dMove {
+            let d = morph(d0.clampedToExtent(), "CIMorphologyMaximum", rc + ro).cropped(to: hRect)   // 판정을 다듬는 반경만큼 움직임을 넓힌다
+            mNow = tempK.apply(extent: hRect, arguments: [mNow, pbImage(maskPB[prev]), d, tA0, 0.035, 0.09])!
+        }
+        ctx.render(mNow, to: maskPB[cur], bounds: hRect, colorSpace: nil)
+        mb = pbImage(maskPB[cur]).clampedToExtent()
+    }
+    tHave = true; tIdx = prev
     let m = mb.applyingFilter("CIGaussianBlur", parameters: ["inputRadius": max(0.75, 3 * k)])
         .transformed(by: CGAffineTransform(scaleX: 2, y: 2)).cropped(to: ext)
     if debug == "mask" { return m }
@@ -159,7 +223,7 @@ func process(_ src: CIImage) -> CIImage {
     let x = fBoard.outputImage!
     let bl = x.clampedToExtent().applyingFilter("CIGaussianBlur", parameters: ["inputRadius": max(1.0, 3 * k)]).cropped(to: ext)
     let sharp = sharpK.apply(extent: ext, arguments: [x, bl, sharpAmt])!
-    return sharp.applyingFilter("CIBlendWithRedMask", parameters: [kCIInputBackgroundImageKey: sdr, kCIInputMaskImageKey: m])
+    return sharp.applyingFilter("CIBlendWithRedMask", parameters: [kCIInputBackgroundImageKey: src, kCIInputMaskImageKey: m])
 }
 
 guard reader.startReading() else { die("읽기 실패: \(String(describing: reader.error))") }
