@@ -36,7 +36,16 @@ const PAUSE_MS = Number(process.env.MFG_PAUSE_MS || 3 * 3600000);
 const MAX_WAIT = 90000;
 const BLOCK_CODES = ['WAF_BLOCKED', 'CAPTCHA_REQUIRED'];
 /* 정오답만 모드에서 부를 수 있는 주소 — 우리 학원 학생의 명단·학습 내역·채점 결과뿐이다 */
-const ANSWER_PATHS = [/^\/v2\/login$/, /^\/students$/, /^\/student-history\/work\/student\/[\w-]+$/, /^\/student-worksheet\/assign\/[\w-]+(\/problem)?$/, /^\/student-workbook\/student\/[\w-]+\/[\w-]+\/[\w-]+\/[\w-]+$/];
+const ANSWER_PATHS = [
+  /^\/v2\/login$/, /^\/students$/,
+  /^\/student-history\/work\/student\/[\w-]+$/,                       // 학습 내역
+  /^\/student-worksheet\/assign\/[\w-]+(\/problem|\/scoring)?$/,       // 학습지 채점 결과 · 학생앱 채점 반영
+  /^\/student-worksheet\/lesson-class\/[\w-]+$/, /^\/lesson-classes$/,  // 반별 배정 학습지 목록(학생앱 채점 목록 · 배정 확인)
+  /^\/student-workbook\/student\/[\w-]+(\/[\w-]+\/[\w-]+(\/[\w-]+)?)?$/,  // 학생별 교재·회차·쪽 · 교재 채점 결과
+  /^\/student-workbook\/scoring$/,                                      // 학생앱 교재 채점 반영
+  /^\/report\/worksheet\/download$/, /^\/report\/[\w-]+$/,             // 학습지 보고서(역량·등수) · 월간보고서 점수
+  /^\/exam\/schedule$/, /^\/exam\/by-year-month$/,                      // KMM 경시 성적
+];
 function mfPath(url) { const u = String((url && url.url) || url || ''); const m = u.match(/^https?:\/\/[^\/]*\bmathflat\.com(\/[^?#]*)?/); return m ? (m[1] || '/') : null; }
 const UA = process.env.MFG_UA || 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 

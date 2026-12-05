@@ -59,8 +59,8 @@ function world(loginAnswer) {
     X = mk(true);
     r = await X.g.guarded('https://api.mathflat.com/v2/login', { method: 'POST', body: '{}' });
     t('정오답만: 수집 작업은 로그인 됨', r.status === 200 && X.mfLogins === 1, r.status + '/' + X.mfLogins);
-    const ok = ['/students', '/student-history/work/student/12?startDate=2026-12-01&endDate=2026-12-06', '/student-worksheet/assign/99', '/student-worksheet/assign/99/problem', '/student-workbook/student/12/3/4/5?page=0&size=1000000'];
-    const no = ['/derivation/problem/1', '/worksheet/55/problem', '/worksheet/problem?x=1', '/worksheet/filter/a', '/concept/chips?ids=1', '/workbook/7/page/3', '/workbook', '/curriculums/core', '/report/worksheet/download?studentWorksheetId=1', '/report/12', '/worksheet/weekly', '/exam/schedule', '/lesson-classes'];
+    const ok = ['/students', '/student-history/work/student/12?startDate=2026-12-01&endDate=2026-12-06', '/student-worksheet/assign/99', '/student-worksheet/assign/99/problem', '/student-workbook/student/12/3/4/5?page=0&size=1000000', '/student-workbook/student/12?workbookType=A', '/student-workbook/student/12/3/4?size=500', '/student-workbook/scoring?version=v2', '/student-worksheet/assign/99/scoring', '/lesson-classes', '/student-worksheet/lesson-class/7?size=100', '/report/worksheet/download?studentWorksheetId=1', '/report/12?type=MONTHLY', '/exam/schedule?type=KMM', '/exam/by-year-month?yearMonth=2026-11'];
+    const no = ['/derivation/problem/1', '/worksheet/55/problem', '/worksheet/problem?x=1', '/worksheet/filter/a', '/concept/chips?ids=1', '/workbook/7/page/3', '/workbook', '/workbook/7', '/curriculums/core', '/curriculums/by-key', '/concepts/3/sub-topics', '/worksheet/weekly', '/worksheet', '/worksheet/55'];
     let okN = 0, noN = 0;
     for (const u of ok) { const q = await X.g.guarded('https://api.mathflat.com' + u, {}); if (q.status === 200) okN++; }
     for (const u of no) { const q = await X.g.guarded('https://api.mathflat.com' + u, {}); const j = await q.json(); if (q.status === 403 && j.code === 'MF_CONTENT_BLOCKED') noN++; }

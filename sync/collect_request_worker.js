@@ -117,6 +117,9 @@ async function runWsqRefresh() {
     }
   } catch (e) {}
   if (ageMin < WSQ_MIN_GAP_MIN) { log(`학습지 목록: ${Math.round(ageMin)}분 전에 받음 — 건너뜀`); return; }
+  /* 2026-12-05 로그인 줄이기: 이 갱신이 20분마다 하루 종일 로그인하던 것이 가장 큰 몫이었다(하루 최대 72번).
+   *   WSQ_DAY_ONLY=1 이면 한국 13~24시에만 한다(밤·오전은 하루 6번 정기 수집이 채운다). */
+  if (process.env.WSQ_DAY_ONLY === '1') { const h = (new Date().getUTCHours() + 9) % 24; if (h < 13) { log('학습지 목록: 오전·밤에는 정기 수집에 맡김 — 건너뜀'); return; } }
   log('학습지 목록 새로 받기 (새로 출제된 학습지를 학생앱에 바로 보이게)');
   await runCollectorWsqOnly();
 }
@@ -491,8 +494,19 @@ async function runHwSync() {
       await runPushHint();
     } catch (e) { log('힌트 알림 오류:', e.message); }
   }
-  // 교재 채점 되돌려쓰기 — 가볍고 학생이 기다리므로 그다음
-  try { await runHwSync(); } catch (e) { log('교재채점 반영 오류:', e.message); }
+  /* 🟢 2026-12-05 «정오답만»: 매쓰플랫 콘텐츠 조회(쌍둥이·문제 목록·학습지 만들기·보고서 만들기)는 하지 않는다 — CLAUDE.md */
+  const ANS_ONLY = process.env.MF_ANSWERS_ONLY === '1';
+  // 교재 채점 되돌려쓰기 — 매쓰플랫 열쇠가 6분이면 만료돼 5분마다 하면 저녁 내내 5분마다 로그인하게 된다(로그인이 많았던 주범).
+  //   그래서 HW_SYNC_GAP_MIN(30분)에 한 번만 모아서 반영한다. 원장님 「⏩ 지금 반영」(hw_flush_req)은 바로 한다.
+  try {
+    const gapMin = Number(process.env.HW_SYNC_GAP_MIN || 30);
+    const last = await getKv('hw_sync_last'); const fq0 = await getKv('hw_flush_req');
+    const age = last && last.at ? (Date.now() - Date.parse(last.at)) / 60000 : 9999;
+    if (age >= gapMin || (fq0 && fq0.status === 'requested')) {
+      const did = await runHwSync();
+      if (did) await setKv('hw_sync_last', { at: new Date().toISOString() });
+    } else log(`교재채점 반영: ${Math.round(age)}분 전에 했음 — ${gapMin}분에 한 번만 (로그인 줄이기)`);
+  } catch (e) { log('교재채점 반영 오류:', e.message); }
   /* ★ 2026-09-19: 원장님이 학원앱에서 「⏩ 지금 반영」을 누르면 hw_flush_req 에 쪽지가 남는다.
    *   되돌려쓰기는 어차피 매번 돌리므로, 여기서는 «처리했다»고 표시만 해 준다
    *   (앱이 그 표시를 보고 「요청해 두었습니다」를 지운다). */
@@ -508,17 +522,19 @@ async function runHwSync() {
   // ★ 2026-09-19: 새로 출제된 학습지를 학생앱에 바로 보이게 (목록만 가볍게)
   try { await runWsqRefresh(); } catch (e) { log('학습지 목록 갱신 오류:', e.message); }
   // 기출 쌍둥이 요청 (v18-84) — 요청이 없으면 조회 한 번으로 끝난다
-  try {
+  if (!ANS_ONLY) try {
     const { runTwinRequests } = require('./twin_request_worker.js');
     await runTwinRequests();
   } catch (e) { log('기출 쌍둥이 오류:', e.message); }
   // 학습지 생성 요청은 수집보다 가볍고 빠르므로 먼저 처리한다
-  try { await runWsRequests(); } catch (e) { log('학습지 요청 처리 오류:', e.message); }
+  if (!ANS_ONLY) try { await runWsRequests(); } catch (e) { log('학습지 요청 처리 오류:', e.message); }
   // ★ v19-169: 📄 오답 쌍둥이 — 학원앱 「👁 다시 계산」·「📤 지금 출제」는 wt_req {status:'requested', batch, dry, only:[코드], at} 를 남긴다
   //   (정기 출제는 wrongtwin.yml 금·토 새벽 5시). 요청이 없으면 조회 한 번으로 끝난다.
   try {
     const wq = await getKv('wt_req');
-    if (wq && wq.status === 'requested') {
+    if (ANS_ONLY && wq && wq.status === 'requested') {
+      await setKv('wt_req', { ...wq, status: 'error', doneAt: new Date().toISOString(), error: '매쓰플랫 쌍둥이 조회 중지(2026-12-05) — 매쓰플랫 화면에서 직접 만들어 주세요' });
+    } else if (wq && wq.status === 'requested') {
       await setKv('wt_req', { ...wq, status: 'running', startedAt: new Date().toISOString() });
       const a = [path.join(__dirname, 'wrongtwin_make.js'), '--batch', ['fri', 'sat', 'all'].includes(wq.batch) ? wq.batch : 'all'];
       if (wq.dry) a.push('--dry');
@@ -533,7 +549,8 @@ async function runHwSync() {
   //   요청이 없으면 조회 한 번으로 끝난다. 공개는 이 요청(원장님이 누른 것)으로만 한다.
   try {
     const mq = await getKv('mfrep_req');
-    if (mq && mq.status === 'requested') {
+    if (ANS_ONLY && mq && mq.status === 'requested') log('📑 월간보고서 요청은 지금 처리하지 않음(2026-12-05 정오답만)');
+    else if (mq && mq.status === 'requested') {
       log(`📑 월간보고서 요청 — ${mq.action} ${mq.month || ''}`);
       const { spawnSync } = require('child_process');
       spawnSync('node', [path.join(__dirname, 'mf_report_worker.js'), '--req'], { stdio: 'inherit', env: process.env, timeout: 40 * 60000 });

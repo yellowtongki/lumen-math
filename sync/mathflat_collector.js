@@ -94,7 +94,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
  *   교재 정답사전·문제 그림·유형/단원 사전·보고서 PDF·수학비서 올리기는 하지 않는다. 요청마다 ANS_GAP_MS 쉰다.
  *   403·429 가 한 번이라도 오면 그 자리에서 멈추고 하루 동안 로그인하지 않는다(다시 두드리지 않는다). */
 const ANS_ONLY = has('--answers-only') || process.env.MF_ANSWERS_ONLY === '1';
-const ANS_GAP_MS = Number(process.env.MF_ANS_GAP_MS || 1500);
+const ANS_GAP_MS = Number(process.env.MF_ANS_GAP_MS || 500);
+/* 12/5 첫 실행 실측: 매쓰플랫 열쇠는 6분이면 만료된다 → 수집이 20분 걸리면 로그인이 3번.
+ *   로그인을 줄이려면 수집을 짧게 끝내야 한다: 쉬는 시간 0.5초(12/5 이전은 0.1초였다) · 같은 학습 내역 주소는 한 번만 받는다(_ansMemo). */
+const _ansMemo = new Map();
 async function ansStop(status, code, pathname) {
   console.error(`⛔ 매쓰플랫이 막음 (${status} ${code || ''} @ ${pathname}) — 수집을 멈추고 24시간 로그인하지 않습니다. 다시 시도하지 않습니다.`);
   try {
@@ -123,6 +126,7 @@ function _apiHeaders() {
   };
 }
 async function api(pathname, _retried) {
+  if (ANS_ONLY && !_retried && _ansMemo.has(pathname)) return _ansMemo.get(pathname);
   if (ANS_ONLY) await sleep(ANS_GAP_MS);
   const res = await fetch(`${API}${pathname}`, { headers: _apiHeaders() });
   const text = await res.text();
@@ -139,7 +143,9 @@ async function api(pathname, _retried) {
     return api(pathname, true);
   }
   if (!res.ok) throw new Error(`${res.status} ${(json && json.code) || ''} @ ${pathname}`);
-  return json ? (json.data !== undefined ? json.data : json) : null;
+  const out = json ? (json.data !== undefined ? json.data : json) : null;
+  if (ANS_ONLY && pathname.startsWith('/student-history/')) _ansMemo.set(pathname, out);
+  return out;
 }
 
 async function login() {
@@ -272,7 +278,7 @@ async function collectAnswerRecords(me, students, cutoff) {
         const ws = summary.worksheet || {};
         if (ws.id) WS_TAGS[ws.id] = { tag: ws.tag || null, type: ws.type || null, titleTag: ws.titleTag || null };
         // 역량(행동영역): 숙제·입학테스트 제외한 학습지만 원클릭 보고서 PDF에서 추출
-        if (!ANS_ONLY && ws.tag !== 'HOMEWORK' && ws.tag !== 'ENTRANCE_TEST') {
+        if (ws.tag !== 'HOMEWORK' && ws.tag !== 'ENTRANCE_TEST') {
           try {
             const stat = await fetchReportStats(swId);
             // 전국(nat)은 매쓰플랫 제공 시험지(WEEKLY·CHAPTER)에서만 저장 —
@@ -1113,17 +1119,24 @@ async function main() {
     await saveWsTags();
     await saveWsAssign();
     if (ANS_ONLY) {
-      /* 정오답만: 아래는 전부 매쓰플랫을 부르지 않고 우리 서버 기록으로만 다시 센다 */
+      /* 우리 학생 기록(2026-12-05 원장 「우리 학생 기록 켜 줘」): 역량·등수 · KMM · 월간 점수 · 학생별 교재 상태 · 학습지 채점 목록.
+       * 그 밖(교재 정답사전·유형/단원 사전·교재 목록·주간테스트 목록·해설 그림·수학비서 올리기)은 콘텐츠라 하지 않는다. */
+      await saveWsBehaviors();
+      await backfillBehaviors(14);
+      await refreshKmm();
       await refreshWeekly();
       await refreshWkCand();
       await refreshMonthCounts();
       await refreshTypeAch();
+      await refreshMonthScores(students);
       await refreshStuck();
+      await refreshStudentWorkbooks();
+      await refreshWorksheetQueue();
       try { const { runRace } = require('./race_engine.js'); await runRace(); }
       catch (e) { log('진도 레이스 집계 실패(치명적 아님):', e.message); }
       try { const { run: runWsRecent } = require('./aha_ws_recent.js'); await runWsRecent(); }
       catch (e) { log('최근 학습지 발행 실패(치명적 아님):', e.message); }
-      log('정오답만 모드 — 교재 정답사전·유형 사전·보고서·수학비서 단계는 하지 않음');
+      log('정오답만 모드 — 교재 정답사전·유형/단원 사전·교재 목록·해설 그림·수학비서 단계는 하지 않음');
       return;
     }
     await saveWsBehaviors();
