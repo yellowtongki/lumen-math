@@ -59,7 +59,7 @@ function cfgFor(rule, per, k, a = args) {
   const h = (n) => a.includes('--' + n); const P = per || {};
   let cli = null; a.forEach((x, i) => { if (x === '--recent' && a[i + 1]) { const m = a[i + 1].match(/^([^=]+)=(\d+)(?::(.+))?$/); if (m && m[1] === k) cli = { days: Number(m[2]), re: m[3] ? new RegExp(m[3]) : null, cli: true }; } });
   const days = Math.max(1, Number(o('recent-days')) || Number(P.recentDays) || Number(rule.recent && rule.recent.days) || 7);
-  const R = cli || ((!h('no-recent') && !(rule.recent && rule.recent.on === false) && P.recent !== false) ? { days, re: null, rule: true } : null);
+  const R = cli || ((!h('no-recent') && NOREC.indexOf(k) < 0 && !(rule.recent && rule.recent.on === false) && P.recent !== false) ? { days, re: null, rule: true } : null);
   const effDays = R ? R.days : days;
   const perType = h('per-type') ? true : h('no-per-type') ? false : rule.perType !== false;
   const hardest = h('hardest') ? true : h('no-hardest') ? false : (P.hardest != null ? !!P.hardest : rule.hardest === true);
@@ -251,6 +251,11 @@ let EXCL_RE = opt('exclude-concept', '') ? new RegExp(opt('exclude-concept', '')
 const LEAN = csv(opt('lean', ''));
 const RECENT = {}; args.forEach((a, i) => { if (a === '--recent' && args[i + 1]) { const m = args[i + 1].match(/^([^=]+)=(\d+)(?::(.+))?$/); if (m) RECENT[m[1]] = { days: Number(m[2]), re: m[3] ? new RegExp(m[3]) : null }; } });
 const HIGH = {}; args.forEach((a, i) => { if (a === '--high' && args[i + 1]) { const m = args[i + 1].match(/^([^=]+)=(.+)$/); if (m) HIGH[m[1]] = m[2]; } });
+/* 2026-12-04 원장 «중삼은 틀린 주간 테스트 쌍둥이 이 배수나 삼 배수로» — --twin <학생키>=<개수> : 시험 오답 쌍둥이 개수를 그 학생만 바꾼다.
+ *   --high 는 중3 처럼 고등 과정 시험을 본 중학생에게도 쓴다(학습지 학교급·과목 = 고등 그 과목). */
+const NOREC = csv(opt('no-recent-for', ''));   /* --no-recent-for <학생키,…> : 그 학생만 최근 오답을 더하지 않는다(시험 쌍둥이만) */
+const TWONLY = csv(opt('twin-only', ''));   /* --twin-only <학생키,…> : 시험 오답 쌍둥이만(교과서·교재·최근·보강·단원·문항 하한 없음) — 원장 12/5 «틀린 문제 2,3배수» */
+const TWINN = {}; args.forEach((a, i) => { if (a === '--twin' && args[i + 1]) { const m = args[i + 1].match(/^([^=]+)=(\d+)$/); if (m) TWINN[m[1]] = Number(m[2]); } });
 const bankId = (p) => { const m = String((p && p.pimg) || '').match(/\/problem\/(\d+)\//); return m ? Number(m[1]) : null; };
 let CUR_HARD = true;   // ★ v19-155: false 면 쌍둥이·같은 유형에서 최상(5단계)을 빼고 상(4)까지
 /* 매쓰플랫 자동채점 가능 = autoScoredType 이 IMPOSSIBLE…(IMPOSSIBLE · _DRAWING · _DESCRIPTIVE · _ETC · _EXAMPLE_ANSWER · _INPUT_LIMIT) 도, UNDEFINED · UNIDENTIFIED 도 아닌 것 (2026-10-23 초6·중1 전수 확인) */
@@ -513,6 +518,7 @@ async function main() {
     const per = (rule.per || {})[k] && rule.per[k].wk === wk ? rule.per[k] : null;
     const c5 = cfgFor(rule, per, k);
     let school = schoolOf(grade);
+    if (HIGH[k] && school && school.schoolType !== 'HIGH') { school = { schoolType: 'HIGH', grade: subjNorm(HIGH[k]) || HIGH[k] }; line(`고등 과정으로 만듦 — 과목 ${school.grade} (--high)`); }
     if (!school && /고/.test(String(grade))) {   /* ★ v19-155: 고등부도 같은 규칙 — 과목 = --high · per[학생키].subject · 최근 HIGH_TEST 제목의 [과목] */
       const ps = subjNorm(((rule.per || {})[k] || {}).subject);
       let auto = '', autoT = ''; tests.slice().filter((t) => (t.students || []).some((s) => String(s.sid) === String(sid))).sort((a, b) => { const da = ((a.students || []).find((s) => String(s.sid) === String(sid)) || {}).date || a.date || '', db = ((b.students || []).find((s) => String(s.sid) === String(sid)) || {}).date || b.date || ''; return String(db).localeCompare(String(da)); })
@@ -540,7 +546,7 @@ async function main() {
       useTests = mine.slice(0, 2);
       line(`시험 2개 합침: ${useTests.map((t) => t.title + ' ' + t.date + ' ' + t.score + '점').join(' + ')}`);
     }
-    const twinPer = (TWIN1.indexOf(k) >= 0 || LEAN.indexOf(k) >= 0 || (per && per.twin1)) ? 1 : null; if (twinPer) line('시험 오답 쌍둥이 1개씩 (줄임)');
+    const twinPer = TWINN[k] ? TWINN[k] : ((TWIN1.indexOf(k) >= 0 || LEAN.indexOf(k) >= 0 || (per && per.twin1)) ? 1 : null); if (TWINN[k]) line('시험 오답 쌍둥이 ' + TWINN[k] + '개씩 (--twin)'); else if (twinPer) line('시험 오답 쌍둥이 1개씩 (줄임)');
     const noBook = NOBOOK.indexOf(k) >= 0 || LEAN.indexOf(k) >= 0 || !!(per && per.noBook);
     let unitArg = UNIT[k] || null, unitInfo = null;
     if (!unitArg && c5.unitOn && e.snap && e.snap.units && e.snap.units.length) {
@@ -555,7 +561,8 @@ async function main() {
         const w0 = M.wrong.length, b0 = M.bookWrong.length; M.wrong = M.wrong.filter((w) => !EXC[w.cid]); M.bookWrong = M.bookWrong.filter((w) => !EXC[w.cid]);
         line(`--exclude-concept ${EXCL_RE.source}: 유형 ${Object.keys(EXC).length}개 · 시험 오답 ${w0 - M.wrong.length} · 교재 오답 ${b0 - M.bookWrong.length} 뺌`);
       } if (noBook) { M.bookWrong = M.bookWrong.filter((w) => w.unit); line('교재 오답 뺌 (줄임 · 단원 오답은 남김)'); } if (c5.R) { const rn = await addRecent(M, sid, c5.R); if (EXC) { M.bookWrong = M.bookWrong.filter((w) => !EXC[w.cid]); M.recentWide = (M.recentWide || []).filter((w) => !EXC[w.cid]); } line(`최근 오답(${c5.R.cli ? '--recent ' : '규칙 '}${c5.R.days}일${c5.R.re ? ' · ' + c5.R.re.source : ''}) ${rn}문항 더함 · 다시 풀어 맞힌 문제 ${M.recentFixed || 0} 뺌 · 번호 못 찾음 ${M.bookWrong.filter((w) => w.recent && !w.pid).length}${M.recentWide.length ? ' · ' + WIDE + '일 안 더 오래된 것 ' + M.recentWide.length : ''}`); }
-      const P = plan(M, twinPer); if (c5.perType) { const g = groupPerType(P); if (g) line(`유형마다 1개: 같은 유형의 더 오래된 오답 ${g}문항 뺌`); } if (LEAN.indexOf(k) >= 0) { P.tb.forEach((y) => { y.n = 0; }); P.boost.forEach((b) => { b.n = 0; }); line('--lean: 쌍둥이 1 + 단원·최근 오답만 (교과서·보강 뺌)'); } if (unitArg) line(`단원 오답 ${M.unitN || 0}문항 더함 (${UNIT[k] ? UNIT[k].source : '자동'})`);
+      if (TWONLY.indexOf(k) >= 0) { M.bookWrong = []; M.recentWide = []; M.unitN = 0; }
+      const P = plan(M, twinPer); if (TWONLY.indexOf(k) >= 0) { P.tb.forEach((y) => { y.n = 0; }); P.boost.forEach((b) => { b.n = 0; }); P.book = []; c5.min = 0; c5.max = 0; c5.autoMax = false; line('--twin-only: 시험 오답 쌍둥이만'); } if (c5.perType) { const g = groupPerType(P); if (g) line(`유형마다 1개: 같은 유형의 더 오래된 오답 ${g}문항 뺌`); } if (LEAN.indexOf(k) >= 0) { P.tb.forEach((y) => { y.n = 0; }); P.boost.forEach((b) => { b.n = 0; }); line('--lean: 쌍둥이 1 + 단원·최근 오답만 (교과서·보강 뺌)'); } if (unitArg) line(`단원 오답 ${M.unitN || 0}문항 더함 (${UNIT[k] ? UNIT[k].source : '자동'})`);
       line(`시험 오답 ${M.wrong.length} · 범위 유형 ${M.range.length} · 교재 오답(범위 안·${RULE.days}일) ${M.bookWrong.length}${M.bookWrong.filter((w) => !w.pid).length ? ' (번호 못 찾음 ' + M.bookWrong.filter((w) => !w.pid).length + ')' : ''} · 교과서 ${M.tb.title || '없음'} · 보강 유형 ${P.boost.length}` + (M.warn.length ? ' · ⚠ ' + M.warn.join(' / ') : ''));
       if (!M.wrong.length && !M.bookWrong.length) { line('✗ 틀린 문항이 없어 만들지 않음'); results.push({ k, skip: 'no wrong' }); continue; }
       const res = await build(M, P, name, school, sid, recDate, line, { max: c5.max, min: c5.min, hardest: c5.hardest, perType: c5.perType, autoMax: c5.autoMax });
