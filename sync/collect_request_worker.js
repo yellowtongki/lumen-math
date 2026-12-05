@@ -533,12 +533,13 @@ async function runHwSync() {
     await runTwinRequests();
   } catch (e) { log('기출 쌍둥이 오류:', e.message); }
   // 학습지 생성 요청은 수집보다 가볍고 빠르므로 먼저 처리한다
-  if (!ANS_ONLY) try { await runWsRequests(); } catch (e) { log('학습지 요청 처리 오류:', e.message); }
+  const TWIN_OK = !ANS_ONLY || process.env.MF_ALLOW_TWIN_WS === '1';   // 2026-12-05 프리윌린 「쌍둥이 학습지도 된다」
+  if (TWIN_OK) try { await runWsRequests(); } catch (e) { log('학습지 요청 처리 오류:', e.message); }
   // ★ v19-169: 📄 오답 쌍둥이 — 학원앱 「👁 다시 계산」·「📤 지금 출제」는 wt_req {status:'requested', batch, dry, only:[코드], at} 를 남긴다
   //   (정기 출제는 wrongtwin.yml 금·토 새벽 5시). 요청이 없으면 조회 한 번으로 끝난다.
   try {
     const wq = await getKv('wt_req');
-    if (ANS_ONLY && wq && wq.status === 'requested') {
+    if (!TWIN_OK && wq && wq.status === 'requested') {
       await setKv('wt_req', { ...wq, status: 'error', doneAt: new Date().toISOString(), error: '매쓰플랫 쌍둥이 조회 중지(2026-12-05) — 매쓰플랫 화면에서 직접 만들어 주세요' });
     } else if (wq && wq.status === 'requested') {
       await setKv('wt_req', { ...wq, status: 'running', startedAt: new Date().toISOString() });
@@ -555,10 +556,7 @@ async function runHwSync() {
   //   요청이 없으면 조회 한 번으로 끝난다. 공개는 이 요청(원장님이 누른 것)으로만 한다.
   try {
     const mq = await getKv('mfrep_req');
-    if (ANS_ONLY && mq && mq.status === 'requested' && mq.action === 'make') {
-      /* 새로 만들기는 프리윌린 확인 전까지 하지 않는다. 이미 만들어진 보고서의 새로고침·의견 저장·공개는 한다(우리 학생 기록). */
-      await setKv('mfrep_req', { ...mq, status: 'error', doneAt: new Date().toISOString(), error: '보고서 «새로 만들기»는 지금 꺼져 있습니다(2026-12-05). 매쓰플랫 화면에서 만든 뒤 «새로고침»을 눌러 주세요.' });
-    } else if (mq && mq.status === 'requested') {
+    if (mq && mq.status === 'requested') {   // 2026-12-05 프리윌린 「월간보고서는 상관없다」 — 만들기 포함 전부 처리
       log(`📑 월간보고서 요청 — ${mq.action} ${mq.month || ''}`);
       const { spawnSync } = require('child_process');
       spawnSync('node', [path.join(__dirname, 'mf_report_worker.js'), '--req'], { stdio: 'inherit', env: process.env, timeout: 40 * 60000 });

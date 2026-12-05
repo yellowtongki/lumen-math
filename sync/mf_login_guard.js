@@ -45,13 +45,29 @@ const ANSWER_PATHS = [
   /^\/student-workbook\/scoring$/,                                      // 학생앱 교재 채점 반영
   /^\/report\/worksheet\/download$/, /^\/report\/[\w-]+$/,             // 학습지 보고서(역량·등수) · 월간보고서 점수
   /^\/exam\/schedule$/, /^\/exam\/by-year-month$/,                      // KMM 경시 성적
-  /* 월간보고서 — 이미 만들어진 우리 학생 보고서를 읽고 · 선생님 의견을 고치고 · 학부모앱에 공개/취소 (원장님이 학원앱에서 누른 요청만).
-   * «새로 만들기»(POST /v2/report/custom · /v2/report/custom/scoring · /ai/report-comment)는 통과시키지 않는다. */
-  { re: /^\/v2\/report\/custom$/, m: ['GET'] },
+  /* 월간보고서 — 우리 학생 보고서 만들기 · 읽기 · 선생님 의견 고치기 · 학부모앱 공개/취소.
+   * 2026-12-05 프리윌린 답 「월간보고서는 상관없다」. */
+  { re: /^\/v2\/report\/custom$/, m: ['GET', 'POST'] },
+  { re: /^\/v2\/report\/custom\/scoring$/, m: ['POST'] },
+  { re: /^\/ai\/report-comment$/, m: ['POST'] },
   { re: /^\/v2\/report\/custom\/\d+\/scoring$/, m: ['GET'] },
   { re: /^\/v2\/report\/custom\/\d+$/, m: ['PUT'] },
   { re: /^\/v2\/report\/custom\/(share|unshare)\/parent-app$/, m: ['POST'] },
 ];
+/* 쌍둥이 학습지 만들기 (2026-12-05 프리윌린 「쌍둥이 학습지도 된다」) — MF_ALLOW_TWIN_WS=1 로 띄운 작업만.
+ *   오답 쌍둥이 숙제(wrongtwin_make) · 리커버리 학습지(rcws_make · rcws_hw_make)가 «학습지를 만드는 그 순간»에 부르는 주소다.
+ *   미리 받아 쌓아 두기(mf_derivation_warm)·교재 정답사전 같은 «상설 내려받기»에는 쓰지 않는다.
+ *   이 주소들은 요청 사이를 TWIN_GAP_MS(3초) 이상 띄우고, 403·429 가 오면 그 작업은 거기서 끝난다(24시간 로그인 멈춤). */
+const TWIN_PATHS = [
+  { re: /^\/derivation\/problem\/\d+$/, m: ['POST'] },
+  { re: /^\/worksheet\/filter\/concept$/, m: ['POST'] },
+  { re: /^\/worksheet\/problem$/, m: ['POST'] },
+  { re: /^\/worksheet$/, m: ['POST'] },
+  { re: /^\/worksheet\/\d+$/, m: ['GET'] },
+  { re: /^\/concept\/chips$/, m: ['GET'] },
+];
+const TWIN_GAP_MS = Number(process.env.MFG_TWIN_GAP_MS || 3000);
+function twinPathOk(p, method) { const M = String(method || 'GET').toUpperCase(); return TWIN_PATHS.some((x) => x.re.test(p) && x.m.indexOf(M) >= 0); }
 function answerPathOk(p, method) { const M = String(method || 'GET').toUpperCase(); return ANSWER_PATHS.some((x) => (x.re ? (x.re.test(p) && x.m.indexOf(M) >= 0) : x.test(p))); }
 function mfPath(url) { const u = String((url && url.url) || url || ''); const m = u.match(/^https?:\/\/[^\/]*\bmathflat\.com(\/[^?#]*)?/); return m ? (m[1] || '/') : null; }
 const UA = process.env.MFG_UA || 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
@@ -64,7 +80,8 @@ function make(realFetch, opts) {
   const sleep = opts.sleep || ((ms) => new Promise((r) => setTimeout(r, ms)));
   const log = opts.log || ((...a) => console.log('[로그인 줄이기]', ...a));
   const answersProc = 'answersProc' in opts ? !!opts.answersProc : process.env.MF_ANSWERS_ONLY === '1';
-  let modeCache;   /* 작업 하나 안에서는 처음 읽은 mode 를 그대로 쓴다(요청마다 서버를 읽지 않게) */
+  const twinProc = 'twinProc' in opts ? !!opts.twinProc : process.env.MF_ALLOW_TWIN_WS === '1';
+  let modeCache, lastTwinAt = 0, stopped = '';   /* 작업 하나 안에서는 처음 읽은 mode 를 그대로 쓴다(요청마다 서버를 읽지 않게) */
   const H = { apikey: SK, authorization: 'Bearer ' + SK, 'content-type': 'application/json' };
   async function read() {
     try {
@@ -117,8 +134,22 @@ function make(realFetch, opts) {
     if (SB && SK && mp !== null) {
       if (modeCache === undefined) modeCache = (await read()).mode || '';
       if (modeCache === 'answers-only') {
-        if (!answersProc) { log('정오답만 모드 — 이 작업은 매쓰플랫을 부르지 않음 (' + mp + ')'); return fake(429, { code: 'MF_PAUSED', message: '매쓰플랫은 정오답 수집만 허용 중(2026-12-05)' }); }
-        if (!answerPathOk(mp, (init && init.method) || (url && url.method))) { log('⛔ 콘텐츠 주소 막음 ' + mp); return fake(403, { code: 'MF_CONTENT_BLOCKED', message: '정오답만 모드에서 부를 수 없는 주소 ' + mp }); }
+        const meth = (init && init.method) || (url && url.method);
+        if (stopped) return fake(429, { code: 'MF_PAUSED', message: '매쓰플랫이 막아 이 작업을 멈춤 (' + stopped + ')' });
+        if (!answersProc && !twinProc) { log('정오답만 모드 — 이 작업은 매쓰플랫을 부르지 않음 (' + mp + ')'); return fake(429, { code: 'MF_PAUSED', message: '매쓰플랫은 정오답 수집만 허용 중(2026-12-05)' }); }
+        if (twinProc && twinPathOk(mp, meth)) {
+          const w = TWIN_GAP_MS - (now() - lastTwinAt); if (lastTwinAt && w > 0) await sleep(w);
+          lastTwinAt = now();
+          const r1 = await realFetch(url, init);
+          if (r1 && (r1.status === 403 || r1.status === 429)) {
+            let c = ''; try { c = ((await r1.clone().json()) || {}).code || ''; } catch (e) {}
+            stopped = c || ('HTTP_' + r1.status);
+            const s1 = await read(); Object.assign(s1, { blockedUntil: new Date(now() + 24 * 3600000).toISOString(), reason: stopped, blockedAt: new Date(now()).toISOString(), body: null, at: null }); await write(s1);
+            log('⛔ ' + stopped + ' @ ' + mp + ' — 이 작업을 멈추고 24시간 로그인하지 않음. 다시 시도하지 않는다');
+          }
+          return r1;
+        }
+        if (!answerPathOk(mp, meth)) { log('⛔ 콘텐츠 주소 막음 ' + mp); return fake(403, { code: 'MF_CONTENT_BLOCKED', message: '정오답만 모드에서 부를 수 없는 주소 ' + mp }); }
       }
     }
     if (!SB || !SK || process.env.MFG_OFF === '1') return realFetch(url, init);
@@ -153,7 +184,7 @@ function make(realFetch, opts) {
   }
   return { guarded, read, write };
 }
-module.exports = { make, KEY, ANSWER_PATHS, mfPath, answerPathOk };
+module.exports = { make, KEY, ANSWER_PATHS, TWIN_PATHS, mfPath, answerPathOk, twinPathOk };
 
 /* --require 로 불렸을 때: 전역 fetch 감싸기 */
 if (require.main !== module && typeof globalThis.fetch === 'function' && !globalThis.__mfLoginGuard) {
