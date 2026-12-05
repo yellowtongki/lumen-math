@@ -363,7 +363,7 @@ async function runHwSync() {
    *   (학습지는 2026-09-15 에 이미 같은 일을 겪어 WRONG 으로 바꿔 두었었다) */
   const RES_MAP = { O: 'CORRECT', X: 'WRONG', '?': 'UNKNOWN' };          // 교재 (WRONG 으로 바뀜)
   const RES_MAP_WS = { O: 'CORRECT', X: 'WRONG', '?': 'UNKNOWN' };       // 학습지
-  let totOk = 0, totFail = 0, totWsOk = 0;
+  let totOk = 0, totFail = 0, totWsOk = 0; const per = {};
 
   for (const q of queues) {
     const items = q.v.items;
@@ -441,6 +441,7 @@ async function runHwSync() {
     const done = items.filter((it) => okIds.has(it.id)).map((it) => ({ ...it, syncedAt: new Date().toISOString() }));
     totOk += done.length; totFail += remain.length;
     const code = q.key.replace(/^hw_sync_/, '');
+    if (done.length || remain.length) per[code] = { ok: done.length, fail: remain.length, oldest: remain.length ? remain.map((it) => it.at || it.ts || '').filter(Boolean).sort()[0] || null : null };
     // 이력 (최근 500개만 유지)
     if (done.length) {
       try {
@@ -458,6 +459,11 @@ async function runHwSync() {
     });
   }
   log(`채점 반영: 성공 ${totOk}(그중 학습지 ${totWsOk}) · 실패(재시도 예정) ${totFail}`);
+  // ★ 2026-12-05: 텔레그램 알림용 기록 — 구글 작업(lumen-hwsync-notify)이 읽어 원장님께 보낸다
+  try {
+    await fetch(`${SB_URL}/rest/v1/lumen_store?on_conflict=key`, { method: 'POST', headers: { ...sbH(), Prefer: 'resolution=merge-duplicates' },
+      body: JSON.stringify([{ key: 'hw_sync_report', value: { at: new Date().toISOString(), ok: totOk, wsOk: totWsOk, fail: totFail, per } }]) });
+  } catch (e) {}
   return true;
 }
 

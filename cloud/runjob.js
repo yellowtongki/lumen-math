@@ -17,6 +17,8 @@ const JOBS = {
   ] },
   // 한국시간 06:30 — 새벽 채점이 돌았는지 보고 안 됐으면 텔레그램 (watch-test = 시험 메시지)
   'watch': { lockMin: 5, steps: [['새벽 작업 감시', ['sync/job_watch.js']]] },
+  // 15분마다 — 학생앱 채점 → 매쓰플랫 반영 결과 알림 (매쓰플랫에는 접속 안 함)
+  'hwsync-notify': { lockMin: 10, steps: [['채점 반영 알림', ['sync/hwsync_notify.js']]] },
   'watch-test': { lockMin: 5, steps: [['텔레그램 시험', ['sync/job_watch.js', '--test']]] },
   // 일요일 03:10 — 학교알리미 고교 공시(교과별 학업성취 A~E · 학교 기본 현황)  (school-alrimi.yml 에서 옮김 · 2026-12-04 원장 «깃허브 말고 구글 클라우드»)
   'alrimi': { lockMin: 40, steps: [['학교알리미 본수집', ['sync/school_alrimi.js', '--collect']]] },

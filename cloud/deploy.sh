@@ -31,6 +31,7 @@ if [[ $what == jobs || $what == all ]]; then
   job lumen-planner-night planner-night 50m "$SEC_PLANNER"
   job lumen-ondemand      ondemand      65m "$SEC_ONDEMAND"
   job lumen-watch         watch         5m  "$SEC_WATCH"
+  job lumen-hwsync-notify hwsync-notify 5m  "$SEC_WATCH"
   job lumen-alrimi        alrimi        40m "$SEC_ALRIMI"
   job lumen-alrimi-probe  alrimi-probe  40m "$SEC_ALRIMI"
 fi
@@ -45,6 +46,7 @@ if [[ $what == schedule || $what == all ]]; then
   sched lumen-planner-night "40 4 * * *"  lumen-planner-night
   # sched lumen-ondemand      "*/5 * * * *" lumen-ondemand   # GitHub 5분 작업을 끄는 날 켠다
   sched lumen-watch         "30 6 * * *"  lumen-watch
+  sched lumen-hwsync-notify "*/15 * * * *" lumen-hwsync-notify
   sched lumen-alrimi        "10 3 * * 0"  lumen-alrimi     # 일요일 03:10 학교알리미
 fi
 SEC_BOT="SUPABASE_URL=SUPABASE_URL:latest,SUPABASE_SERVICE_KEY=SUPABASE_SERVICE_KEY:latest,TELEGRAM_BOT_TOKEN=TELEGRAM_BOT_TOKEN:latest,TELEGRAM_WEBHOOK_SECRET=TELEGRAM_WEBHOOK_SECRET:latest"
