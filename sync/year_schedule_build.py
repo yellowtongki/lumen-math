@@ -6,6 +6,7 @@
 방학 분홍 FFF4CCCC, 일요일·공휴일 빨간 글자, 토요일 파란 글자, 달마다 아래 메모 칸(hr+8)에 공휴일·방학.
 HOL·VAC·NOTE 를 그해 값으로 고치고: python3 -I sync/year_schedule_build.py  → x/2027.xlsx → 드라이브 create_file(변환됨)
 공휴일은 우주항공청 월력요항 기준(2027: 노동절·제헌절 대체공휴일 포함). 학생 정보 없음.
+(12/5: 월수금토 시트 추가 — 16회 묶음, 1월분이 2026/12/26부터 시작하도록 i=3에서 셈)
 """
 import sys,copy,datetime as D,openpyxl
 from openpyxl.styles import PatternFill,Font
@@ -18,19 +19,23 @@ vac=lambda x:any(a<=x<=b for a,b in VAC)
 NOTE={1:"1/1 신정 · 1/1~1/3 겨울방학",2:"2/6~8 설날 · 2/9 대체휴일",3:"3/1 삼일절",4:"",5:"5/1 노동절 · 3 대체휴일 · 5/5 어린이날 · 13 부처님오신날",6:"6/6 현충일",
       7:"7/14~19 여름방학 · 7/17 제헌절 · 19 대체휴일",8:"8/15 광복절 · 16 대체휴일",9:"9/14~16 추석",10:"10/3 개천절 · 4 대체 · 10/9 한글날 · 11 대체",11:"",12:"12/25 성탄절 · 27 대체 · 12/30~ 겨울방학"}
 G=PatternFill("solid",fgColor="FFB6D7A8");B=PatternFill("solid",fgColor="FFA4C2F4");PK=PatternFill("solid",fgColor="FFF4CCCC");NONE=PatternFill(fill_type=None)
-SHEETS={"2026년 수업일정표 ":None,"2026 월수금":((0,2,4),12),"2026 화목":((1,3),8),"2026 화목토":((1,3,5),12)}
+SHEETS={"2026년 수업일정표 ":None,"2026 월수금":((0,2,4),12),"2026 화목":((1,3),8),"2026 화목토":((1,3,5),12),"2026 월수금토":((0,2,4,5),16)}
 del wb["2026 화목토의 사본"]
+cp=wb.copy_worksheet(wb["2026 월수금"]);cp.title="2026 월수금토"
+for row in cp.iter_rows():
+  for c in row:
+    if isinstance(c.value,str) and c.value.strip().startswith("월수금"): c.value=c.value.replace("월수금","월수금토")
 summary={}
 for name,cfg in SHEETS.items():
   ws=wb[name]; ws.title=name.replace("2026","2027").strip()
   ws["A1"]=str(ws["A1"].value).replace("2026","2027")
   color={}
   if cfg:
-    days,N=cfg;x=d(2027,1,1);i=0;cyc=[]
+    days,N=cfg;x=d(2027,1,1);i=3 if N==16 else 0;cyc=[]
     while x.year==2027:
       if x.weekday() in days and x not in HOL and not vac(x):
         color[x]=B if (i//N)%2==0 else G
-        if i%N==0: cyc.append([x,x,0])
+        if i%N==0 or not cyc: cyc.append([x,x,0])
         cyc[-1][1]=x;cyc[-1][2]+=1;i+=1
       x+=D.timedelta(1)
     summary[ws.title]=cyc
@@ -59,7 +64,7 @@ for name,cfg in SHEETS.items():
         elif x in color: c.fill=color[x]
         x+=D.timedelta(1);col+=1
         if col==7: col=0;row+=1
-      ws.cell(hr+8,s).value=NOTE[m]
+      ws.cell(hr+8,s).value=NOTE[m]+((' · 1월분 = 2026/12/26~1/25 (16회)' if m==1 else '') if cfg and cfg[1]==16 else '')
 wb.save("x/2027.xlsx")
 for k,v in summary.items():
   print(k," / ".join(f"{a:%m/%d}~{b:%m/%d}({n})" for a,b,n in v))
