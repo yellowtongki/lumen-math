@@ -27,10 +27,13 @@ const JOBS = {
   // 손으로만 — 학교알리미가 어떤 항목을 주는지 훑기(첫 키 확인 · 항목 번호 정하기)
   'alrimi-probe': { lockMin: 40, steps: [['학교알리미 살펴보기', ['sync/school_alrimi.js', '--probe', '--types', '0-80']]] },
   // 5분마다 — 지금 가져오기 · 학생앱 채점 매쓰플랫에 넘기기 · 적중 분석 · 리커버리 학습지  (mathflat-ondemand.yml)
+  //   2026-12-05 GitHub 5분 작업에서 옮김(원장 「구글 클라우드로 옮겨서 켜」) — 단계·환경값을 mathflat-ondemand.yml 과 똑같이.
+  //   적중 분석(exam_hit_worker)은 뺐다 — 프리윌린 «콘텐츠 조회는 하지 말라». 원장 지시 없이 되살리지 않는다.
   'ondemand': { lockMin: 65, steps: [
-    ['요청 확인 후 수집', ['sync/collect_request_worker.js']],
-    ['적중 분석 요청', ['sync/exam_hit_worker.js']],
-    ['리커버리 학습지 예약', ['sync/rcws_make.js', '--req', '--gap', '3000']],
+    ['요청 확인 후 수집', ['sync/collect_request_worker.js'], {
+      MF_ANSWERS_ONLY: '1', MF_ALLOW_TWIN_WS: '1', MFG_REUSE_MS: '300000',
+      WSQ_MIN_GAP_MIN: '60', WSQ_DAY_ONLY: '1', HW_SYNC_GAP_MIN: '30' }],
+    ['리커버리 학습지 예약', ['sync/rcws_make.js', '--req', '--gap', '3000'], { MF_ALLOW_TWIN_WS: '1', MFG_REUSE_MS: '300000' }],
   ] },
 };
 
@@ -75,10 +78,10 @@ function freshCode() {
   await put(lockKey, { at: new Date().toISOString() });
   const root = freshCode(), res = [];
   try {
-    for (const [label, args] of job.steps) {
+    for (const [label, args, env] of job.steps) {
       const s0 = Date.now();
       console.log('\n━━ ' + label + ' ━━');
-      const r = spawnSync('node', [path.join(root, args[0]), ...args.slice(1)], { stdio: 'inherit', cwd: root, env: process.env });
+      const r = spawnSync('node', [path.join(root, args[0]), ...args.slice(1)], { stdio: 'inherit', cwd: root, env: { ...process.env, ...(env || {}) } });
       res.push({ step: label, ok: r.status === 0, sec: Math.round((Date.now() - s0) / 1000) });
     }
   } finally {
