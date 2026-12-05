@@ -48,5 +48,34 @@ function world(loginAnswer) {
   t('로그인 아닌 요청은 그대로(서버 안 읽음)', W.store === null && W.mfLogins === 0, '');
   const g2 = make(W.fetch, { sbUrl: '', sbKey: '' }); await g2.guarded('https://api.mathflat.com/v2/login', { method: 'POST' }); await g2.guarded('https://api.mathflat.com/v2/login', { method: 'POST' });
   t('서버 설정이 없으면 그대로 통과(로그인 2번)', W.mfLogins === 2, W.mfLogins);
+  /* ⑪ 정오답만 모드 (2026-12-05) */
+  {
+    const mk = (answersProc) => { const X = world(); X.store = { mode: 'answers-only' }; X.g = make(X.fetch, { sbUrl: 'http://sb', sbKey: 'k', now: () => X.clock, sleep: async () => {}, log: () => {}, answersProc }); return X; };
+    let X = mk(false);
+    let r = await X.g.guarded('https://api.mathflat.com/v2/login', { method: 'POST', body: '{}' });
+    t('정오답만: 다른 작업은 로그인 못 함(MF_PAUSED) · 매쓰플랫에 닿지 않음', r.status === 429 && X.mfLogins === 0, r.status + '/' + X.mfLogins);
+    r = await X.g.guarded('https://api.mathflat.com/derivation/problem/123', { method: 'POST' });
+    t('정오답만: 다른 작업의 쌍둥이 조회도 막힘', r.status === 429, r.status);
+    X = mk(true);
+    r = await X.g.guarded('https://api.mathflat.com/v2/login', { method: 'POST', body: '{}' });
+    t('정오답만: 수집 작업은 로그인 됨', r.status === 200 && X.mfLogins === 1, r.status + '/' + X.mfLogins);
+    const ok = ['/students', '/student-history/work/student/12?startDate=2026-12-01&endDate=2026-12-06', '/student-worksheet/assign/99', '/student-worksheet/assign/99/problem', '/student-workbook/student/12/3/4/5?page=0&size=1000000'];
+    const no = ['/derivation/problem/1', '/worksheet/55/problem', '/worksheet/problem?x=1', '/worksheet/filter/a', '/concept/chips?ids=1', '/workbook/7/page/3', '/workbook', '/curriculums/core', '/report/worksheet/download?studentWorksheetId=1', '/report/12', '/worksheet/weekly', '/exam/schedule', '/lesson-classes'];
+    let okN = 0, noN = 0;
+    for (const u of ok) { const q = await X.g.guarded('https://api.mathflat.com' + u, {}); if (q.status === 200) okN++; }
+    for (const u of no) { const q = await X.g.guarded('https://api.mathflat.com' + u, {}); const j = await q.json(); if (q.status === 403 && j.code === 'MF_CONTENT_BLOCKED') noN++; }
+    t('정오답만: 학생 기록 주소 ' + ok.length + '개는 통과', okN === ok.length, okN);
+    t('정오답만: 콘텐츠 주소 ' + no.length + '개는 전부 막힘', noN === no.length, noN);
+    { const Z = world(); Z.g = make(Z.fetch, { sbUrl: 'http://sb', sbKey: 'k', now: () => Z.clock, sleep: async () => {}, log: () => {} });
+      const lg = () => Z.g.guarded('https://api.mathflat.com/v2/login', { method: 'POST', body: '{}' });
+      await lg(); Z.clock += 30000; await lg();
+      const f0 = Z.fetch; Z.expired = true;
+      const g2 = make(async (u, i) => (String(u).includes('mathflat.com/students') ? { ok: false, status: 401, json: async () => ({}), clone() { return this; } } : f0(u, i)), { sbUrl: 'http://sb', sbKey: 'k', now: () => Z.clock, sleep: async (ms) => { Z.clock += ms; }, log: () => {} });
+      await g2.guarded('https://api.mathflat.com/students', {});
+      await g2.guarded('https://api.mathflat.com/v2/login', { method: 'POST', body: '{}' });
+      t('열쇠가 만료(401)되면 같이 쓰기를 버리고 새로 로그인(2번째)', Z.mfLogins === 2, Z.mfLogins); }
+    const Y = world(); Y.store = {}; const q = await Y.g.guarded('https://api.mathflat.com/concept/chips', {});
+    t('모드가 꺼져 있으면 예전처럼 통과', q.status === 200, q.status);
+  }
   console.log('\n' + p + '/' + (p + f) + (f ? ' ❌' : ' ✅')); process.exit(f ? 1 : 0);
 })();
