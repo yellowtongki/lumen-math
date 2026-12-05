@@ -45,7 +45,14 @@ const ANSWER_PATHS = [
   /^\/student-workbook\/scoring$/,                                      // 학생앱 교재 채점 반영
   /^\/report\/worksheet\/download$/, /^\/report\/[\w-]+$/,             // 학습지 보고서(역량·등수) · 월간보고서 점수
   /^\/exam\/schedule$/, /^\/exam\/by-year-month$/,                      // KMM 경시 성적
+  /* 월간보고서 — 이미 만들어진 우리 학생 보고서를 읽고 · 선생님 의견을 고치고 · 학부모앱에 공개/취소 (원장님이 학원앱에서 누른 요청만).
+   * «새로 만들기»(POST /v2/report/custom · /v2/report/custom/scoring · /ai/report-comment)는 통과시키지 않는다. */
+  { re: /^\/v2\/report\/custom$/, m: ['GET'] },
+  { re: /^\/v2\/report\/custom\/\d+\/scoring$/, m: ['GET'] },
+  { re: /^\/v2\/report\/custom\/\d+$/, m: ['PUT'] },
+  { re: /^\/v2\/report\/custom\/(share|unshare)\/parent-app$/, m: ['POST'] },
 ];
+function answerPathOk(p, method) { const M = String(method || 'GET').toUpperCase(); return ANSWER_PATHS.some((x) => (x.re ? (x.re.test(p) && x.m.indexOf(M) >= 0) : x.test(p))); }
 function mfPath(url) { const u = String((url && url.url) || url || ''); const m = u.match(/^https?:\/\/[^\/]*\bmathflat\.com(\/[^?#]*)?/); return m ? (m[1] || '/') : null; }
 const UA = process.env.MFG_UA || 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 
@@ -111,7 +118,7 @@ function make(realFetch, opts) {
       if (modeCache === undefined) modeCache = (await read()).mode || '';
       if (modeCache === 'answers-only') {
         if (!answersProc) { log('정오답만 모드 — 이 작업은 매쓰플랫을 부르지 않음 (' + mp + ')'); return fake(429, { code: 'MF_PAUSED', message: '매쓰플랫은 정오답 수집만 허용 중(2026-12-05)' }); }
-        if (!ANSWER_PATHS.some((re) => re.test(mp))) { log('⛔ 콘텐츠 주소 막음 ' + mp); return fake(403, { code: 'MF_CONTENT_BLOCKED', message: '정오답만 모드에서 부를 수 없는 주소 ' + mp }); }
+        if (!answerPathOk(mp, (init && init.method) || (url && url.method))) { log('⛔ 콘텐츠 주소 막음 ' + mp); return fake(403, { code: 'MF_CONTENT_BLOCKED', message: '정오답만 모드에서 부를 수 없는 주소 ' + mp }); }
       }
     }
     if (!SB || !SK || process.env.MFG_OFF === '1') return realFetch(url, init);
@@ -146,7 +153,7 @@ function make(realFetch, opts) {
   }
   return { guarded, read, write };
 }
-module.exports = { make, KEY, ANSWER_PATHS, mfPath };
+module.exports = { make, KEY, ANSWER_PATHS, mfPath, answerPathOk };
 
 /* --require 로 불렸을 때: 전역 fetch 감싸기 */
 if (require.main !== module && typeof globalThis.fetch === 'function' && !globalThis.__mfLoginGuard) {
