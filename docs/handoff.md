@@ -9,7 +9,7 @@
 - **12/4 아침 확인**: 04:40 «✅ 새벽 채점 끝» 텔레그램이 처음 오는지(실제 발송은 아직 0회). 안 오면 `gcloud logging read 'resource.labels.job_name="lumen-planner-night"' --freshness 1d`.
 - **12/10 쯤**: 일주일 나란히 본 뒤 구글 04:25 · GitHub `planner-night.yml` schedule 끔.
 - **남은 것**: Claude 키 90일 만료(2027-03 초, 2주 전 알림) · 키 없는 방식(페더레이션 — 출입문 `github` 풀 재사용) · 텔레그램 명령 늘리기(원장 아이디어: 오늘 수업 학생 · 아하노트 미해결 · 매쓰플랫 지금 가져오기) · 말로 시키기(큰 단계, 방법 확인 필요).
-- **12/5 추가 알림**: `lumen-hwsync-notify`(15분마다 · `sync/hwsync_notify.js` — `collect_request_worker.js` 가 반영 때 적는 `hw_sync_report` 를 읽어 «누구 몇 문항» 알림 · 대기열 3시간 넘게 밀리면 ⚠️) · `lumen-digest`(매일 23:10 · `sync/daily_digest.js` — 아하노트 도착 수·학생별 · 안 본 것 · 매쓰플랫 반영 문항 · 플래너 채점). 반영 알림은 GitHub 5분 작업이 새 코드로 돈 뒤부터 온다.
+- **12/5 알림 정리 (원장 «잘 된 일은 아침에 한 번, 문제만 바로» · 이름 넣기 · 수업 브리핑은 나중)**: 📋 **아침 일일보고서 07:30**(`lumen-digest` → `sync/morning_report.js` · 어제 아하노트 학생별·안 본 것 · 매쓰플랫 반영 학생별 · 오늘 새벽 플래너 채점 · 숙제 4단계 미완/확정 안 됨(어제 수업 반, `lumen_hw[날짜]`) · 녹음 제출 · 3일 넘게 `mf_answer_records` 없음(`mf_students` 이름으로 짝) · 플래너 연속 끊김(`tg_report_state` 와 비교, 3일 이상이던 것)). 🚨 **바로**(`lumen-hwsync-notify` 15분): 매쓰플랫 차단(`mf_login_guard.blockedAt` 새로 생김) · 반영 실패 · 3시간 밀림. 새벽 채점은 실패만 바로. 23:10 요약(`daily_digest.js`)은 지움. 할 일: 정답률 하락 신호 · ⑤ 수업 직전 브리핑(나중).
 - ⚠️ **학교알리미**: 다른 세션(12/4)이 GitHub 예약을 끄고 `lumen-alrimi` 로 옮겼으나 구글 `ALRIMI_KEY` 값이 비어 있고 시각표도 없다 → `deploy.sh jobs` 가 `lumen-alrimi-probe` 에서 멈춘다(그 앞 작업은 정상 갱신). 해결: 출입문에 ALRIMI 칸 허락(조건부 `secretVersionAdder` · `gh-only-alrimi`) + `vapid-to-gcp.yml` 을 이름 고르기식으로 → 실행 → `deploy.sh jobs` · `schedule`. **원장 허락 대기**(12/5).
 - 자세한 것은 아래 «☁️ 구글 클라우드 이전» 단락.
 
