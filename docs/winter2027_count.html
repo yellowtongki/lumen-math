@@ -1,0 +1,109 @@
+<title>루멘 겨울특강 회차 달력</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Gowun+Dodum&display=swap">
+<style>
+/* Layout: 반별 설정·회차 요약 → 12월·1월·2월·3월 달력(학교 일정 띠 + 반별 회차 번호) */
+:root{--bg:#f5f6f3;--card:#fff;--fg:#1e2722;--muted:#66726a;--line:#dde3dc;
+ --hol:#d23a3a;--sat:#2a55c4;--off:#ece9e2;--vac:#f6d6d6;--vacfg:#8a2a2a;--exam:#b5620e;--sch:#2f7a4f;
+ --a:#2f62b8;--b:#7a3fb0;--c:#c0632a;--f-body:"Noto Sans KR",system-ui,sans-serif;--f-head:"Gowun Dodum","Noto Sans KR",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#151a17;--card:#1d2420;--fg:#e5ebe6;--muted:#9aa69e;--line:#2f3933;--hol:#ff7b7b;--sat:#8fb0ff;--off:#2a2f2b;--vac:#5a2b2b;--vacfg:#ffd2d2;--exam:#f0a356;--sch:#7cc39d;--a:#6d9bea;--b:#b083e0;--c:#e8915a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#151a17;--card:#1d2420;--fg:#e5ebe6;--muted:#9aa69e;--line:#2f3933;--hol:#ff7b7b;--sat:#8fb0ff;--off:#2a2f2b;--vac:#5a2b2b;--vacfg:#ffd2d2;--exam:#f0a356;--sch:#7cc39d;--a:#6d9bea;--b:#b083e0;--c:#e8915a;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body)}
+.wrap{max-width:1240px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:16px}
+h1{font-family:var(--f-head);font-size:26px;margin:0}h2{font-family:var(--f-head);font-size:18px;margin:0 0 8px}
+.sub{color:var(--muted);margin:4px 0 0;line-height:1.6}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0}
+.grps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}@media(max-width:900px){.grps{grid-template-columns:1fr}}
+.g{border-top:5px solid var(--gc)}.g h2{color:var(--gc)}
+.big{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}.big small{font-size:14px;font-weight:500;color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:13px;margin-top:6px}
+input,select{font:inherit;padding:3px 5px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
+label{display:inline-flex;gap:4px;align-items:center}
+.months{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}@media(max-width:900px){.months{grid-template-columns:1fr}}
+.mh{font-family:var(--f-head);font-size:17px;display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}.mh small{font-family:var(--f-body);font-size:12px;color:var(--muted)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.dw{font-size:11px;text-align:center;color:var(--muted)}.dw.s{color:var(--hol)}.dw.t{color:var(--sat)}
+.d{min-height:74px;border:1px solid var(--line);border-radius:5px;padding:2px 3px;font-size:10.5px;display:flex;flex-direction:column;gap:1px;min-width:0;overflow:hidden;cursor:pointer}
+.d:hover{border-color:var(--muted)}
+.d .n{font-weight:700;font-size:12px}.d.sun .n,.d.hol .n{color:var(--hol)}.d.sat .n{color:var(--sat)}
+.d.brk{background:var(--off)}.d.off{background:var(--off);opacity:.75}
+.tag{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ex{color:var(--exam);border-top:2px solid var(--exam)}.sv{color:var(--sch);border-top:2px solid var(--sch)}
+.p{display:block;border-radius:3px;padding:0 3px;color:#fff;font-weight:500;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted)}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px}
+.note{font-size:12px;color:var(--muted);line-height:1.6}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:6px;padding:4px 10px}
+:focus-visible{outline:2px solid var(--a);outline-offset:1px}
+</style>
+<div class="wrap">
+ <header><h1>루멘 겨울특강 회차 달력</h1>
+ <p class="sub">날짜와 회차를 먼저 정하는 화면입니다. 반마다 시작·끝 날짜, 방학 전 주말, 방학 중 요일을 고르면 달력에 「1회, 2회…」가 매겨지고 총 회차가 바로 바뀝니다. <b>날짜 칸을 누르면</b> 그날을 휴강/수업으로 바꿉니다(모든 반 공통).</p></header>
+ <section class="grps" id="grps"></section>
+ <section class="panel">
+  <div class="legend">
+   <span><i class="sw" style="background:var(--a)"></i>고등 특강</span><span><i class="sw" style="background:var(--b)"></i>예비고1</span><span><i class="sw" style="background:var(--c)"></i>중등 특강</span>
+   <span><i class="sw" style="background:var(--off)"></i>학원 휴가·휴강</span><span style="color:var(--hol)">빨간 날짜 = 공휴일</span>
+   <span style="color:var(--exam)">주황 줄 = 학교 시험</span><span style="color:var(--sch)">초록 줄 = 학교 방학·개학(추정 포함)</span>
+  </div>
+ </section>
+ <section class="months" id="months"></section>
+ <p class="note">학교 일정: 학원앱이 나이스에서 받은 2026년 자료(옥길중 기말 12/18~12/22, 범박중 12/9~12/10, 범박고 12/7~12/11, 소사고 12/10~12/16). 2027년 1월 방학식·3월 개학은 아직 학교가 올리지 않아 예년 기준 추정입니다(방학 1/7쯤, 개학 3/2). 공휴일: 우주항공청 월력요항.</p>
+</div>
+<script>
+const HOL={"2026-12-25":"성탄절","2027-01-01":"신정","2027-02-06":"설 연휴","2027-02-07":"설날","2027-02-08":"설 연휴","2027-02-09":"설 대체","2027-03-01":"삼일절"};
+const SCH=[["2026-12-07","2026-12-11","범박고 기말",0],["2026-12-09","2026-12-10","범박중 기말",0],["2026-12-10","2026-12-16","소사고 기말",0],["2026-12-18","2026-12-22","옥길중 기말",0],
+ ["2027-01-07","2027-01-07","중·고 방학(추정)",1],["2027-03-02","2027-03-02","개학",1]];
+const DEFB=[["2026-12-31","2027-01-03"]];
+const DEF=[
+ {id:"h",fee:500000,rate:243,name:"고등 특강",sub:"예비고2 대수→미적1 · 확통",col:"--a",from:"2026-12-19",to:"2027-02-26",wk:[6,0],wkTo:"2027-01-06",days:[1,3,5],dFrom:"2027-01-08"},
+ {id:"p",fee:500000,rate:243,name:"예비고1 특강",sub:"공수1→공수2 오전반",col:"--b",from:"2027-01-08",to:"2027-02-26",wk:[],wkTo:"2027-01-06",days:[1,3,5],dFrom:"2027-01-08"},
+ {id:"m",fee:360000,rate:210,name:"중등 특강",sub:"중2-1→2-2 단체 · 중3-1→3-2 · 토요일 15시~ 포함",col:"--c",from:"2026-12-26",to:"2027-02-27",wk:[6],wkTo:"2027-02-27",days:[2,4],dFrom:"2027-01-07"}];
+let S,OFF;try{S=JSON.parse(localStorage.getItem("lw_cnt5"));OFF=JSON.parse(localStorage.getItem("lw_off2"))}catch(e){}
+if(!Array.isArray(S))S=JSON.parse(JSON.stringify(DEF));if(!Array.isArray(OFF))OFF=[];
+const save=()=>{try{localStorage.setItem("lw_cnt5",JSON.stringify(S));localStorage.setItem("lw_off2",JSON.stringify(OFF))}catch(e){}};
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const P=s=>{const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)};const md=s=>{const d=P(s);return `${d.getMonth()+1}/${d.getDate()}`};
+const brk=s=>DEFB.some(([a,b])=>s>=a&&s<=b);
+const W="일월화수목금토";
+function sessions(g){const out=[];for(let d=P(g.from);iso(d)<=g.to;d.setDate(d.getDate()+1)){const s=iso(d),w=d.getDay();
+  if(HOL[s]||brk(s)||OFF.includes(s))continue;
+  const isWk=s<=g.wkTo&&g.wk.includes(w),isDay=s>=g.dFrom&&g.days.includes(w);if(isWk||isDay)out.push(s)}return out}
+function render(){
+ const R={};S.forEach(g=>R[g.id]=sessions(g));
+ const gr=document.getElementById("grps");gr.innerHTML="";
+ S.forEach((g,i)=>{const L=R[g.id],byM={};L.forEach(s=>{const k=+s.slice(5,7);byM[k]=(byM[k]||0)+1});
+  const pre=L.filter(s=>s<g.dFrom).length;
+  const el=document.createElement("div");el.className="panel g";el.style.setProperty("--gc",`var(${g.col})`);
+  el.innerHTML=`<h2>${g.name}</h2><div class="note">${g.sub}</div><div class="big">총 ${L.length}<small>회</small></div>
+  <div class="note">방학 전 주말 ${pre}회 · 방학 중 ${L.length-pre}회 · 12월 ${byM[12]||0} · 1월 ${byM[1]||0} · 2월 ${byM[2]||0}</div>
+  <div class="row"><label>시작 <input type="date" id="f${i}" value="${g.from}"></label><label>끝 <input type="date" id="t${i}" value="${g.to}"></label></div>
+  <div class="row">주말 수업: ${[6,0].map(w=>`<label><input type="checkbox" id="w${i}_${w}" ${g.wk.includes(w)?"checked":""}>${W[w]}</label>`).join("")} <label>~ <input type="date" id="wt${i}" value="${g.wkTo}"></label></div>
+  <div class="row">방학 중 요일: ${[1,2,3,4,5].map(w=>`<label><input type="checkbox" id="d${i}_${w}" ${g.days.includes(w)?"checked":""}>${W[w]}</label>`).join("")} <label>부터 <input type="date" id="df${i}" value="${g.dFrom}"></label></div>
+  <div class="row" style="margin-top:8px"><label>수강료 <input type="number" step="10000" id="fe${i}" value="${g.fee}" style="width:100px">원</label><label>단가 <input type="number" id="ra${i}" value="${g.rate}" style="width:60px">원/분</label></div>
+  <div style="margin-top:6px;font-size:14px">회당 최소 <b style="font-size:20px">${L.length?Math.ceil(g.fee/g.rate/L.length):"-"}</b>분 필요 <span class="note">(${L.length}회 × 분 × ${g.rate}원 ≥ ${g.fee.toLocaleString()}원)</span></div>
+  <div class="note">90분 ${L.length*90*g.rate>=g.fee?"✅":"✗"} · 100분 ${L.length*100*g.rate>=g.fee?"✅":"✗"} · 110분 ${L.length*110*g.rate>=g.fee?"✅":"✗"} · 120분 ${L.length*120*g.rate>=g.fee?"✅":"✗"}</div>
+  <div class="note" style="margin-top:6px">첫 수업 ${L[0]?md(L[0]):"-"} · 마지막 ${L.length?md(L[L.length-1]):"-"}</div>`;
+  gr.appendChild(el);
+  const on=(id,fn)=>el.querySelector("#"+id).onchange=e=>{fn(e.target);save();render()};
+  on("f"+i,t=>g.from=t.value);on("fe"+i,t=>g.fee=+t.value||0);on("ra"+i,t=>g.rate=+t.value||1);on("t"+i,t=>g.to=t.value);on("wt"+i,t=>g.wkTo=t.value);on("df"+i,t=>g.dFrom=t.value);
+  [6,0].forEach(w=>on(`w${i}_${w}`,t=>{g.wk=g.wk.filter(x=>x!==w);if(t.checked)g.wk.push(w)}));
+  [1,2,3,4,5].forEach(w=>on(`d${i}_${w}`,t=>{g.days=g.days.filter(x=>x!==w);if(t.checked)g.days.push(w)}));
+ });
+ const idx={};S.forEach(g=>{idx[g.id]={};R[g.id].forEach((s,k)=>idx[g.id][s]=k+1)});
+ const ms=document.getElementById("months");let h="";
+ [[2026,11],[2027,0],[2027,1],[2027,2]].forEach(([y,m])=>{const f=new Date(y,m,1),dim=new Date(y,m+1,0).getDate();
+  const cnt=S.map(g=>`${g.name.replace(" 특강","")} ${R[g.id].filter(s=>+s.slice(0,4)===y&&+s.slice(5,7)===m+1).length}`).join(" · ");
+  h+=`<div class="panel"><div class="mh">${y}년 ${m+1}월<small>${cnt}회</small></div><div class="cal">`+[...W].map((w,i)=>`<div class="dw ${i==0?"s":i==6?"t":""}">${w}</div>`).join("");
+  for(let i=0;i<f.getDay();i++)h+="<div></div>";
+  for(let d=1;d<=dim;d++){const dt=new Date(y,m,d),s=iso(dt),w=dt.getDay();const c=["d"];if(w==0)c.push("sun");if(w==6)c.push("sat");if(HOL[s])c.push("hol");if(brk(s))c.push("brk");if(OFF.includes(s))c.push("off");
+   let t=`<span class="n">${d}</span>`;if(HOL[s])t+=`<span class="tag" style="color:var(--hol)">${HOL[s]}</span>`;else if(brk(s))t+=`<span class="tag">${s>"2027-02"?"설 주간 휴강":"학원 휴가"}</span>`;else if(OFF.includes(s))t+=`<span class="tag">휴강</span>`;
+   SCH.filter(([a,b])=>s>=a&&s<=b).forEach(([a,b,n,v])=>t+=`<span class="tag ${v?"sv":"ex"}">${s===a||w===0?n:"&nbsp;"}</span>`);
+   S.forEach(g=>{const k=idx[g.id][s];if(k)t+=`<span class="p" style="background:var(${g.col})">${g.name.replace(" 특강","")} ${k}회</span>`});
+   h+=`<div class="${c.join(" ")}" data-d="${s}" title="눌러서 휴강/수업 바꾸기">${t}</div>`}
+  h+="</div></div>"});
+ ms.innerHTML=h;
+ ms.querySelectorAll(".d").forEach(el=>el.onclick=()=>{const s=el.dataset.d;if(HOL[s]||brk(s))return;const i=OFF.indexOf(s);if(i<0)OFF.push(s);else OFF.splice(i,1);save();render()});
+}
+render();
+</script>
