@@ -86,7 +86,17 @@ function world(loginAnswer) {
       t('쌍둥이 학습지: 만들기 주소는 통과하고 요청 사이 3초씩 쉼', a1 === 200 && a2 === 200 && a3 === 200 && slept >= 6000, a1 + '/' + a2 + '/' + a3 + '/' + slept);
       t('쌍둥이 학습지: 교재 정답사전·단원 사전 같은 상설 내려받기 주소는 여전히 막힘', (await rq('GET', '/workbook/7/page/3')) === 403 && (await rq('GET', '/curriculums/core')) === 403, '');
       code = 403; const b1 = await rq('POST', '/derivation/problem/13'); code = 200; const b2 = await rq('POST', '/derivation/problem/14');
-      t('쌍둥이 학습지: 보안문자·차단이 오면 그 작업은 거기서 끝(다시 두드리지 않음) · 24시간 멈춤 기록', b1 === 403 && b2 === 429 && !!(T.store && T.store.blockedUntil), b1 + '/' + b2); }
+      t('쌍둥이 학습지: 보안문자·차단이 오면 그 작업은 거기서 끝(다시 두드리지 않음) · 24시간 멈춤 기록', b1 === 403 && b2 === 429 && !!(T.store && T.store.pacedBlocked) && !T.store.blockedUntil, b1 + '/' + b2);
+      const g3 = make(f0, { sbUrl: 'http://sb', sbKey: 'k', now: () => T.clock, sleep: async () => {}, log: () => {}, twinProc: true, answersProc: true });
+      const c1 = (await g3.guarded('https://api.mathflat.com/derivation/problem/15', { method: 'POST' })).status, c2 = (await g3.guarded('https://api.mathflat.com/students', {})).status;
+      t('쌍둥이 차단 뒤: 다음 작업도 쌍둥이는 안 부르고(풀기 전까지) 정오답 주소는 그대로 통과', c1 === 429 && c2 === 200, c1 + '/' + c2); }
+    { const mkA = (allow) => { const B = world(); B.store = { mode: 'answers-only' }; const g = make(B.fetch, { sbUrl: 'http://sb', sbKey: 'k', now: () => B.clock, sleep: async (ms) => { B.clock += ms; }, log: () => {}, answersProc: true, allow }); return async (m, u) => (await g.guarded('https://' + u, { method: m })).status; };
+      let rq = mkA(['MF_ALLOW_BOOK']);
+      t('배정 교재: 교재 쪽·교재 정보는 통과, 쌍둥이·AI 인식은 막힘', (await rq('GET', 'api.mathflat.com/workbook/7/page/3')) === 200 && (await rq('GET', 'api.mathflat.com/workbook/7')) === 200 && (await rq('POST', 'api.mathflat.com/derivation/problem/1')) === 403 && (await rq('POST', 'sai.mathflat.com/jobs')) === 403, '');
+      rq = mkA(['MF_ALLOW_EXAM']);
+      t('적중 분석: AI 인식·학습지 문항·교재 쪽은 통과, 쌍둥이·단원 사전은 막힘', (await rq('POST', 'sai.mathflat.com/jobs')) === 200 && (await rq('GET', 'sai.mathflat.com/async-jobs/ab-1')) === 200 && (await rq('POST', 'sai.mathflat.com/matchers/presigned/paper-pdf?jobId=1')) === 200 && (await rq('GET', 'api.mathflat.com/worksheet/5/problem?size=300')) === 200 && (await rq('POST', 'api.mathflat.com/derivation/problem/1')) === 403 && (await rq('GET', 'api.mathflat.com/curriculums/core')) === 403, '');
+      rq = mkA([]);
+      t('허락 묶음이 없는 수집은 교재 쪽을 못 부름', (await rq('GET', 'api.mathflat.com/workbook/7/page/3')) === 403, ''); }
     const Y = world(); Y.store = {}; const q = await Y.g.guarded('https://api.mathflat.com/concept/chips', {});
     t('모드가 꺼져 있으면 예전처럼 통과', q.status === 200, q.status);
   }
