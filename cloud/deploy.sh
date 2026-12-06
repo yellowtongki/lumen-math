@@ -45,10 +45,10 @@ sched() {  # 이름 · 시각표(한국시간) · 작업
 }
 if [[ $what == schedule || $what == all ]]; then
   sched lumen-planner-night "40 4 * * *"  lumen-planner-night
-  # sched lumen-ondemand      "*/5 * * * *" lumen-ondemand   # GitHub 5분 작업을 끄는 날 켠다
+  sched lumen-ondemand      "*/5 * * * *" lumen-ondemand   # 2026-12-05 GitHub 5분 작업에서 옮김
   sched lumen-watch         "30 6 * * *"  lumen-watch
   sched lumen-hwsync-notify "*/15 * * * *" lumen-hwsync-notify
-  sched lumen-digest        "10 23 * * *" lumen-digest
+  sched lumen-digest        "30 7 * * *"  lumen-digest
   sched lumen-alrimi        "10 3 * * 0"  lumen-alrimi     # 일요일 03:10 학교알리미
 fi
 SEC_BOT="SUPABASE_URL=SUPABASE_URL:latest,SUPABASE_SERVICE_KEY=SUPABASE_SERVICE_KEY:latest,TELEGRAM_BOT_TOKEN=TELEGRAM_BOT_TOKEN:latest,TELEGRAM_WEBHOOK_SECRET=TELEGRAM_WEBHOOK_SECRET:latest"

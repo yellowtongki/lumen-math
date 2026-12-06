@@ -19,18 +19,21 @@ const JOBS = {
   'watch': { lockMin: 5, steps: [['새벽 작업 감시', ['sync/job_watch.js']]] },
   // 15분마다 — 학생앱 채점 → 매쓰플랫 반영 결과 알림 (매쓰플랫에는 접속 안 함)
   'hwsync-notify': { lockMin: 10, steps: [['채점 반영 알림', ['sync/hwsync_notify.js']]] },
-  // 23:10 — 하루 요약(아하노트 도착 · 매쓰플랫 반영 · 플래너 채점)
-  'digest': { lockMin: 5, steps: [['하루 요약', ['sync/daily_digest.js']]] },
+  // 07:30 — 아침 일일보고서(어제: 아하노트 · 매쓰플랫 반영 · 숙제 · 녹음 · 채점 끊김 · 연속 끊김 / 오늘 새벽 채점)
+  'digest': { lockMin: 5, steps: [['아침 보고서', ['sync/morning_report.js']]] },
   'watch-test': { lockMin: 5, steps: [['텔레그램 시험', ['sync/job_watch.js', '--test']]] },
   // 일요일 03:10 — 학교알리미 고교 공시(교과별 학업성취 A~E · 학교 기본 현황)  (school-alrimi.yml 에서 옮김 · 2026-12-04 원장 «깃허브 말고 구글 클라우드»)
   'alrimi': { lockMin: 40, steps: [['학교알리미 본수집', ['sync/school_alrimi.js', '--collect']]] },
   // 손으로만 — 학교알리미가 어떤 항목을 주는지 훑기(첫 키 확인 · 항목 번호 정하기)
   'alrimi-probe': { lockMin: 40, steps: [['학교알리미 살펴보기', ['sync/school_alrimi.js', '--probe', '--types', '0-80']]] },
   // 5분마다 — 지금 가져오기 · 학생앱 채점 매쓰플랫에 넘기기 · 적중 분석 · 리커버리 학습지  (mathflat-ondemand.yml)
+  //   2026-12-05 GitHub 5분 작업에서 옮김(원장 「구글 클라우드로 옮겨서 켜」) — 단계·환경값을 mathflat-ondemand.yml 과 똑같이.
+  //   적중 분석(exam_hit_worker)은 뺐다 — 프리윌린 «콘텐츠 조회는 하지 말라». 원장 지시 없이 되살리지 않는다.
   'ondemand': { lockMin: 65, steps: [
-    ['요청 확인 후 수집', ['sync/collect_request_worker.js']],
-    ['적중 분석 요청', ['sync/exam_hit_worker.js']],
-    ['리커버리 학습지 예약', ['sync/rcws_make.js', '--req', '--gap', '3000']],
+    ['요청 확인 후 수집', ['sync/collect_request_worker.js'], {
+      MF_ANSWERS_ONLY: '1', MF_ALLOW_TWIN_WS: '1', MFG_REUSE_MS: '300000',
+      WSQ_MIN_GAP_MIN: '60', WSQ_DAY_ONLY: '1', HW_SYNC_GAP_MIN: '30' }],
+    ['리커버리 학습지 예약', ['sync/rcws_make.js', '--req', '--gap', '3000'], { MF_ALLOW_TWIN_WS: '1', MFG_REUSE_MS: '300000' }],
   ] },
 };
 
@@ -75,10 +78,10 @@ function freshCode() {
   await put(lockKey, { at: new Date().toISOString() });
   const root = freshCode(), res = [];
   try {
-    for (const [label, args] of job.steps) {
+    for (const [label, args, env] of job.steps) {
       const s0 = Date.now();
       console.log('\n━━ ' + label + ' ━━');
-      const r = spawnSync('node', [path.join(root, args[0]), ...args.slice(1)], { stdio: 'inherit', cwd: root, env: process.env });
+      const r = spawnSync('node', [path.join(root, args[0]), ...args.slice(1)], { stdio: 'inherit', cwd: root, env: { ...process.env, ...(env || {}) } });
       res.push({ step: label, ok: r.status === 0, sec: Math.round((Date.now() - s0) / 1000) });
     }
   } finally {
@@ -88,7 +91,7 @@ function freshCode() {
   const prev = (await get(beatKey).catch(() => null)) || {};
   await put(beatKey, { at: new Date().toISOString(), ok, sec: Math.round((Date.now() - t0) / 1000), steps: res,
     where: 'gcloud', code: root === '/app' ? 'box' : 'main', lastOk: ok ? new Date().toISOString() : (prev.lastOk || null) }).catch(() => {});
-  if (name === 'planner-night' && process.env.TELEGRAM_BOT_TOKEN) {   // 새벽 채점 결과를 텔레그램으로
+  if (name === 'planner-night' && !ok && process.env.TELEGRAM_BOT_TOKEN) {   // 새벽 채점 실패만 바로 (성공은 07:30 아침 보고서에)
     try { const { send, nightSummary } = require('./tglib'); const s = await nightSummary(); await send((ok ? '✅ 새벽 채점 끝\n' : '⚠️ 새벽 채점 — 실패한 단계 있음\n') + s.text); } catch (e) { console.log('텔레그램 보내기 실패', e.message); }
   }
   console.log('\n' + (ok ? '✅ 끝' : '❌ 실패한 단계 있음') + ' · ' + JSON.stringify(res));
