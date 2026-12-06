@@ -101,7 +101,7 @@ function make(realFetch, opts) {
   const allow = opts.allow ? opts.allow.slice() : Object.keys(PACED_GROUPS).filter((k) => process.env[k] === '1');
   if (opts.twinProc && allow.indexOf('MF_ALLOW_TWIN_WS') < 0) allow.push('MF_ALLOW_TWIN_WS');
   const twinProc = allow.length > 0;   /* 허락된 묶음(쌍둥이 학습지 · 배정 교재 · 적중 분석)이 하나라도 있는 작업 */
-  let modeCache, lastTwinAt = 0, stopped = '', pacedOff = '';   /* 작업 하나 안에서는 처음 읽은 mode 를 그대로 쓴다(요청마다 서버를 읽지 않게) */
+  let modeCache, lastTwinAt = 0, stopped = '', pacedOff = '', pacedScope = '';   /* 작업 하나 안에서는 처음 읽은 mode 를 그대로 쓴다(요청마다 서버를 읽지 않게) */
   const H = { apikey: SK, authorization: 'Bearer ' + SK, 'content-type': 'application/json' };
   async function read() {
     try {
@@ -152,22 +152,26 @@ function make(realFetch, opts) {
     init = withUA(url, init);
     const mp = mfPath(url);
     if (SB && SK && mp !== null) {
-      if (modeCache === undefined) { const s0 = await read(); modeCache = s0.mode || ''; if (s0.pacedBlocked && s0.pacedBlocked.code) pacedOff = s0.pacedBlocked.code; }
+      if (modeCache === undefined) { const s0 = await read(); modeCache = s0.mode || ''; if (s0.pacedBlocked && s0.pacedBlocked.code) { pacedOff = s0.pacedBlocked.code; pacedScope = s0.pacedBlocked.scope || ''; } }
       if (modeCache === 'answers-only') {
         const meth = (init && init.method) || (url && url.method);
         if (stopped) return fake(429, { code: 'MF_PAUSED', message: '매쓰플랫이 막아 이 작업을 멈춤 (' + stopped + ')' });
         if (!answersProc && !twinProc) { log('정오답만 모드 — 이 작업은 매쓰플랫을 부르지 않음 (' + mp + ')'); return fake(429, { code: 'MF_PAUSED', message: '매쓰플랫은 정오답 수집만 허용 중(2026-12-05)' }); }
         /* 2026-12-06 — 콘텐츠 쪽이 잠겨 있으면 «학습지 만들기만 하는 작업»(rcws_make 등)은 로그인도 하지 않는다(5분마다 헛로그인하던 것) */
-        if (pacedOff && twinProc && !answersProc) return fake(429, { code: 'MF_PAUSED', message: '매쓰플랫이 막은 기능(' + pacedOff + ') — 로그인하지 않음' });
+        /* 2026-12-06 원장 「나눠」 — 잠금 범위가 'derivation' 이면 «쌍둥이 조회(/derivation)»만 잠그고, 쌍둥이 학습지 묶음의 나머지
+         * (학습지 만들기 · 같은 유형 문제 고르기)는 통과시킨다. 교재·적중 분석 묶음은 그대로 잠근다. */
+        const splitOk = pacedScope === 'derivation' && allow.indexOf('MF_ALLOW_TWIN_WS') >= 0;
+        const lockedHere = (q) => pacedOff && !(splitOk && twinPathOk(q, meth) && !/^\/derivation\//.test(q));
+        if (pacedOff && !splitOk && twinProc && !answersProc) return fake(429, { code: 'MF_PAUSED', message: '매쓰플랫이 막은 기능(' + pacedOff + ') — 로그인하지 않음' });
         if (twinProc && pacedPathOk(allow, mp, meth)) {
           /* 매쓰플랫이 콘텐츠 쪽(쌍둥이 추천 등)을 막은 적이 있으면, 원장님이 풀기(--paced-clear) 전에는 다시 부르지 않는다 */
-          if (pacedOff) return fake(429, { code: 'MF_PAUSED', message: '매쓰플랫이 막은 기능(' + pacedOff + ') — 원장 확인 전에는 부르지 않음' });
+          if (lockedHere(mp)) return fake(429, { code: 'MF_PAUSED', message: '매쓰플랫이 막은 기능(' + pacedOff + ') — 원장 확인 전에는 부르지 않음' });
           const w = TWIN_GAP_MS - (now() - lastTwinAt); if (lastTwinAt && w > 0) await sleep(w);
           lastTwinAt = now();
           const r1 = await realFetch(url, init);
           if (r1 && (r1.status === 403 || r1.status === 429)) {
             let c = ''; try { c = ((await r1.clone().json()) || {}).code || ''; } catch (e) {}
-            stopped = c || ('HTTP_' + r1.status); pacedOff = stopped;
+            stopped = c || ('HTTP_' + r1.status); pacedOff = stopped; pacedScope = '';
             /* 12/6 실측: 쌍둥이 미리 받기 100개쯤에서 PROBLEM_RECOMMENDATION_BLOCKED. 콘텐츠 쪽 차단은 «그 기능만» 무기한 잠근다
              * (pacedBlocked — 원장님이 프리윌린에 확인한 뒤 --paced-clear). 정오답 수집·채점 반영까지 24시간 세우지는 않는다. */
             const s1 = await read(); s1.pacedBlocked = { code: stopped, at: new Date(now()).toISOString(), path: mp }; await write(s1);
@@ -233,6 +237,7 @@ if (require.main === module) {
     if (a[0] === '--clear') { Object.assign(st, { blockedUntil: null, reason: '', body: null, at: null }); await g.write(st); console.log('풀었음'); }
     else if (a[0] === '--answers-only') { const on = a[1] !== 'off'; Object.assign(st, { mode: on ? 'answers-only' : '' }); if (on) Object.assign(st, { blockedUntil: null, reason: '', body: null, at: null }); await g.write(st); console.log('정오답만 모드 ' + (on ? '켬' : '끔')); }
     else if (a[0] === '--paced-block') { st.pacedBlocked = { code: a[1] || 'MANUAL', at: new Date().toISOString() }; await g.write(st); console.log('콘텐츠 쪽 주소 잠금'); }
+    else if (a[0] === '--paced-scope') { if (!st.pacedBlocked) { console.log('잠금 없음'); return; } st.pacedBlocked.scope = a[1] === 'derivation' ? 'derivation' : ''; await g.write(st); console.log('잠금 범위: ' + (st.pacedBlocked.scope || '전체')); }
     else if (a[0] === '--paced-clear') { st.pacedBlocked = null; await g.write(st); console.log('콘텐츠 쪽 주소 잠금 풂'); }
     else if (a[0] === '--pause') { const h = parseFloat(a[1] || '3'); Object.assign(st, { blockedUntil: new Date(Date.now() + h * 3600000).toISOString(), reason: 'MANUAL', body: null, at: null }); await g.write(st); console.log(h + '시간 멈춤'); }
     if (a[0] === '--who') { const w = (await g.read()).who || []; const by = {}; w.forEach((x) => { const k = String(x.at).slice(0, 10) + ' ' + x.src + ' @ ' + String(x.where).replace(/#\d+$/, ''); by[k] = (by[k] || 0) + 1; }); Object.keys(by).sort().forEach((k) => console.log(String(by[k]).padStart(4) + '  ' + k)); return; }

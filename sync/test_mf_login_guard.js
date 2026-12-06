@@ -90,6 +90,11 @@ function world(loginAnswer) {
       const g3 = make(f0, { sbUrl: 'http://sb', sbKey: 'k', now: () => T.clock, sleep: async () => {}, log: () => {}, twinProc: true, answersProc: true });
       const c1 = (await g3.guarded('https://api.mathflat.com/derivation/problem/15', { method: 'POST' })).status, c2 = (await g3.guarded('https://api.mathflat.com/students', {})).status;
       t('쌍둥이 차단 뒤: 다음 작업도 쌍둥이는 안 부르고(풀기 전까지) 정오답 주소는 그대로 통과', c1 === 429 && c2 === 200, c1 + '/' + c2); }
+    { const mkS = (allow, ans) => { const B = world(); B.store = { mode: 'answers-only', pacedBlocked: { code: 'PROBLEM_RECOMMENDATION_BLOCKED', scope: 'derivation' } }; const g = make(B.fetch, { sbUrl: 'http://sb', sbKey: 'k', now: () => B.clock, sleep: async (ms) => { B.clock += ms; }, log: () => {}, answersProc: ans, allow }); return async (m, u) => (await g.guarded('https://api.mathflat.com' + u, { method: m })).status; };
+      let rs = mkS(['MF_ALLOW_TWIN_WS'], false);
+      t('잠금 나누기: 쌍둥이 조회만 잠기고 학습지 만들기·같은 유형 고르기는 통과', (await rs('POST', '/derivation/problem/1')) === 429 && (await rs('POST', '/worksheet')) === 200 && (await rs('POST', '/worksheet/filter/concept')) === 200, '');
+      rs = mkS(['MF_ALLOW_BOOK'], true);
+      t('잠금 나누기: 교재 묶음은 그대로 잠김', (await rs('GET', '/workbook/7/page/3')) === 429 && (await rs('GET', '/students')) === 200, ''); }
     { const mkA = (allow) => { const B = world(); B.store = { mode: 'answers-only' }; const g = make(B.fetch, { sbUrl: 'http://sb', sbKey: 'k', now: () => B.clock, sleep: async (ms) => { B.clock += ms; }, log: () => {}, answersProc: true, allow }); return async (m, u) => (await g.guarded('https://' + u, { method: m })).status; };
       let rq = mkA(['MF_ALLOW_BOOK']);
       t('배정 교재: 교재 쪽·교재 정보는 통과, 쌍둥이·AI 인식은 막힘', (await rq('GET', 'api.mathflat.com/workbook/7/page/3')) === 200 && (await rq('GET', 'api.mathflat.com/workbook/7')) === 200 && (await rq('POST', 'api.mathflat.com/derivation/problem/1')) === 403 && (await rq('POST', 'sai.mathflat.com/jobs')) === 403, '');

@@ -425,7 +425,9 @@ async function build(M, P, name, school, sid, recDate, log, lim) {
     if (cid && !(poolByCid[cid] || []).some((p) => isAuto(p) && !M.solved[String(p.id)] && !chosen[String(p.id)]) && !poolByCid['_tried' + cid]) { poolByCid['_tried' + cid] = 1;
       try { const f2 = await mf('POST', '/worksheet/filter/concept', { type: 'CONCEPT', conceptIdList: [cid], excludedTopicIds: [], excludedSubTopicIds: [], problemList: null, problemCount: 40, level: 3, levelWeight: [10, 30, 30, 20, 10], problemFilterType: 'ALL', practiceTest: 'INCLUDE', onlyAutoScorable: MF_AUTO, excludePrevious: false, previousExclusionScope: null, studentIds: null, excludeOOC: true, equalityLevel: null, minRate: 0, maxRate: 100, selectedConceptIdList: [], selectedLittleChapterIdList: [] }); addPool(await mf('POST', '/worksheet/problem', { filterId: f2.filterId || f2 })); } catch (e) {} }
     return poolByCid; };
-  const twins = async (pid, lv, n, label) => { if (!n) return []; const d = await mf('POST', '/derivation/problem/' + pid, { excludedProblemIds: Object.keys(chosen).map(Number), filterId: fid, bookType: 'WORKSHEET', tagTop: null });
+  const twins = async (pid, lv, n, label) => { if (!n) return []; let d;
+    /* 2026-12-06 — 쌍둥이 조회가 잠겨 있으면(MF_PAUSED) 받아 둔 것만 쓰고, 없는 문항은 «같은 유형»으로 넘긴다 */
+    try { d = await mf('POST', '/derivation/problem/' + pid, { excludedProblemIds: Object.keys(chosen).map(Number), filterId: fid, bookType: 'WORKSHEET', tagTop: null }); } catch (e) { if (/MF_PAUSED/.test(e.message)) { parts.noTwinLock = (parts.noTwinLock || 0) + 1; return []; } throw e; }
     const pk = (x) => ({ id: x.problem.id, cid: x.problem.conceptId, lv: x.problem.level, autoScoredType: x.problem.autoScoredType, type: x.problem.type, answer: x.problem.answer });
     const pair = ((d && d.pairProblemList) || []).map(pk);
     const sim = ((d && d.similarProblemList) || []).map(pk);
@@ -494,6 +496,8 @@ async function main() {
   const hwOnly = Object.keys(C).filter((k) => C[k] && C[k].on && !C[k].done && C[k].rsn === 'h' && !ONLY);
   if (hwOnly.length) console.log(`숙제만 사유 ${hwOnly.length}명은 학습지를 건너뜁니다 (rsn h)`);
   const keys = Object.keys(C).filter((k) => C[k] && C[k].on && !C[k].done && !C[k].noshow && (ONLY || C[k].rsn !== 'h') && (!ONLY || String(ONLY).split(',').map((x) => x.trim()).indexOf(k) >= 0) && SKIP.indexOf(k) < 0);
+  /* 2026-12-06 — 예약이 없으면 로그인하지 않는다(5분마다 헛로그인하던 것) */
+  if (REQ) { const c0 = (await store([REQ]))[REQ] || null; if (!c0 || c0.status !== 'requested') { console.log(`예약(${REQ}) 없음 — 할 일이 없습니다.`); return; } }
   if (!DRY) await mfLogin();
   else await mfLogin();   // 조회(필터·쌍둥이)는 dry 에서도 매쓰플랫 로그인이 필요하다 (쓰기는 없음)
   if (REQ) {
