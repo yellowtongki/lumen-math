@@ -157,6 +157,8 @@ function make(realFetch, opts) {
         const meth = (init && init.method) || (url && url.method);
         if (stopped) return fake(429, { code: 'MF_PAUSED', message: '매쓰플랫이 막아 이 작업을 멈춤 (' + stopped + ')' });
         if (!answersProc && !twinProc) { log('정오답만 모드 — 이 작업은 매쓰플랫을 부르지 않음 (' + mp + ')'); return fake(429, { code: 'MF_PAUSED', message: '매쓰플랫은 정오답 수집만 허용 중(2026-12-05)' }); }
+        /* 2026-12-06 — 콘텐츠 쪽이 잠겨 있으면 «학습지 만들기만 하는 작업»(rcws_make 등)은 로그인도 하지 않는다(5분마다 헛로그인하던 것) */
+        if (pacedOff && twinProc && !answersProc) return fake(429, { code: 'MF_PAUSED', message: '매쓰플랫이 막은 기능(' + pacedOff + ') — 로그인하지 않음' });
         if (twinProc && pacedPathOk(allow, mp, meth)) {
           /* 매쓰플랫이 콘텐츠 쪽(쌍둥이 추천 등)을 막은 적이 있으면, 원장님이 풀기(--paced-clear) 전에는 다시 부르지 않는다 */
           if (pacedOff) return fake(429, { code: 'MF_PAUSED', message: '매쓰플랫이 막은 기능(' + pacedOff + ') — 원장 확인 전에는 부르지 않음' });
