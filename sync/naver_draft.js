@@ -11,6 +11,8 @@
  *   node sync/naver_draft.js blog/<폴더> --paste   붙여넣을 원고를 .txt 로 뽑기 (브라우저 안 염)
  *   node sync/naver_draft.js blog/<폴더> --no-img  글자만 넣고 그림은 손으로
  *   node sync/naver_draft.js blog/<폴더> --file 고등부_글.md   한 폴더에 글이 여럿일 때 고른다
+ *   node sync/naver_draft.js blog/<폴더> --gather 달력          이름에 「달력」이 든 그림을 맨 뒤로 모은다
+ *                                                              (연달아 들어가므로 네이버에서 슬라이드로 묶기 쉽다)
  *
  * 글 형식은 두 가지를 다 읽는다:
  *   ⓐ --- 머리말 --- + [카드 N: 파일]  (cards/ 폴더에서 찾음)
@@ -40,6 +42,7 @@ const opt = {
   size: args.includes('--size') ? String(args[args.indexOf('--size') + 1] || '') : '24',  // --size 0 이면 건드리지 않음
   peek: args.includes('--peek'),     // 도구줄 단추들을 찍어 본다 (문제 찾을 때만)
   file: args.includes('--file') ? String(args[args.indexOf('--file') + 1] || '') : '',  // 한 폴더에 글이 여럿일 때 고른다
+  gather: args.includes('--gather') ? String(args[args.indexOf('--gather') + 1] || '') : '',  // 이름에 이 말이 든 그림을 맨 뒤로 모은다 (슬라이드로 묶기 좋게)
 };
 // 글 폴더를 안 적으면 blog/ 에서 가장 최근 글을 고른다 (폴더 이름이 날짜로 시작하므로 정렬하면 끝이 최신)
 function newestPost() {
@@ -88,7 +91,7 @@ function pickMd(dir, want) {
   throw new Error(`글이 여럿입니다. --file 로 골라주세요:\n   ` + mds.map(f => '--file ' + f).join('\n   '));
 }
 
-function plan(dir, want) {
+function plan(dir, want, gather) {
   const mdPath = pickMd(dir, want);
   const raw = fs.readFileSync(mdPath, 'utf8');
   const m = raw.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
@@ -157,6 +160,20 @@ function plan(dir, want) {
     }
   }
   flush();
+
+  // ── 같은 종류 그림을 맨 뒤로 모으기 (--gather 달력) ──
+  // 글 파일은 건드리지 않고 넣는 순서만 바꾼다. 네이버에서 연달아 들어가므로
+  // 원장님이 그걸 한 번에 골라 「슬라이드」로 묶으시면 된다.
+  if (gather) {
+    const hit = (st) => st.kind === 'image' && path.basename(st.file || '').includes(gather);
+    const moved = steps.filter(hit);
+    if (moved.length) {
+      const rest = steps.filter(st => !hit(st));
+      rest.push({ kind: 'text', text: `과목별 ${gather}은 아래에서 좌우로 넘겨 보세요.` });
+      rest.push(...moved);
+      steps.length = 0; steps.push(...rest);
+    }
+  }
   return { meta, steps };
 }
 
@@ -485,7 +502,7 @@ async function insertPlace(page, frame, keyword) {
   // ── 붙여넣을 원고 뽑기 (브라우저를 안 연다 — 윈도우·아이패드 어디서든) ──
   if (opt.paste) {
     const dir = path.resolve(ROOT, folder);
-    const { meta, steps } = plan(dir, opt.file);
+    const { meta, steps } = plan(dir, opt.file, opt.gather);
     const out = [];
     out.push('제목');
     out.push(meta.title);
@@ -512,7 +529,7 @@ async function insertPlace(page, frame, keyword) {
 
   // ── 미리보기 ──
   if (opt.dry) {
-    const { meta, steps } = plan(path.resolve(ROOT, folder), opt.file);
+    const { meta, steps } = plan(path.resolve(ROOT, folder), opt.file, opt.gather);
     log(`\n제목: ${meta.title}\n`);
     log('넣을 순서:');
     steps.forEach((s, i) => {
@@ -554,7 +571,7 @@ async function insertPlace(page, frame, keyword) {
 
   // ── ② 글 넣기 ──
   const dir = path.resolve(ROOT, folder);
-  const { meta, steps } = plan(dir, opt.file);
+  const { meta, steps } = plan(dir, opt.file, opt.gather);
   const blogId = process.env.NAVER_BLOG_ID || 'lumen-math';
 
   log(`\n📝 ${meta.title}\n`);
