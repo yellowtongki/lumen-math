@@ -29,6 +29,7 @@ job() {  # 이름 · 작업 인자 · 제한 시간 · 비밀값
 }
 if [[ $what == jobs || $what == all ]]; then
   job lumen-planner-night planner-night 50m "$SEC_PLANNER"
+  job lumen-ultra-night   ultra-night   90m "$SEC_PLANNER"
   job lumen-ondemand      ondemand      65m "$SEC_ONDEMAND"
   job lumen-watch         watch         5m  "$SEC_WATCH"
   job lumen-hwsync-notify hwsync-notify 5m  "$SEC_WATCH"
@@ -45,6 +46,7 @@ sched() {  # 이름 · 시각표(한국시간) · 작업
 }
 if [[ $what == schedule || $what == all ]]; then
   sched lumen-planner-night "40 4 * * *"  lumen-planner-night
+  sched lumen-ultra-night   "50 4 * * *"  lumen-ultra-night
   sched lumen-ondemand      "*/5 * * * *" lumen-ondemand   # 2026-12-05 GitHub 5분 작업에서 옮김
   sched lumen-watch         "30 6 * * *"  lumen-watch
   sched lumen-hwsync-notify "*/15 * * * *" lumen-hwsync-notify
