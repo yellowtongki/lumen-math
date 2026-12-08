@@ -67,6 +67,8 @@ const TWIN_PATHS = [
   { re: /^\/concept\/chips$/, m: ['GET'] },
 ];
 const TWIN_GAP_MS = Number(process.env.MFG_TWIN_GAP_MS || 3000);
+const IMG_RE = /^https?:\/\/[a-z0-9-]*contents[a-z0-9-]*\.mathflat\.com\/[^?#]*\.(png|jpe?g|webp|gif|svg)(\?|#|$)/i;   /* 문제 그림 서버의 그림 파일 */
+const IMG_GAP_MS = Math.max(500, Number(process.env.MFG_IMG_GAP_MS || 1000));
 /* 📗 배정 교재 채점 준비 (2026-12-06 원장 「9번·12번 켜」) — MF_ALLOW_BOOK=1 (정기 수집의 새벽 회차만).
  *   학생에게 배정한 교재의 «곧 풀 쪽» 정답(학생앱 채점용)과 교재 이름·단원 차례. 한 번에 BOOKANS_PAGE_CAP 쪽까지만. */
 const BOOK_PATHS = [
@@ -101,7 +103,7 @@ function make(realFetch, opts) {
   const allow = opts.allow ? opts.allow.slice() : Object.keys(PACED_GROUPS).filter((k) => process.env[k] === '1');
   if (opts.twinProc && allow.indexOf('MF_ALLOW_TWIN_WS') < 0) allow.push('MF_ALLOW_TWIN_WS');
   const twinProc = allow.length > 0;   /* 허락된 묶음(쌍둥이 학습지 · 배정 교재 · 적중 분석)이 하나라도 있는 작업 */
-  let modeCache, lastTwinAt = 0, stopped = '', pacedOff = '', pacedScope = '';   /* 작업 하나 안에서는 처음 읽은 mode 를 그대로 쓴다(요청마다 서버를 읽지 않게) */
+  let modeCache, lastTwinAt = 0, lastImgAt = 0, stopped = '', pacedOff = '', pacedScope = '';   /* 작업 하나 안에서는 처음 읽은 mode 를 그대로 쓴다(요청마다 서버를 읽지 않게) */
   const H = { apikey: SK, authorization: 'Bearer ' + SK, 'content-type': 'application/json' };
   async function read() {
     try {
@@ -156,6 +158,17 @@ function make(realFetch, opts) {
       if (modeCache === 'answers-only') {
         const meth = (init && init.method) || (url && url.method);
         if (stopped) return fake(429, { code: 'MF_PAUSED', message: '매쓰플랫이 막아 이 작업을 멈춤 (' + stopped + ')' });
+        /* 🖼 문제 그림 (2026-12-08 원장 「이전 학원앱 방식으로 되돌려라 · 시험지 분석사용에 대한 허가는 받았다」)
+         *   적중 분석(MF_ALLOW_EXAM) 작업만, 그림 서버(…contents….mathflat.com)의 그림 파일 GET 만 통과시킨다 — 후보 그림을 못 받으면 대조가 0건이 된다(12/8 실측).
+         *   그림 사이 IMG_GAP_MS(1초). 그림 서버의 403·404 는 «그 그림이 없음»이라 잠그지 않는다. 429 만 이 작업을 멈춘다. */
+        if (IMG_RE.test(String((url && url.url) || url || ''))) {
+          if (allow.indexOf('MF_ALLOW_EXAM') < 0 || String(meth || 'GET').toUpperCase() !== 'GET') { log('⛔ 그림 주소 막음(적중 분석 작업이 아님)'); return fake(403, { code: 'MF_CONTENT_BLOCKED', message: '정오답만 모드에서 부를 수 없는 그림 주소' }); }
+          const wi = IMG_GAP_MS - (now() - lastImgAt); if (lastImgAt && wi > 0) await sleep(wi);
+          lastImgAt = now();
+          const ri = await realFetch(url, init);
+          if (ri && ri.status === 429) { stopped = 'IMG_429'; log('⛔ 그림 서버 429 — 이 작업을 멈춘다'); }
+          return ri;
+        }
         if (!answersProc && !twinProc) { log('정오답만 모드 — 이 작업은 매쓰플랫을 부르지 않음 (' + mp + ')'); return fake(429, { code: 'MF_PAUSED', message: '매쓰플랫은 정오답 수집만 허용 중(2026-12-05)' }); }
         /* 2026-12-06 — 콘텐츠 쪽이 잠겨 있으면 «학습지 만들기만 하는 작업»(rcws_make 등)은 로그인도 하지 않는다(5분마다 헛로그인하던 것) */
         /* 2026-12-06 원장 「나눠」 — 잠금 범위가 'derivation' 이면 «쌍둥이 조회(/derivation)»만 잠그고, 쌍둥이 학습지 묶음의 나머지
