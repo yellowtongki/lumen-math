@@ -5,15 +5,16 @@ try { require('./mf_login_guard.js'); } catch (e) {}   /* 🛡 로그인 줄이�
  *
  * [왜] 학생이 실제로 푼 교재 가운데 40권은 서버에 정답사전(mf_bookans_<bid>: 쪽 id·번호·정답)만 있고
  *      유형·난이도·문항 그림 주소가 없다. 자체 문항 DB(자체DB/lumen_db.sqlite)의 빈칸을 채우려고 받는다.
- * [속도] 한 번 돌 때 로그인 1번 · 쪽 PER_RUN(18)개 · 쪽 사이 GAP_S(20초) → 6분 안에 끝난다(열쇠 만료 전 · 다시 로그인하지 않음).
- *        앞 묶음에서 MIN_GAP_MIN(20분) 이 안 지났으면 아무것도 안 하고 끝낸다. 첫 24시간은 그 두 배(40분) — 절반 속도.
- *        ≈ 하루 1,000쪽 · 로그인 60번 아래 · 7,156쪽 = 일주일.
+ * [속도] 한 번 돌 때 로그인 1번 · 쪽 13~17개 · 쪽 사이 16~25초 → 6분 안에 끝난다(열쇠 만료 전 · 다시 로그인하지 않음).
+ *        2026-12-08 원장 「같은 시간간격으로 하지말고 변화를 주어라. 24,23,27분 등으로」 → 묶음 사이를 19~28분에서 매번 새로 뽑는다
+ *        (state.nextAt). 예약은 5분마다 깨어나 nextAt 이 지났을 때만 받는다. 첫 24시간은 그 두 배 — 절반 속도.
+ *        ≈ 하루 800~900쪽 · 로그인 60번 아래 · 7,156쪽 = 8~9일.
  * [멈춤] 403·429·막는 코드가 한 번이라도 오면 stop 을 적고 다시는 부르지 않는다(원장님이 확인한 뒤 --resume).
  *        401(열쇠 만료)이면 그 묶음만 끝낸다. 그 밖의 오류가 두 번이면 그 묶음을 끝낸다.
  * [받는 것] GET /workbook/{bid}/page/{pid}?size=300 하나뿐. 쪽 id 는 서버의 mf_bookans_<bid> 에서 읽는다(매쓰플랫에 묻지 않음).
  *           그림 파일은 받지 않는다(주소만).
  * [저장] lumen_store.mf_bookslow_<bid> = { bid, title, updated, done, pages: { <pid>: { title, problems:[…] } } }
- *        lumen_store.mf_bookslow_state  = { startedAt, lastFetchAt, runs, fetched, cur, doneBooks, stop }
+ *        lumen_store.mf_bookslow_state  = { startedAt, lastFetchAt, nextAt, runs, fetched, cur, doneBooks, stop }
  *        학원앱이 쓰는 mf_textbook_* · mf_bookbank_index 는 건드리지 않는다.
  * 쓰는 법: node sync/mf_book_slow.js            (예약이 부른다)
  *          node sync/mf_book_slow.js --status   (진행 상황만 · 매쓰플랫 안 부름)
@@ -26,9 +27,10 @@ const SB = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
 const SKEY = process.env.SUPABASE_SERVICE_KEY;
 const ID = process.env.MATHFLAT_ID, PW = process.env.MATHFLAT_PASSWORD;
 const A = process.argv.slice(2), DRY = A.includes('--dry'), STATUS = A.includes('--status'), RESUME = A.includes('--resume');
-const PER_RUN = Number(process.env.BOOKSLOW_PER_RUN || 18);
-const GAP_S = Math.max(15, Number(process.env.BOOKSLOW_GAP_S || 20));          /* 15초 아래로는 못 내린다 */
-const MIN_GAP_MIN = Math.max(15, Number(process.env.BOOKSLOW_MIN_GAP_MIN || 20));
+const rnd = (a, b) => a + Math.random() * (b - a);
+const PER_RUN = Math.round(rnd(13, 17));                 /* 묶음 크기도 매번 다르게 */
+const gapMs = () => Math.round(rnd(16, 25) * 1000);      /* 쪽 사이 16~25초 — 15초 아래로는 내리지 않는다 */
+const nextGapMin = (firstDay) => (firstDay ? 2 : 1) * rnd(19, 28);   /* 묶음 사이 19~28분(첫날 38~56분) */
 const RUN_BUDGET_MS = 5.5 * 60000;                                             /* 열쇠 만료(6분) 전에 끝낸다 */
 const BOOKS = JSON.parse(fs.readFileSync(path.join(__dirname, 'mf_book_slow_list.json'), 'utf8'));
 const sbH = { apikey: SKEY, authorization: `Bearer ${SKEY}`, 'content-type': 'application/json' };
@@ -83,7 +85,7 @@ const slim = (q) => ({ id: q.id, wpId: q.workbookProblemId || q.wpId || null, no
   st.doneBooks = st.doneBooks || []; st.runs = st.runs || 0; st.fetched = st.fetched || 0;
   if (RESUME) { st.stop = null; await sbSet('mf_bookslow_state', st); log('stop 지움 — 다음 예약부터 다시 받는다'); return; }
   const left = BOOKS.filter((b) => !st.doneBooks.includes(b));
-  if (STATUS) { console.log(JSON.stringify({ startedAt: st.startedAt || null, lastFetchAt: st.lastFetchAt || null, runs: st.runs, fetchedPages: st.fetched, doneBooks: st.doneBooks.length, leftBooks: left.length, cur: st.cur || null, stop: st.stop || null }, null, 1)); return; }
+  if (STATUS) { console.log(JSON.stringify({ startedAt: st.startedAt || null, lastFetchAt: st.lastFetchAt || null, nextAt: st.nextAt || null, runs: st.runs, fetchedPages: st.fetched, doneBooks: st.doneBooks.length, leftBooks: left.length, cur: st.cur || null, stop: st.stop || null }, null, 1)); return; }
   if (st.stop) { log('멈춤 상태(' + st.stop.code + ' · ' + st.stop.at + ') — 원장님 확인 전에는 받지 않는다'); return; }
   if (!left.length) { log('받을 교재가 없다 — 끝'); return; }
   const guard = (await sbGet('mf_login_guard')) || {};
@@ -91,8 +93,8 @@ const slim = (q) => ({ id: q.id, wpId: q.workbookProblemId || q.wpId || null, no
   if (guard.blockedUntil && Date.parse(guard.blockedUntil) > Date.now()) { log('로그인 멈춤 중(~' + guard.blockedUntil + ') — 쉰다'); return; }
   const now = Date.now();
   const firstDay = !st.startedAt || now - Date.parse(st.startedAt) < 24 * 3600000;
-  const needGap = (firstDay ? 2 : 1) * MIN_GAP_MIN * 60000;
-  if (st.lastFetchAt && now - Date.parse(st.lastFetchAt) < needGap - 60000) { log(`앞 묶음에서 ${Math.round((now - Date.parse(st.lastFetchAt)) / 60000)}분 — ${needGap / 60000}분이 지나야 받는다${firstDay ? ' (첫날 절반 속도)' : ''}`); return; }
+  if (st.nextAt && now < Date.parse(st.nextAt)) { log(`다음 묶음은 ${st.nextAt} 뒤${firstDay ? ' (첫날 절반 속도)' : ''} — 쉰다`); return; }
+  if (st.lastFetchAt && now - Date.parse(st.lastFetchAt) < 15 * 60000) { log('앞 묶음에서 15분이 안 지남 — 쉰다'); return; }
 
   const bid = left[0];
   const ans = await sbGet('mf_bookans_' + bid);
@@ -100,18 +102,20 @@ const slim = (q) => ({ id: q.id, wpId: q.workbookProblemId || q.wpId || null, no
   const pids = Object.keys(ans.pages).filter((k) => /^\d+$/.test(k)).sort((a, b) => Number(a) - Number(b));
   const store = (await sbGet('mf_bookslow_' + bid)) || { bid, title: ans.book || '', pages: {} };
   const todo = pids.filter((p) => !store.pages[p]).slice(0, PER_RUN);
-  log(`[${bid}] ${ans.book || ''} — 쪽 ${pids.length} 가운데 받은 것 ${Object.keys(store.pages).length} · 이번에 ${todo.length}쪽 (${GAP_S}초 간격)`);
+  log(`[${bid}] ${ans.book || ''} — 쪽 ${pids.length} 가운데 받은 것 ${Object.keys(store.pages).length} · 이번에 ${todo.length}쪽 (16~25초 간격)`);
   if (DRY) { log('--dry: 받을 쪽 id ' + todo.join(' ')); return; }
   if (!ID || !PW) { console.error('MATHFLAT_ID · MATHFLAT_PASSWORD 가 필요합니다'); process.exit(1); }
 
   const t0 = Date.now(); let got = 0, fails = 0, stop = null;
   if (!st.startedAt) st.startedAt = new Date().toISOString();
+  await sleep(Math.round(rnd(0, 150) * 1000));   /* 예약 눈금(5분)에 딱 맞춰 시작하지 않게 0~2분 30초 기다린다 */
   st.lastFetchAt = new Date().toISOString(); st.runs++; st.cur = { bid, title: ans.book || '' };
+  st.nextAt = new Date(Date.now() + nextGapMin(firstDay) * 60000).toISOString();
   await sbSet('mf_bookslow_state', st);   /* 받기 전에 먼저 적는다 — 도중에 죽어도 다음 예약이 바로 다시 두드리지 않게 */
   try {
     if (todo.length && await login()) {
       for (let i = 0; i < todo.length; i++) {
-        if (i) await sleep(GAP_S * 1000);
+        if (i) await sleep(gapMs());
         if (Date.now() - t0 > RUN_BUDGET_MS) { log('  6분이 다 돼 이번 묶음을 끝냄'); break; }
         try {
           const arr = await page(bid, todo[i]);
