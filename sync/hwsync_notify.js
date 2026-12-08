@@ -2,6 +2,7 @@
 /* 학생앱 채점 → 매쓰플랫 반영 결과를 텔레그램으로 (구글 작업 lumen-hwsync-notify · 15분마다)
  *  ① collect_request_worker.js 가 반영할 때마다 lumen_store 'hw_sync_report' 에 결과를 적는다
  *  ② 이 스크립트는 지난번 알린 뒤 새 결과가 있으면 «누구 몇 문항 성공 · 실패»를 보낸다
+ *  ④ 매쓰플랫 차단(mf_login_guard.blockedAt 새로 생김) → 🚨 바로
  *  ③ 대기열(hw_sync_<코드>)에 3시간 넘게 못 넘어간 채점이 있으면 ⚠️ (같은 경고는 6시간에 한 번)
  * 매쓰플랫에는 접속하지 않는다(Supabase 만 읽는다). 비밀값: SUPABASE_URL · SUPABASE_SERVICE_KEY · TELEGRAM_BOT_TOKEN */
 const SB = process.env.SUPABASE_URL, KEY = process.env.SUPABASE_SERVICE_KEY, TG = process.env.TELEGRAM_BOT_TOKEN;
@@ -30,7 +31,7 @@ async function send(text) {
   const rep = await get('hw_sync_report');
   if (rep && rep.at && rep.at !== st.lastReport) {
     const per = Object.entries(rep.per || {});
-    if (rep.ok || rep.fail) {
+    if (rep.fail) {   // 2026-12-05 원장: 성공은 아침 보고서에서, 실패만 바로
       const lines = per.filter(([, v]) => v.ok || v.fail).map(([c, v]) => `· ${nm(c)} ${v.ok}문항${v.fail ? ` (실패 ${v.fail})` : ''}`);
       msgs.push(`${rep.fail ? '⚠️' : '📤'} 매쓰플랫 채점 반영 ${hm(rep.at)}\n성공 ${rep.ok}문항${rep.wsOk ? ` (학습지 ${rep.wsOk})` : ''}${rep.fail ? ` · 실패 ${rep.fail} — 다음 차례에 다시 보냄` : ''}\n${lines.join('\n')}`);
     }
@@ -48,6 +49,14 @@ async function send(text) {
   if (stuck.length && (!st.lastStuck || now - Date.parse(st.lastStuck) > 6 * 3600e3)) {
     msgs.push(`⚠️ 매쓰플랫으로 3시간 넘게 못 넘어간 채점이 있어요\n${stuck.join('\n')}\nClaude 에게 «매쓰플랫 채점 반영 확인»이라고 말해 주세요.`);
     st.lastStuck = new Date().toISOString();
+  }
+
+  // ④ 매쓰플랫이 막았을 때(보안문자 · 403 · 429 · WAF) — 같은 차단은 한 번만 (lumen_store 'mf_login_guard')
+  const g = await get('mf_login_guard');
+  if (g && g.blockedAt && g.blockedAt !== st.lastBlock && g.blockedUntil && Date.parse(g.blockedUntil) > now) {
+    const cap = /CAPTCHA/.test(g.reason || '');
+    msgs.push(`🚨 매쓰플랫이 우리 프로그램을 막았어요 (${g.reason || '차단'} · ${hm(g.blockedAt)})\n수집·채점 반영이 ${hm(g.blockedUntil)}까지 멈춥니다(다시 두드리지 않음).${cap ? '\n→ 매쓰플랫 선생님 사이트에 접속해 보안문자를 풀어 주세요.' : ''}\nClaude 에게 «매쓰플랫 차단 확인»이라고 말해 주세요.`);
+    st.lastBlock = g.blockedAt;
   }
 
   for (const m of msgs) console.log((await send(m)) ? '보냄' : '보내기 실패', '\n' + m.split('\n')[0]);

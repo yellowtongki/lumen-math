@@ -250,6 +250,15 @@ async function collectAnswerRecords(me, students, cutoff) {
   const records = [];
   const seen = new Set();
   let processed = 0;
+  /* 2026-12-06 로그인 줄이기: 역량·등수 보고서 PDF 를 수집 때마다 100장씩 다시 받느라 한 번에 45분·로그인 6번이 걸렸다.
+   *   이미 받아 둔 학습지(mf_ws_behaviors)는 다시 받지 않는다. */
+  const behavHave = new Set();
+  if (ANS_ONLY && process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_KEY) {
+    try {
+      const rc = await fetch(`${process.env.SUPABASE_URL.replace(/\/$/, '')}/rest/v1/lumen_store?key=eq.mf_ws_behaviors&select=value`, { headers: { apikey: process.env.SUPABASE_SERVICE_KEY, authorization: `Bearer ${process.env.SUPABASE_SERVICE_KEY}` } });
+      if (rc.ok) { const j = await rc.json(); Object.keys((j[0] && j[0].value && j[0].value.map) || {}).forEach((k) => behavHave.add(String(k))); }
+    } catch (e) {}
+  }
   for (const st of students) {
     let items;
     try { items = await api(`/student-history/work/student/${st.id}?startDate=${start}&endDate=${end}`); }
@@ -278,7 +287,7 @@ async function collectAnswerRecords(me, students, cutoff) {
         const ws = summary.worksheet || {};
         if (ws.id) WS_TAGS[ws.id] = { tag: ws.tag || null, type: ws.type || null, titleTag: ws.titleTag || null };
         // 역량(행동영역): 숙제·입학테스트 제외한 학습지만 원클릭 보고서 PDF에서 추출
-        if (ws.tag !== 'HOMEWORK' && ws.tag !== 'ENTRANCE_TEST') {
+        if (ws.tag !== 'HOMEWORK' && ws.tag !== 'ENTRANCE_TEST' && !behavHave.has(String(swId))) {
           try {
             const stat = await fetchReportStats(swId);
             // 전국(nat)은 매쓰플랫 제공 시험지(WEEKLY·CHAPTER)에서만 저장 —
@@ -1122,7 +1131,8 @@ async function main() {
       /* 우리 학생 기록(2026-12-05 원장 「우리 학생 기록 켜 줘」): 역량·등수 · KMM · 월간 점수 · 학생별 교재 상태 · 학습지 채점 목록.
        * 그 밖(교재 정답사전·유형/단원 사전·교재 목록·주간테스트 목록·해설 그림·수학비서 올리기)은 콘텐츠라 하지 않는다. */
       await saveWsBehaviors();
-      await backfillBehaviors(14);
+      /* 놓친 역량·등수 다시 받기는 하루 한 번(한국 새벽 3~9시 회차)만 — 매번 68장씩 12분이 걸렸다 */
+      { const h = (new Date().getUTCHours() + 9) % 24; if (h >= 3 && h < 10) await backfillBehaviors(14); else log('행동영역 백필: 새벽 회차에만 — 건너뜀'); }
       await refreshKmm();
       await refreshWeekly();
       await refreshWkCand();
@@ -1131,6 +1141,12 @@ async function main() {
       await refreshMonthScores(students);
       await refreshStuck();
       await refreshStudentWorkbooks();
+      /* 📗 배정 교재 채점 준비 (2026-12-06 원장 「9번·12번 켜」) — 새벽 회차만(MF_ALLOW_BOOK=1).
+       *   교재 이름·단원 차례(12) + 학생이 곧 풀 쪽의 정답(9). 이미 받은 쪽은 건너뛰고 한 번에 BOOKANS_PAGE_CAP 쪽까지만. */
+      if (process.env.MF_ALLOW_BOOK === '1') {
+        try { await refreshBookCatalog(); } catch (e) { log('교재 카탈로그 실패(치명적 아님):', e.message); }
+        try { await refreshBookAnswers(); } catch (e) { log('교재 정답사전 실패(치명적 아님):', e.message); }
+      }
       await refreshWorksheetQueue();
       try { const { runRace } = require('./race_engine.js'); await runRace(); }
       catch (e) { log('진도 레이스 집계 실패(치명적 아님):', e.message); }

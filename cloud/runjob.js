@@ -19,8 +19,8 @@ const JOBS = {
   'watch': { lockMin: 5, steps: [['새벽 작업 감시', ['sync/job_watch.js']]] },
   // 15분마다 — 학생앱 채점 → 매쓰플랫 반영 결과 알림 (매쓰플랫에는 접속 안 함)
   'hwsync-notify': { lockMin: 10, steps: [['채점 반영 알림', ['sync/hwsync_notify.js']]] },
-  // 23:10 — 하루 요약(아하노트 도착 · 매쓰플랫 반영 · 플래너 채점)
-  'digest': { lockMin: 5, steps: [['하루 요약', ['sync/daily_digest.js']]] },
+  // 07:30 — 아침 일일보고서(어제: 아하노트 · 매쓰플랫 반영 · 숙제 · 녹음 · 채점 끊김 · 연속 끊김 / 오늘 새벽 채점)
+  'digest': { lockMin: 5, steps: [['아침 보고서', ['sync/morning_report.js']]] },
   'watch-test': { lockMin: 5, steps: [['텔레그램 시험', ['sync/job_watch.js', '--test']]] },
   // 일요일 03:10 — 학교알리미 고교 공시(교과별 학업성취 A~E · 학교 기본 현황)  (school-alrimi.yml 에서 옮김 · 2026-12-04 원장 «깃허브 말고 구글 클라우드»)
   'alrimi': { lockMin: 40, steps: [['학교알리미 본수집', ['sync/school_alrimi.js', '--collect']]] },
@@ -91,7 +91,7 @@ function freshCode() {
   const prev = (await get(beatKey).catch(() => null)) || {};
   await put(beatKey, { at: new Date().toISOString(), ok, sec: Math.round((Date.now() - t0) / 1000), steps: res,
     where: 'gcloud', code: root === '/app' ? 'box' : 'main', lastOk: ok ? new Date().toISOString() : (prev.lastOk || null) }).catch(() => {});
-  if (name === 'planner-night' && process.env.TELEGRAM_BOT_TOKEN) {   // 새벽 채점 결과를 텔레그램으로
+  if (name === 'planner-night' && !ok && process.env.TELEGRAM_BOT_TOKEN) {   // 새벽 채점 실패만 바로 (성공은 07:30 아침 보고서에)
     try { const { send, nightSummary } = require('./tglib'); const s = await nightSummary(); await send((ok ? '✅ 새벽 채점 끝\n' : '⚠️ 새벽 채점 — 실패한 단계 있음\n') + s.text); } catch (e) { console.log('텔레그램 보내기 실패', e.message); }
   }
   console.log('\n' + (ok ? '✅ 끝' : '❌ 실패한 단계 있음') + ' · ' + JSON.stringify(res));

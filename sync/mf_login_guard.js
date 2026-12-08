@@ -67,7 +67,25 @@ const TWIN_PATHS = [
   { re: /^\/concept\/chips$/, m: ['GET'] },
 ];
 const TWIN_GAP_MS = Number(process.env.MFG_TWIN_GAP_MS || 3000);
-function twinPathOk(p, method) { const M = String(method || 'GET').toUpperCase(); return TWIN_PATHS.some((x) => x.re.test(p) && x.m.indexOf(M) >= 0); }
+/* 📗 배정 교재 채점 준비 (2026-12-06 원장 「9번·12번 켜」) — MF_ALLOW_BOOK=1 (정기 수집의 새벽 회차만).
+ *   학생에게 배정한 교재의 «곧 풀 쪽» 정답(학생앱 채점용)과 교재 이름·단원 차례. 한 번에 BOOKANS_PAGE_CAP 쪽까지만. */
+const BOOK_PATHS = [
+  { re: /^\/workbook\/\d+\/page\/\d+$/, m: ['GET'] },
+  { re: /^\/workbook\/\d+$/, m: ['GET'] },
+  { re: /^\/concept\/chips$/, m: ['GET'] },
+];
+/* 🎯 적중 분석 (2026-12-06 원장 「21번 켜」) — MF_ALLOW_EXAM=1.
+ *   우리 시험지·학습지 PDF 를 매쓰플랫 AI(sai.mathflat.com)에 올려 문항을 나누고, 학생들이 푼 학습지·교재 쪽과 견준다. */
+const EXAM_PATHS = [
+  { re: /^\/jobs$/, m: ['POST'] },
+  { re: /^\/async-jobs(\/[\w-]+)?$/, m: ['GET', 'POST'] },
+  { re: /^\/matchers\/presigned\/paper-pdf$/, m: ['POST'] },
+  { re: /^\/worksheet\/\d+\/problem$/, m: ['GET'] },
+  { re: /^\/workbook\/\d+\/page\/\d+$/, m: ['GET'] },
+];
+const PACED_GROUPS = { MF_ALLOW_TWIN_WS: TWIN_PATHS, MF_ALLOW_BOOK: BOOK_PATHS, MF_ALLOW_EXAM: EXAM_PATHS };
+function pacedPathOk(allow, p, method) { const M = String(method || 'GET').toUpperCase(); return allow.some((k) => (PACED_GROUPS[k] || []).some((x) => x.re.test(p) && x.m.indexOf(M) >= 0)); }
+function twinPathOk(p, method) { return pacedPathOk(['MF_ALLOW_TWIN_WS'], p, method); }
 function answerPathOk(p, method) { const M = String(method || 'GET').toUpperCase(); return ANSWER_PATHS.some((x) => (x.re ? (x.re.test(p) && x.m.indexOf(M) >= 0) : x.test(p))); }
 function mfPath(url) { const u = String((url && url.url) || url || ''); const m = u.match(/^https?:\/\/[^\/]*\bmathflat\.com(\/[^?#]*)?/); return m ? (m[1] || '/') : null; }
 const UA = process.env.MFG_UA || 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
@@ -80,8 +98,10 @@ function make(realFetch, opts) {
   const sleep = opts.sleep || ((ms) => new Promise((r) => setTimeout(r, ms)));
   const log = opts.log || ((...a) => console.log('[로그인 줄이기]', ...a));
   const answersProc = 'answersProc' in opts ? !!opts.answersProc : process.env.MF_ANSWERS_ONLY === '1';
-  const twinProc = 'twinProc' in opts ? !!opts.twinProc : process.env.MF_ALLOW_TWIN_WS === '1';
-  let modeCache, lastTwinAt = 0, stopped = '';   /* 작업 하나 안에서는 처음 읽은 mode 를 그대로 쓴다(요청마다 서버를 읽지 않게) */
+  const allow = opts.allow ? opts.allow.slice() : Object.keys(PACED_GROUPS).filter((k) => process.env[k] === '1');
+  if (opts.twinProc && allow.indexOf('MF_ALLOW_TWIN_WS') < 0) allow.push('MF_ALLOW_TWIN_WS');
+  const twinProc = allow.length > 0;   /* 허락된 묶음(쌍둥이 학습지 · 배정 교재 · 적중 분석)이 하나라도 있는 작업 */
+  let modeCache, lastTwinAt = 0, stopped = '', pacedOff = '', pacedScope = '';   /* 작업 하나 안에서는 처음 읽은 mode 를 그대로 쓴다(요청마다 서버를 읽지 않게) */
   const H = { apikey: SK, authorization: 'Bearer ' + SK, 'content-type': 'application/json' };
   async function read() {
     try {
@@ -132,20 +152,30 @@ function make(realFetch, opts) {
     init = withUA(url, init);
     const mp = mfPath(url);
     if (SB && SK && mp !== null) {
-      if (modeCache === undefined) modeCache = (await read()).mode || '';
+      if (modeCache === undefined) { const s0 = await read(); modeCache = s0.mode || ''; if (s0.pacedBlocked && s0.pacedBlocked.code) { pacedOff = s0.pacedBlocked.code; pacedScope = s0.pacedBlocked.scope || ''; } }
       if (modeCache === 'answers-only') {
         const meth = (init && init.method) || (url && url.method);
         if (stopped) return fake(429, { code: 'MF_PAUSED', message: '매쓰플랫이 막아 이 작업을 멈춤 (' + stopped + ')' });
         if (!answersProc && !twinProc) { log('정오답만 모드 — 이 작업은 매쓰플랫을 부르지 않음 (' + mp + ')'); return fake(429, { code: 'MF_PAUSED', message: '매쓰플랫은 정오답 수집만 허용 중(2026-12-05)' }); }
-        if (twinProc && twinPathOk(mp, meth)) {
+        /* 2026-12-06 — 콘텐츠 쪽이 잠겨 있으면 «학습지 만들기만 하는 작업»(rcws_make 등)은 로그인도 하지 않는다(5분마다 헛로그인하던 것) */
+        /* 2026-12-06 원장 「나눠」 — 잠금 범위가 'derivation' 이면 «쌍둥이 조회(/derivation)»만 잠그고, 쌍둥이 학습지 묶음의 나머지
+         * (학습지 만들기 · 같은 유형 문제 고르기)는 통과시킨다. 교재·적중 분석 묶음은 그대로 잠근다. */
+        const splitOk = pacedScope === 'derivation' && allow.indexOf('MF_ALLOW_TWIN_WS') >= 0;
+        const lockedHere = (q) => pacedOff && !(splitOk && twinPathOk(q, meth) && !/^\/derivation\//.test(q));
+        if (pacedOff && !splitOk && twinProc && !answersProc) return fake(429, { code: 'MF_PAUSED', message: '매쓰플랫이 막은 기능(' + pacedOff + ') — 로그인하지 않음' });
+        if (twinProc && pacedPathOk(allow, mp, meth)) {
+          /* 매쓰플랫이 콘텐츠 쪽(쌍둥이 추천 등)을 막은 적이 있으면, 원장님이 풀기(--paced-clear) 전에는 다시 부르지 않는다 */
+          if (lockedHere(mp)) return fake(429, { code: 'MF_PAUSED', message: '매쓰플랫이 막은 기능(' + pacedOff + ') — 원장 확인 전에는 부르지 않음' });
           const w = TWIN_GAP_MS - (now() - lastTwinAt); if (lastTwinAt && w > 0) await sleep(w);
           lastTwinAt = now();
           const r1 = await realFetch(url, init);
           if (r1 && (r1.status === 403 || r1.status === 429)) {
             let c = ''; try { c = ((await r1.clone().json()) || {}).code || ''; } catch (e) {}
-            stopped = c || ('HTTP_' + r1.status);
-            const s1 = await read(); Object.assign(s1, { blockedUntil: new Date(now() + 24 * 3600000).toISOString(), reason: stopped, blockedAt: new Date(now()).toISOString(), body: null, at: null }); await write(s1);
-            log('⛔ ' + stopped + ' @ ' + mp + ' — 이 작업을 멈추고 24시간 로그인하지 않음. 다시 시도하지 않는다');
+            stopped = c || ('HTTP_' + r1.status); pacedOff = stopped; pacedScope = '';
+            /* 12/6 실측: 쌍둥이 미리 받기 100개쯤에서 PROBLEM_RECOMMENDATION_BLOCKED. 콘텐츠 쪽 차단은 «그 기능만» 무기한 잠근다
+             * (pacedBlocked — 원장님이 프리윌린에 확인한 뒤 --paced-clear). 정오답 수집·채점 반영까지 24시간 세우지는 않는다. */
+            const s1 = await read(); s1.pacedBlocked = { code: stopped, at: new Date(now()).toISOString(), path: mp }; await write(s1);
+            log('⛔ ' + stopped + ' @ ' + mp + ' — 이 작업을 멈춘다. 쌍둥이·교재·적중 분석 주소는 원장 확인 전까지 부르지 않는다');
           }
           return r1;
         }
@@ -170,7 +200,12 @@ function make(realFetch, opts) {
     }
     const last = st.lastLoginAt ? Date.parse(st.lastLoginAt) : 0;
     if (last && t - last < GAP_MS) { const w = Math.min(MAX_WAIT, GAP_MS - (t - last)); log('로그인 간격 ' + Math.round(w / 1000) + '초 기다림'); await sleep(w); }
-    st = await read(); st.lastLoginAt = new Date(now()).toISOString(); st.logins = (st.logins || 0) + 1; await write(st);
+    st = await read(); st.lastLoginAt = new Date(now()).toISOString(); st.logins = (st.logins || 0) + 1;
+    /* 누가 로그인했는지 최근 300번을 남긴다 (2026-12-06 — 하루 124번 가운데 80번쯤의 출처를 못 찾았다) */
+    try { const path = require('path'); const src = path.basename((process.argv && process.argv[1]) || '?');
+      const where = process.env.GITHUB_WORKFLOW ? 'gh:' + process.env.GITHUB_WORKFLOW + '#' + (process.env.GITHUB_RUN_ID || '') : (process.env.K_SERVICE || process.env.CLOUD_RUN_JOB ? 'gcp:' + (process.env.CLOUD_RUN_JOB || process.env.K_SERVICE) : 'host:' + require('os').hostname());
+      st.who = [{ at: st.lastLoginAt, src, where }].concat(st.who || []).slice(0, 300); } catch (e) {}
+    await write(st);
     const res = await realFetch(url, init);
     let body = null; try { body = await res.clone().json(); } catch (e) { body = null; }
     if (body && BLOCK_CODES.indexOf(body.code) >= 0) {
@@ -184,7 +219,7 @@ function make(realFetch, opts) {
   }
   return { guarded, read, write };
 }
-module.exports = { make, KEY, ANSWER_PATHS, TWIN_PATHS, mfPath, answerPathOk, twinPathOk };
+module.exports = { make, KEY, ANSWER_PATHS, TWIN_PATHS, BOOK_PATHS, EXAM_PATHS, mfPath, answerPathOk, twinPathOk, pacedPathOk };
 
 /* --require 로 불렸을 때: 전역 fetch 감싸기 */
 if (require.main !== module && typeof globalThis.fetch === 'function' && !globalThis.__mfLoginGuard) {
@@ -198,10 +233,14 @@ if (require.main === module) {
   (async () => {
     const g = make(globalThis.fetch.bind(globalThis));
     const a = process.argv.slice(2), st = await g.read();
-    const show = (s) => console.log(JSON.stringify({ blockedUntil: s.blockedUntil || null, reason: s.reason || '', blockedAt: s.blockedAt || null, lastLoginAt: s.lastLoginAt || null, logins: s.logins || 0, mode: s.mode || '', tokenAt: s.at || null }, null, 1));
+    const show = (s) => console.log(JSON.stringify({ blockedUntil: s.blockedUntil || null, reason: s.reason || '', blockedAt: s.blockedAt || null, lastLoginAt: s.lastLoginAt || null, logins: s.logins || 0, mode: s.mode || '', pacedBlocked: s.pacedBlocked || null, tokenAt: s.at || null }, null, 1));
     if (a[0] === '--clear') { Object.assign(st, { blockedUntil: null, reason: '', body: null, at: null }); await g.write(st); console.log('풀었음'); }
     else if (a[0] === '--answers-only') { const on = a[1] !== 'off'; Object.assign(st, { mode: on ? 'answers-only' : '' }); if (on) Object.assign(st, { blockedUntil: null, reason: '', body: null, at: null }); await g.write(st); console.log('정오답만 모드 ' + (on ? '켬' : '끔')); }
+    else if (a[0] === '--paced-block') { st.pacedBlocked = { code: a[1] || 'MANUAL', at: new Date().toISOString() }; await g.write(st); console.log('콘텐츠 쪽 주소 잠금'); }
+    else if (a[0] === '--paced-scope') { if (!st.pacedBlocked) { console.log('잠금 없음'); return; } st.pacedBlocked.scope = a[1] === 'derivation' ? 'derivation' : ''; await g.write(st); console.log('잠금 범위: ' + (st.pacedBlocked.scope || '전체')); }
+    else if (a[0] === '--paced-clear') { st.pacedBlocked = null; await g.write(st); console.log('콘텐츠 쪽 주소 잠금 풂'); }
     else if (a[0] === '--pause') { const h = parseFloat(a[1] || '3'); Object.assign(st, { blockedUntil: new Date(Date.now() + h * 3600000).toISOString(), reason: 'MANUAL', body: null, at: null }); await g.write(st); console.log(h + '시간 멈춤'); }
+    if (a[0] === '--who') { const w = (await g.read()).who || []; const by = {}; w.forEach((x) => { const k = String(x.at).slice(0, 10) + ' ' + x.src + ' @ ' + String(x.where).replace(/#\d+$/, ''); by[k] = (by[k] || 0) + 1; }); Object.keys(by).sort().forEach((k) => console.log(String(by[k]).padStart(4) + '  ' + k)); return; }
     show(st.blockedUntil !== undefined || a.length ? await g.read() : st);
   })();
 }
