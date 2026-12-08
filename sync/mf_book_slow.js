@@ -144,5 +144,6 @@ const slim = (q) => ({ id: q.id, wpId: q.workbookProblemId || q.wpId || null, no
   if (got && store.done) { st.doneBooks.push(bid); st.cur = null; log(`[${bid}] 다 받음 — 남은 교재 ${left.length - 1}권`); }
   await sbSet('mf_bookslow_state', st);
   log(`이번 묶음 ${got}쪽 · 지금까지 ${st.fetched}쪽 · 끝난 교재 ${st.doneBooks.length}/${BOOKS.length}`);
+  if (stop) { try { require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'mf_book_slow_report.js'), '--stop'], { stdio: 'inherit', timeout: 30000 }); } catch (_) {} }   /* 멈추면 바로 텔레그램 */
   if (stop) process.exit(2);   /* 예약 실행이 빨갛게 보이게 */
 })().catch((e) => { console.error('오류:', e.message); process.exit(1); });
