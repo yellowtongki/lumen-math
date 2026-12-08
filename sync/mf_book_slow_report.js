@@ -3,6 +3,7 @@
  *   맥미니 launchd kr.lumen.mf-book-slow-report 가 하루 두 번(09:00 · 21:00) 부른다. 서버(mf_bookslow_state)만 읽는다 — 매쓰플랫 접속 없음.
  *   열쇠: sync/.env.local 의 SUPABASE_URL · SUPABASE_SERVICE_KEY · TELEGRAM_BOT_TOKEN. 받는 방은 서버의 telegram_chat(아침 보고서와 같은 방).
  *   node sync/mf_book_slow_report.js [--print]   (--print 는 보내지 않고 글만 찍는다)
+ *   node sync/mf_book_slow_report.js --note "덧붙일 글"
  *   node sync/mf_book_slow_report.js --stop      (받기가 멈췄을 때 mf_book_slow.js 가 부른다 — 바로 알림) */
 const fs = require('fs'), path = require('path');
 try { fs.readFileSync(path.join(__dirname, '.env.local'), 'utf8').split(/\r?\n/).forEach((l) => { const m = l.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/); if (m && m[2] && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2'); }); } catch (e) {}
@@ -30,9 +31,18 @@ const kst = (iso) => iso ? new Date(Date.parse(iso) + 9 * 3600e3).toISOString().
   if (!st.stop && done < BOOKS.length) {
     if (idle === null) L.push('⚠️ 아직 한 번도 받지 못했습니다(열쇠 파일·맥 예약 확인).');
     else if (idle > 150) L.push(`⚠️ ${Math.round(idle / 60)}시간째 새로 받은 것이 없습니다(맥이 잠들었거나 로그인이 안 됨).`);
-    else if (since > 0 && prev.at) { const perH = since / ((Date.now() - Date.parse(prev.at)) / 3600e3); if (perH > 0) L.push(`이 속도면 약 ${Math.ceil((TOTAL_PAGES - fetched) / perH / 24)}일 남음`); }
+    else {
+      /* 남은 날: 지난 알림 뒤 실제 속도(6시간 넘게 쟀을 때) — 아니면 계획 속도(하루 850쪽 · 첫 24시간은 절반) */
+      const hrs = prev.at ? (Date.now() - Date.parse(prev.at)) / 3600e3 : 0;
+      const perDay = (since > 0 && hrs >= 6) ? since / hrs * 24 : 850;
+      const firstLeftH = st.startedAt ? Math.max(0, 24 - (Date.now() - Date.parse(st.startedAt)) / 3600e3) : 24;
+      const days = (TOTAL_PAGES - fetched + (hrs >= 6 ? 0 : 425 * firstLeftH / 24)) / perDay;
+      const end = new Date(Date.now() + days * 86400e3 + 9 * 3600e3);
+      L.push(`남은 쪽 ${(TOTAL_PAGES - fetched).toLocaleString()} · 예상 종료 ${end.getUTCMonth() + 1}/${end.getUTCDate()}쯤 (${hrs >= 6 ? '실제 속도' : '계획 속도'} 하루 ${Math.round(perDay)}쪽)`);
+    }
   }
   if (done >= BOOKS.length) L.push('✅ 40권을 모두 받았습니다. 맥 예약을 꺼도 됩니다.');
+  const ni = process.argv.indexOf('--note'); if (ni > 0 && process.argv[ni + 1]) L.push('', process.argv[ni + 1]);
   const text = L.join('\n');
   if (PRINT) { console.log(text); return; }
   if (!TG) { log('TELEGRAM_BOT_TOKEN 이 없어 보내지 않음(sync/.env.local)'); return; }
