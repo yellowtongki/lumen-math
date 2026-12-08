@@ -442,7 +442,7 @@ let _syncTimer = null;
 let _lastSyncAt = null;
 let _pendingKeys = new Set();
 // v18-36: 진단 팝업 등에서 쓰는 버전 표기 — 한 곳만 고치면 되도록 상수화
-var APP_VER = 'v19-210';
+var APP_VER = 'v19-211';
 window.APP_VER = APP_VER;
 /* ★ v18-90: 화면에 보이는 버전 글자를 APP_VER 하나에서만 가져온다.
  * 예전에는 <title>과 왼쪽 사이드바에 버전을 손으로 적어 두었는데, 새 버전 파일을
@@ -9099,6 +9099,7 @@ function rWsGradeDetail(sh){
 function getDefaultVersionMemo(){
   return {
     lumen:[
+      {ver:'v19-211',date:'2026-12-08',stability:'ok',memo:'🌙 <b>새벽 플래너 채점이 켜 둔 학원앱에도 들어오게</b> (원장 2026-12-08 「플래너 채점도 왜 안 되었나?」). 서버는 매일 04:40에 플래너를 채점해 두는데, 학원앱은 그 결과를 «페이지를 연 뒤 한 번만» 가져갔습니다. 그래서 어제부터 켜 둔 탭에서는 오늘 새벽 채점이 «미검토»로 남았습니다. 이제 플래너 화면을 열 때 10분이 지났으면 다시 가져오고, 다른 창에 있다 돌아와도 바로 가져옵니다. 리커버리 띠·사유 단추의 글꼴 지정도 바로잡았습니다.'},
       {ver:'v19-210',date:'2026-12-04',stability:'ok',memo:'🚑 <b>리커버리 — 중3 주간테스트 점수 · 학생앱에 떴는지 한눈에</b> (원장 2026-12-04 「중3 어제 본 주간테스트 점수가 안 넘어왔다 · 학생앱 리커버리 카드는 무엇을 눌러야 뜨나? 알기 편하게」). ① 중3 주간테스트(공통수학1 쌍둥이)는 매쓰플랫에 «고등 시험» 종류로 들어와 고등학생만 세던 규칙에 걸려 빠졌습니다 → 제목에 «주간»이 든 시험은 학년과 상관없이 주간 점수로 셉니다. ② 보드 맨 위에 <b>📱 학생앱 리커버리 카드</b> 띠 — «호출 n명 중 학생앱에 뜬 학생 m명»과 바로 누르는 <b>📣 학생앱에 알리기</b>, 그리고 «① 왼쪽 ✓ 호출 → ② 주·숙 확인 → ③ 📣 알리기» 안내. ③ 호출 칸에 학생마다 <b>📱 떠 있음 / 📱 아직 / 📱 바뀜</b>(알린 뒤 사유·시간이 바뀜) 칩. 주·숙 체크만으로는 학생앱에 뜨지 않습니다.'},
       {ver:'v19-209',date:'2026-12-03',stability:'ok',memo:'🚑 <b>리커버리 사유 «주 · 숙»</b> (원장 2026-12-03 «숙제미흡도 리커버리를 부르려고 한다 · 이름 앞에 체크표시로 구분 · 학부모 안내문도 자동으로» → «추천대로 만들어»). 명단 이름 앞 체크 두 개 — <b>주</b> = 주간테스트 미달(점수로 자동), <b>숙</b> = 숙제 미흡(최근 수업 3번 중 2번 이상 60% 미만 · 원장 확인값 우선, 없으면 학생앱에서 낸 값, 안 낸 날은 0% · 결석일 제외). 누르면 끄고 켤 수 있다(손으로 바꾼 것은 노란 테두리). 숙만 해당돼도 후보 줄로 올라오고, 둘 다면 🔥. 학부모 안내문은 주만 · 숙만 · 둘 다에 맞춰 글이 바뀐다. 숙제만인 학생은 서버 리커버리 학습지를 만들지 않는다(밀린 숙제 마무리). 학생앱 알림에 사유도 함께 싣는다.'},
       {ver:'v19-208',date:'2026-12-02',stability:'ok',memo:'🔁 <b>매쓰플랫 반에 맞추기</b> (원장 2026-12-02 «매쓰플랫에서 반이름을 변경하였다 · 학원앱 업데이트하자»). 매쓰플랫의 반 이름과 반별 학생을 읽어 와 학원앱 학생의 반, 반 목록, 수업 요일을 맞춘다 — 학원앱을 켜면 한 번 스스로 적용하고 «🔁 매쓰플랫 반에 맞췄어요»라고 알린다. 12/2: M530·M7 → M730, T630 → T6, 새 반 M5·M6, 학생 16명 반 이동. 옛 기록(리포트·시험)에 적힌 반 이름은 그대로 둔다.'},
@@ -106153,7 +106154,7 @@ window.gsyCheck = function(){
 (function(){
   try {
     var css = document.createElement('style');
-    css.textContent = '.rh209-ck{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin-right:3px;border-radius:6px;border:1.5px solid #cbd5e1;background:#fff;color:#94a3b8;font:800 11px/1 inherit;cursor:pointer;padding:0;vertical-align:middle}'
+    css.textContent = '.rh209-ck{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin-right:3px;border-radius:6px;border:1.5px solid #cbd5e1;background:#fff;color:#94a3b8;font-family:inherit;font-size:11px;font-weight:800;line-height:1;cursor:pointer;padding:0;vertical-align:middle}'
       + '.rh209-ck.t.on{background:#ea580c;border-color:#ea580c;color:#fff}.rh209-ck.h.on{background:#7c3aed;border-color:#7c3aed;color:#fff}'
       + '.rh209-ck.man{box-shadow:0 0 0 2px #fde68a}.rh209-ck:focus-visible{outline:2px solid #1d4ed8;outline-offset:1px}'
       + '.rb174-pill.rh209-hw{background:#f5f3ff;color:#6d28d9;border:1px solid #ddd6fe}.rb174-pill.rh209-hw.on{background:#ede9fe;color:#5b21b6;border-color:#a78bfa}';
@@ -106363,7 +106364,7 @@ if (typeof rRecovery === 'function') rRecovery = (function(orig){ return functio
     css.textContent = '.rp210{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 10px;padding:10px 12px;border-radius:12px;border:1.5px solid #fecaca;background:#fff7f7}'
       + '.rp210.ok{border-color:#bbf7d0;background:#f0fdf4}.rp210.none{border-color:#e2e8f0;background:#f8fafc}'
       + '.rp210-t{font-weight:900;color:#0d2240;font-size:13px}.rp210-s{font-weight:800;font-size:12.5px;color:#b91c1c}.rp210.ok .rp210-s{color:#15803d}.rp210.none .rp210-s{color:#64748b}'
-      + '.rp210-go{border:none;border-radius:9px;padding:7px 12px;background:#dc2626;color:#fff;font:900 12.5px/1 inherit;cursor:pointer}.rp210.ok .rp210-go{background:#fff;color:#15803d;border:1.5px solid #86efac}'
+      + '.rp210-go{border:none;border-radius:9px;padding:7px 12px;background:#dc2626;color:#fff;font-family:inherit;font-size:12.5px;font-weight:900;line-height:1;cursor:pointer}.rp210.ok .rp210-go{background:#fff;color:#15803d;border:1.5px solid #86efac}'
       + '.rp210-go:focus-visible{outline:2px solid #1d4ed8;outline-offset:2px}'
       + '.rp210-steps{flex-basis:100%;display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11.5px;font-weight:700;color:#475569}.rp210-steps b{color:#0d2240}'
       + '.rb174-pill.rp210-on{background:#ecfdf5;color:#15803d;border:1px solid #bbf7d0}.rb174-pill.rp210-no{background:#fef2f2;color:#b91c1c;border:1px solid #fecaca}.rb174-pill.rp210-ch{background:#fffbeb;color:#b45309;border:1px solid #fde68a}';
@@ -106443,7 +106444,33 @@ if (typeof rRecovery === 'function') rRecovery = (function(orig){ return functio
 }; })(rRecovery);
 
 /* ═══════════════════════════════════════════════════════════════════
- * v19-35~210: 📚 기출 분석 + 🎯 시험 대비 — 기준을 «수학비서 기출 DB»로 (docs/exam_prep_contract.md §8)
+ * v19-211: 🌙 새벽 플래너 채점 — 켜 둔 학원앱에도 들어오게 (원장 2026-12-08 「플래너 채점도 왜 안 되었나?」)
+ *  [까닭] 서버(구글 04:40)는 12/7 세트 21개를 다 채점했는데, 학원앱은 새벽 결과를 «페이지를 연 뒤 한 번만»
+ *         가져갔다(_plannerNightAdopted). 어제부터 켜 둔 탭에는 오늘 새벽 결과가 안 들어와 «미검토»로 남았다.
+ *  [고침] ① 플래너 화면을 열 때 마지막으로 가져온 지 10분이 지났으면 다시 가져온다
+ *         ② 탭을 다시 볼 때(다른 창에 있다 돌아올 때) 플래너 화면이면 바로 다시 가져온다
+ *  ※ 이미 분석·승인한 세트는 그대로 둔다(바탕 함수 규칙). 바탕 함수는 감싸기만 한다.
+ * ═══════════════════════════════════════════════════════════════════ */
+var PN211 = { at: 0 };
+if (typeof adoptOvernightPlannerResults === 'function') adoptOvernightPlannerResults = (function(orig){ return function(){
+  if (Date.now() - PN211.at > 10 * 60000) { try { _plannerNightAdopted = false; } catch(e){} }
+  if (!_plannerNightAdopted) PN211.at = Date.now();
+  return orig.apply(this, arguments);
+}; })(adoptOvernightPlannerResults);
+try {
+  document.addEventListener('visibilitychange', function(){
+    if (document.hidden) return;
+    var onPl = false; try { onPl = /planner/.test(String(location.hash || '')) || (typeof VIEW !== 'undefined' && /planner/i.test(String(VIEW))); } catch(e){}
+    if (!onPl || Date.now() - PN211.at < 60000) return;
+    PN211.at = 0;
+    Promise.resolve(adoptOvernightPlannerResults()).then(function(n){
+      if (n > 0) { try { plToast('🌙 새벽 자동 분석 ' + n + '세트를 가져왔어요 — 검토 후 승인해 주세요'); } catch(e){} try { render(); } catch(e){} }
+    });
+  });
+} catch(e){}
+
+/* ═══════════════════════════════════════════════════════════════════
+ * v19-35~211: 📚 기출 분석 + 🎯 시험 대비 — 기준을 «수학비서 기출 DB»로 (docs/exam_prep_contract.md §8)
  * 원장 결정 2026-09-23: 「단원·유형 기준은 수학비서. 이미지 넣어도 된다. 매쓰플랫 접속은 새벽에만. 옥길중부터」
  *
  *  자료 세 겹
