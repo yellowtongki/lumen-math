@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+/* sync/.env.local 이 있으면 읽는다 (맥미니용 · 깃에 안 올라감 — MATHFLAT_ID=… 한 줄씩). 안전장치보다 먼저 읽어야 한다 */
+try { require('fs').readFileSync(require('path').join(__dirname, '.env.local'), 'utf8').split(/\r?\n/).forEach((l) => { const m = l.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/); if (m && m[2] && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2'); }); } catch (e) {}
 process.env.MF_ALLOW_BOOK = '1';   /* 안전장치의 «교재 쪽» 주소(BOOK_PATHS)만 부른다 — 쌍둥이·적중 분석 주소는 못 부른다 */
 try { require('./mf_login_guard.js'); } catch (e) {}   /* 🛡 로그인 줄이기 + 403·429 가 오면 콘텐츠 쪽 잠금 */
 /* 📗 교재 문항 목록을 «천천히» 받기 (2026-12-08 원장 「추천대로 돌려줘」 · 프리윌린 답 「천천히면 가능」 — 원장 전달)
@@ -16,6 +18,9 @@ try { require('./mf_login_guard.js'); } catch (e) {}   /* 🛡 로그인 줄이�
  * [저장] lumen_store.mf_bookslow_<bid> = { bid, title, updated, done, pages: { <pid>: { title, problems:[…] } } }
  *        lumen_store.mf_bookslow_state  = { startedAt, lastFetchAt, nextAt, runs, fetched, cur, doneBooks, stop }
  *        학원앱이 쓰는 mf_textbook_* · mf_bookbank_index 는 건드리지 않는다.
+ * [어디서] 2026-12-08 밤 원장 「맥미니예약」 — GitHub 예약이 몇 시간씩 밀려 맥미니 launchd 로 옮겼다
+ *          (~/Library/LaunchAgents/kr.lumen.mf-book-slow.plist · 5분마다 · 기록 ~/Library/Logs/lumen-mf-book-slow.log).
+ *          비밀값은 sync/.env.local(깃에 안 올라감). GitHub 워크플로는 손으로 돌리기(workflow_dispatch)만 남겼다.
  * 쓰는 법: node sync/mf_book_slow.js            (예약이 부른다)
  *          node sync/mf_book_slow.js --status   (진행 상황만 · 매쓰플랫 안 부름)
  *          node sync/mf_book_slow.js --dry      (무엇을 받을지만 · 매쓰플랫 안 부름 · 저장 안 함)
@@ -80,7 +85,7 @@ const slim = (q) => ({ id: q.id, wpId: q.workbookProblemId || q.wpId || null, no
   page: q.page != null ? q.page : (q.pageNumber != null ? q.pageNumber : null), answer: (q.answer && q.answer !== '.') ? String(q.answer).slice(0, 80) : null });
 
 (async () => {
-  if (!SB || !SKEY) { console.error('SUPABASE_URL · SUPABASE_SERVICE_KEY 가 필요합니다'); process.exit(1); }
+  if (!SB || !SKEY || (!ID && !DRY && !STATUS && !RESUME) || (!PW && !DRY && !STATUS && !RESUME)) { log('비밀값이 아직 없다(sync/.env.local 의 SUPABASE_URL · SUPABASE_SERVICE_KEY · MATHFLAT_ID · MATHFLAT_PASSWORD) — 아무것도 하지 않고 끝낸다'); return; }
   const st = (await sbGet('mf_bookslow_state')) || {};
   st.doneBooks = st.doneBooks || []; st.runs = st.runs || 0; st.fetched = st.fetched || 0;
   if (RESUME) { st.stop = null; await sbSet('mf_bookslow_state', st); log('stop 지움 — 다음 예약부터 다시 받는다'); return; }
