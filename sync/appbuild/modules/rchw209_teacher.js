@@ -13,7 +13,7 @@
 (function(){
   try {
     var css = document.createElement('style');
-    css.textContent = '.rh209-ck{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin-right:3px;border-radius:6px;border:1.5px solid #cbd5e1;background:#fff;color:#94a3b8;font:800 11px/1 inherit;cursor:pointer;padding:0;vertical-align:middle}'
+    css.textContent = '.rh209-ck{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin-right:3px;border-radius:6px;border:1.5px solid #cbd5e1;background:#fff;color:#94a3b8;font-family:inherit;font-size:11px;font-weight:800;line-height:1;cursor:pointer;padding:0;vertical-align:middle}'
       + '.rh209-ck.t.on{background:#ea580c;border-color:#ea580c;color:#fff}.rh209-ck.h.on{background:#7c3aed;border-color:#7c3aed;color:#fff}'
       + '.rh209-ck.man{box-shadow:0 0 0 2px #fde68a}.rh209-ck:focus-visible{outline:2px solid #1d4ed8;outline-offset:1px}'
       + '.rb174-pill.rh209-hw{background:#f5f3ff;color:#6d28d9;border:1px solid #ddd6fe}.rb174-pill.rh209-hw.on{background:#ede9fe;color:#5b21b6;border-color:#a78bfa}';
