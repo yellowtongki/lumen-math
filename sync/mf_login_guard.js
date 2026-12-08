@@ -67,7 +67,7 @@ const TWIN_PATHS = [
   { re: /^\/concept\/chips$/, m: ['GET'] },
 ];
 const TWIN_GAP_MS = Number(process.env.MFG_TWIN_GAP_MS || 3000);
-const IMG_RE = /^https?:\/\/[a-z0-9-]*contents[a-z0-9-]*\.mathflat\.com\/[^?#]*\.(png|jpe?g|webp|gif|svg)(\?|#|$)/i;   /* 문제 그림 서버의 그림 파일 */
+const IMG_RE = /^https?:\/\/[a-z0-9.-]*\bmathflat\.com\/[^?#]*\.(png|jpe?g|webp|gif|svg)(\?|#|$)/i;   /* 매쓰플랫의 그림 파일(문제 그림 서버 · 올린 시험지를 자른 문항 그림) — 12/8 밤: 문항 그림이 다른 서버에 있어 22문항 모두 그림 없이 끝남 → 서버 이름을 가리지 않고 그림 파일이면 통과 */
 const IMG_GAP_MS = Math.max(500, Number(process.env.MFG_IMG_GAP_MS || 1000));
 /* 📗 배정 교재 채점 준비 (2026-12-06 원장 「9번·12번 켜」) — MF_ALLOW_BOOK=1 (정기 수집의 새벽 회차만).
  *   학생에게 배정한 교재의 «곧 풀 쪽» 정답(학생앱 채점용)과 교재 이름·단원 차례. 한 번에 BOOKANS_PAGE_CAP 쪽까지만. */
