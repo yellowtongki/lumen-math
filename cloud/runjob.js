@@ -15,6 +15,10 @@ const JOBS = {
     ['플래너 채점', ['sync/planner_night_grader.js', '--days', '7', '--max', '60']],
     ['연속 기록 랭킹판', ['sync/streak_board.js']],
   ] },
+  // 한국시간 04:50 — 울트라 초안 · 녹음 주제  (.github/workflows/ultra-night.yml 에서 옮김 · 2026-12-08 원장 «울트라 초안 구글로»)
+  //   GitHub 예약이 5~6시간씩 늦거나 안 돌아 초안이 빈 날이 생겼다(12/5~8). 수학비서 → 매쓰플랫 학습지 단계는 뺐다
+  //   (매쓰플랫 «정오답만» 안전장치가 어차피 막는 길 — 다시 쓰려면 원장 확인 뒤 따로).
+  'ultra-night': { lockMin: 90, steps: [['울트라 초안 · 녹음 주제', ['sync/ultra_night_writer.js', '--days', '7', '--max', '60']]] },
   // 한국시간 06:30 — 새벽 채점이 돌았는지 보고 안 됐으면 텔레그램 (watch-test = 시험 메시지)
   'watch': { lockMin: 5, steps: [['새벽 작업 감시', ['sync/job_watch.js']]] },
   // 15분마다 — 학생앱 채점 → 매쓰플랫 반영 결과 알림 (매쓰플랫에는 접속 안 함)
@@ -91,6 +95,9 @@ function freshCode() {
   const prev = (await get(beatKey).catch(() => null)) || {};
   await put(beatKey, { at: new Date().toISOString(), ok, sec: Math.round((Date.now() - t0) / 1000), steps: res,
     where: 'gcloud', code: root === '/app' ? 'box' : 'main', lastOk: ok ? new Date().toISOString() : (prev.lastOk || null) }).catch(() => {});
+  if (name === 'ultra-night' && !ok && process.env.TELEGRAM_BOT_TOKEN) {   // 울트라 초안 실패만 바로
+    try { const { send } = require('./tglib'); await send('⚠️ 울트라 초안 · 녹음 주제 새벽 작성에 실패했어요.\nClaude 에게 «울트라 초안 확인»이라고 말해 주세요.'); } catch (e) {}
+  }
   if (name === 'planner-night' && !ok && process.env.TELEGRAM_BOT_TOKEN) {   // 새벽 채점 실패만 바로 (성공은 07:30 아침 보고서에)
     try { const { send, nightSummary } = require('./tglib'); const s = await nightSummary(); await send((ok ? '✅ 새벽 채점 끝\n' : '⚠️ 새벽 채점 — 실패한 단계 있음\n') + s.text); } catch (e) { console.log('텔레그램 보내기 실패', e.message); }
   }
