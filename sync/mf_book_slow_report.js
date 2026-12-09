@@ -32,11 +32,11 @@ const kst = (iso) => iso ? new Date(Date.parse(iso) + 9 * 3600e3).toISOString().
     if (idle === null) L.push('⚠️ 아직 한 번도 받지 못했습니다(열쇠 파일·맥 예약 확인).');
     else if (idle > 150) L.push(`⚠️ ${Math.round(idle / 60)}시간째 새로 받은 것이 없습니다(맥이 잠들었거나 로그인이 안 됨).`);
     else {
-      /* 남은 날: 지난 알림 뒤 실제 속도(6시간 넘게 쟀을 때) — 아니면 계획 속도(하루 850쪽 · 첫 24시간은 절반) */
+      /* 남은 날: 지난 알림 뒤 실제 속도(6시간 넘게 쟀을 때) — 아니면 계획 속도(하루 1,700쪽 — 12/9 올림) */
       const hrs = prev.at ? (Date.now() - Date.parse(prev.at)) / 3600e3 : 0;
-      const perDay = (since > 0 && hrs >= 6) ? since / hrs * 24 : 850;
+      const perDay = (since > 0 && hrs >= 6) ? since / hrs * 24 : 1700;
       const firstLeftH = st.startedAt ? Math.max(0, 24 - (Date.now() - Date.parse(st.startedAt)) / 3600e3) : 24;
-      const days = (TOTAL_PAGES - fetched + (hrs >= 6 ? 0 : 425 * firstLeftH / 24)) / perDay;
+      const days = (TOTAL_PAGES - fetched) / perDay;
       const end = new Date(Date.now() + days * 86400e3 + 9 * 3600e3);
       L.push(`남은 쪽 ${(TOTAL_PAGES - fetched).toLocaleString()} · 예상 종료 ${end.getUTCMonth() + 1}/${end.getUTCDate()}쯤 (${hrs >= 6 ? '실제 속도' : '계획 속도'} 하루 ${Math.round(perDay)}쪽)`);
     }

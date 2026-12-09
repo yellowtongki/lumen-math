@@ -11,6 +11,7 @@ try { require('./mf_login_guard.js'); } catch (e) {}   /* 🛡 로그인 줄이�
  *        2026-12-08 원장 「같은 시간간격으로 하지말고 변화를 주어라. 24,23,27분 등으로」 → 묶음 사이를 19~28분에서 매번 새로 뽑는다
  *        (state.nextAt). 예약은 5분마다 깨어나 nextAt 이 지났을 때만 받는다. 첫 24시간은 그 두 배 — 절반 속도.
  *        ≈ 하루 800~900쪽 · 로그인 60번 아래 · 7,156쪽 = 8~9일.
+ *        2026-12-09 원장 「추천 속도로」 → 묶음 사이 9~14분, 첫날 절반 규칙 없앰. ≈ 하루 1,700쪽(시간당 문항 400개 안팎) · 12/13쯤 끝. 묶음 크기·쪽 사이는 그대로.
  * [멈춤] 403·429·막는 코드가 한 번이라도 오면 stop 을 적고 다시는 부르지 않는다(원장님이 확인한 뒤 --resume).
  *        401(열쇠 만료)이면 그 묶음만 끝낸다. 그 밖의 오류가 두 번이면 그 묶음을 끝낸다.
  * [받는 것] GET /workbook/{bid}/page/{pid}?size=300 하나뿐. 쪽 id 는 서버의 mf_bookans_<bid> 에서 읽는다(매쓰플랫에 묻지 않음).
@@ -35,7 +36,7 @@ const A = process.argv.slice(2), DRY = A.includes('--dry'), STATUS = A.includes(
 const rnd = (a, b) => a + Math.random() * (b - a);
 const PER_RUN = Math.round(rnd(13, 17));                 /* 묶음 크기도 매번 다르게 */
 const gapMs = () => Math.round(rnd(16, 25) * 1000);      /* 쪽 사이 16~25초 — 15초 아래로는 내리지 않는다 */
-const nextGapMin = (firstDay) => (firstDay ? 2 : 1) * rnd(19, 28);   /* 묶음 사이 19~28분(첫날 38~56분) */
+const nextGapMin = () => rnd(9, 14);   /* 묶음 사이 9~14분 — 2026-12-09 원장 「추천 속도로」(전에는 19~28분 · 첫날 두 배). 5분마다 깨어나므로 실제로는 10~15분 */
 const RUN_BUDGET_MS = 5.5 * 60000;                                             /* 열쇠 만료(6분) 전에 끝낸다 */
 const BOOKS = JSON.parse(fs.readFileSync(path.join(__dirname, 'mf_book_slow_list.json'), 'utf8'));
 const sbH = { apikey: SKEY, authorization: `Bearer ${SKEY}`, 'content-type': 'application/json' };
@@ -98,7 +99,7 @@ const slim = (q) => ({ id: q.id, wpId: q.workbookProblemId || q.wpId || null, no
   if (guard.blockedUntil && Date.parse(guard.blockedUntil) > Date.now()) { log('로그인 멈춤 중(~' + guard.blockedUntil + ') — 쉰다'); return; }
   const now = Date.now();
   const firstDay = !st.startedAt || now - Date.parse(st.startedAt) < 24 * 3600000;
-  if (st.nextAt && now < Date.parse(st.nextAt)) { log(`다음 묶음은 ${st.nextAt} 뒤${firstDay ? ' (첫날 절반 속도)' : ''} — 쉰다`); return; }
+  if (st.nextAt && now < Date.parse(st.nextAt)) { log(`다음 묶음은 ${st.nextAt} 뒤 — 쉰다`); return; }
   if (st.lastFetchAt && now - Date.parse(st.lastFetchAt) < 15 * 60000) { log('앞 묶음에서 15분이 안 지남 — 쉰다'); return; }
 
   const bid = left[0];
