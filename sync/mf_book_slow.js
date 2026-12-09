@@ -100,7 +100,7 @@ const slim = (q) => ({ id: q.id, wpId: q.workbookProblemId || q.wpId || null, no
   const now = Date.now();
   const firstDay = !st.startedAt || now - Date.parse(st.startedAt) < 24 * 3600000;
   if (st.nextAt && now < Date.parse(st.nextAt)) { log(`다음 묶음은 ${st.nextAt} 뒤 — 쉰다`); return; }
-  if (st.lastFetchAt && now - Date.parse(st.lastFetchAt) < 15 * 60000) { log('앞 묶음에서 15분이 안 지남 — 쉰다'); return; }
+  if (st.lastFetchAt && now - Date.parse(st.lastFetchAt) < 8 * 60000) { log('앞 묶음에서 8분이 안 지남 — 쉰다'); return; }
 
   const bid = left[0];
   const ans = await sbGet('mf_bookans_' + bid);
