@@ -42,6 +42,15 @@ const kst = (iso) => iso ? new Date(Date.parse(iso) + 9 * 3600e3).toISOString().
     }
   }
   if (done >= BOOKS.length) L.push('✅ 40권을 모두 받았습니다. 맥 예약을 꺼도 됩니다.');
+  /* 🔔 거절 알림 (2026-12-10 원장 「거절 알림 넣고」) — 안전장치(mf_login_guard)가 매쓰플랫에 보내지 않고 돌려보낸 요청을 지난 알림 뒤 것만 묶어 적는다 */
+  if (!STOP) {
+    const rj = (((await kv('mf_guard_rejects')) || {}).items || []).filter((x) => !prev.at || Date.parse(x.at) > Date.parse(prev.at));
+    if (rj.length) {
+      const by = {}; rj.forEach((x) => { const k = x.src + ' · ' + (x.code === 'MF_CONTENT_BLOCKED' ? '허락 안 된 주소' : (x.why || x.code)); (by[k] = by[k] || { n: 0, last: x.at }).n++; });
+      L.push('', `🔕 안전장치가 돌려보낸 요청 ${rj.length}건 (매쓰플랫이 막은 것이 아니라 우리 쪽에서 안 보낸 것)`);
+      Object.keys(by).slice(0, 6).forEach((k) => L.push(`· ${k} ×${by[k].n} (마지막 ${kst(by[k].last)})`));
+    }
+  }
   const ni = process.argv.indexOf('--note'); if (ni > 0 && process.argv[ni + 1]) L.push('', process.argv[ni + 1]);
   const text = L.join('\n');
   if (PRINT) { console.log(text); return; }

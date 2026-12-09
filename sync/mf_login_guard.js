@@ -120,6 +120,28 @@ function make(realFetch, opts) {
         body: JSON.stringify([{ key: KEY, value: v, updated_at: new Date(now()).toISOString() }]) });
     } catch (e) {}
   }
+  /* 🔔 거절 기록 (2026-12-10 원장 「거절 알림 넣고」) — 이 안전장치가 매쓰플랫에 보내지 않고 돌려보낸 요청을 서버(mf_guard_rejects)에 남긴다.
+   *   매쓰플랫이 막은 것이 아니라 «우리 쪽에서 안 보낸 것»이라 멈춤 알림이 안 나가고, 다른 세션은 429 로만 보여 헷갈렸다(12/9 밤).
+   *   작업 하나에서 같은 까닭·같은 주소 갈래는 한 번만 적는다. 최근 100건. 알림은 sync/mf_book_slow_report.js 가 묶어 보낸다. */
+  const REJ_KEY = 'mf_guard_rejects', rejSeen = {};
+  async function rej(mp, status, body) {
+    if (opts.rejectLog && SB && SK) {
+      try {
+        const pathKey = String(mp || '').split('/').slice(0, 3).join('/'), k = (body && body.code) + '|' + pathKey;
+        if (!rejSeen[k]) {
+          rejSeen[k] = 1;
+          const path = require('path'), src = path.basename((process.argv && process.argv[1]) || '?');
+          const where = process.env.GITHUB_WORKFLOW ? 'gh:' + process.env.GITHUB_WORKFLOW : (process.env.K_SERVICE || process.env.CLOUD_RUN_JOB ? 'gcp:' + (process.env.CLOUD_RUN_JOB || process.env.K_SERVICE) : 'host:' + require('os').hostname());
+          const r = await realFetch(SB + '/rest/v1/lumen_store?key=eq.' + REJ_KEY + '&select=value', { headers: H });
+          const j = r.ok ? await r.json() : []; let v = j && j[0] && j[0].value; if (typeof v === 'string') { try { v = JSON.parse(v); } catch (e) { v = null; } }
+          const items = [{ at: new Date(now()).toISOString(), src, where, status, code: (body && body.code) || '', why: String((body && body.message) || '').slice(0, 80), path: pathKey }].concat((v && v.items) || []).slice(0, 100);
+          await realFetch(SB + '/rest/v1/lumen_store?on_conflict=key', { method: 'POST', headers: Object.assign({}, H, { Prefer: 'resolution=merge-duplicates' }),
+            body: JSON.stringify([{ key: REJ_KEY, value: { items }, updated_at: new Date(now()).toISOString() }]) });
+        }
+      } catch (e) {}
+    }
+    return fake(status, body);
+  }
   function fake(status, body) {
     const txt = JSON.stringify(body);
     return { ok: status >= 200 && status < 300, status, headers: { get: () => 'application/json' }, json: async () => JSON.parse(txt), text: async () => txt, clone() { return fake(status, body); } };
@@ -157,28 +179,28 @@ function make(realFetch, opts) {
       if (modeCache === undefined) { const s0 = await read(); modeCache = s0.mode || ''; if (s0.pacedBlocked && s0.pacedBlocked.code) { pacedOff = s0.pacedBlocked.code; pacedScope = s0.pacedBlocked.scope || ''; } }
       if (modeCache === 'answers-only') {
         const meth = (init && init.method) || (url && url.method);
-        if (stopped) return fake(429, { code: 'MF_PAUSED', message: '매쓰플랫이 막아 이 작업을 멈춤 (' + stopped + ')' });
+        if (stopped) return await rej(mp, 429, { code: 'MF_PAUSED', message: '매쓰플랫이 막아 이 작업을 멈춤 (' + stopped + ')' });
         /* 🖼 문제 그림 (2026-12-08 원장 「이전 학원앱 방식으로 되돌려라 · 시험지 분석사용에 대한 허가는 받았다」)
          *   적중 분석(MF_ALLOW_EXAM) 작업만, 그림 서버(…contents….mathflat.com)의 그림 파일 GET 만 통과시킨다 — 후보 그림을 못 받으면 대조가 0건이 된다(12/8 실측).
          *   그림 사이 IMG_GAP_MS(1초). 그림 서버의 403·404 는 «그 그림이 없음»이라 잠그지 않는다. 429 만 이 작업을 멈춘다. */
         if (IMG_RE.test(String((url && url.url) || url || ''))) {
-          if (allow.indexOf('MF_ALLOW_EXAM') < 0 || String(meth || 'GET').toUpperCase() !== 'GET') { log('⛔ 그림 주소 막음(적중 분석 작업이 아님)'); return fake(403, { code: 'MF_CONTENT_BLOCKED', message: '정오답만 모드에서 부를 수 없는 그림 주소' }); }
+          if (allow.indexOf('MF_ALLOW_EXAM') < 0 || String(meth || 'GET').toUpperCase() !== 'GET') { log('⛔ 그림 주소 막음(적중 분석 작업이 아님)'); return await rej(mp, 403, { code: 'MF_CONTENT_BLOCKED', message: '정오답만 모드에서 부를 수 없는 그림 주소' }); }
           const wi = IMG_GAP_MS - (now() - lastImgAt); if (lastImgAt && wi > 0) await sleep(wi);
           lastImgAt = now();
           const ri = await realFetch(url, init);
           if (ri && ri.status === 429) { stopped = 'IMG_429'; log('⛔ 그림 서버 429 — 이 작업을 멈춘다'); }
           return ri;
         }
-        if (!answersProc && !twinProc) { log('정오답만 모드 — 이 작업은 매쓰플랫을 부르지 않음 (' + mp + ')'); return fake(429, { code: 'MF_PAUSED', message: '매쓰플랫은 정오답 수집만 허용 중(2026-12-05)' }); }
+        if (!answersProc && !twinProc) { log('정오답만 모드 — 이 작업은 매쓰플랫을 부르지 않음 (' + mp + ')'); return await rej(mp, 429, { code: 'MF_PAUSED', message: '매쓰플랫은 정오답 수집만 허용 중(2026-12-05)' }); }
         /* 2026-12-06 — 콘텐츠 쪽이 잠겨 있으면 «학습지 만들기만 하는 작업»(rcws_make 등)은 로그인도 하지 않는다(5분마다 헛로그인하던 것) */
         /* 2026-12-06 원장 「나눠」 — 잠금 범위가 'derivation' 이면 «쌍둥이 조회(/derivation)»만 잠그고, 쌍둥이 학습지 묶음의 나머지
          * (학습지 만들기 · 같은 유형 문제 고르기)는 통과시킨다. 교재·적중 분석 묶음은 그대로 잠근다. */
         const splitOk = pacedScope === 'derivation' && allow.indexOf('MF_ALLOW_TWIN_WS') >= 0;
         const lockedHere = (q) => pacedOff && !(splitOk && twinPathOk(q, meth) && !/^\/derivation\//.test(q));
-        if (pacedOff && !splitOk && twinProc && !answersProc) return fake(429, { code: 'MF_PAUSED', message: '매쓰플랫이 막은 기능(' + pacedOff + ') — 로그인하지 않음' });
+        if (pacedOff && !splitOk && twinProc && !answersProc) return await rej(mp, 429, { code: 'MF_PAUSED', message: '매쓰플랫이 막은 기능(' + pacedOff + ') — 로그인하지 않음' });
         if (twinProc && pacedPathOk(allow, mp, meth)) {
           /* 매쓰플랫이 콘텐츠 쪽(쌍둥이 추천 등)을 막은 적이 있으면, 원장님이 풀기(--paced-clear) 전에는 다시 부르지 않는다 */
-          if (lockedHere(mp)) return fake(429, { code: 'MF_PAUSED', message: '매쓰플랫이 막은 기능(' + pacedOff + ') — 원장 확인 전에는 부르지 않음' });
+          if (lockedHere(mp)) return await rej(mp, 429, { code: 'MF_PAUSED', message: '매쓰플랫이 막은 기능(' + pacedOff + ') — 원장 확인 전에는 부르지 않음' });
           const w = TWIN_GAP_MS - (now() - lastTwinAt); if (lastTwinAt && w > 0) await sleep(w);
           lastTwinAt = now();
           const r1 = await realFetch(url, init);
@@ -192,7 +214,7 @@ function make(realFetch, opts) {
           }
           return r1;
         }
-        if (!answerPathOk(mp, meth)) { log('⛔ 콘텐츠 주소 막음 ' + mp); return fake(403, { code: 'MF_CONTENT_BLOCKED', message: '정오답만 모드에서 부를 수 없는 주소 ' + mp }); }
+        if (!answerPathOk(mp, meth)) { log('⛔ 콘텐츠 주소 막음 ' + mp); return await rej(mp, 403, { code: 'MF_CONTENT_BLOCKED', message: '정오답만 모드에서 부를 수 없는 주소 ' + mp }); }
       }
     }
     if (!SB || !SK || process.env.MFG_OFF === '1') return realFetch(url, init);
@@ -205,7 +227,7 @@ function make(realFetch, opts) {
     let st = await read(); const t = now();
     if (st.blockedUntil && Date.parse(st.blockedUntil) > t) {
       log('멈춤 중 — ' + st.reason + ' · ' + st.blockedUntil + ' 까지 로그인하지 않음');
-      return fake(429, { code: 'MF_PAUSED', message: '매쓰플랫 로그인 멈춤(' + (st.reason || '') + ') ~' + st.blockedUntil });
+      return await rej(mp, 429, { code: 'MF_PAUSED', message: '매쓰플랫 로그인 멈춤(' + (st.reason || '') + ') ~' + st.blockedUntil });
     }
     if (st.body && st.body.accessToken && st.at && t - Date.parse(st.at) < REUSE_MS) {
       log('최근 열쇠 같이 씀 (' + Math.round((t - Date.parse(st.at)) / 1000) + '초 전 로그인)');
@@ -236,7 +258,7 @@ module.exports = { make, KEY, ANSWER_PATHS, TWIN_PATHS, BOOK_PATHS, EXAM_PATHS, 
 
 /* --require 로 불렸을 때: 전역 fetch 감싸기 */
 if (require.main !== module && typeof globalThis.fetch === 'function' && !globalThis.__mfLoginGuard) {
-  const g = make(globalThis.fetch.bind(globalThis));
+  const g = make(globalThis.fetch.bind(globalThis), { rejectLog: true });
   globalThis.__mfLoginGuard = true;
   globalThis.fetch = (u, i) => g.guarded(u, i);
 }
@@ -244,7 +266,7 @@ if (require.main !== module && typeof globalThis.fetch === 'function' && !global
 /* 직접 실행: 상태 보기 · 풀기 · 멈추기 */
 if (require.main === module) {
   (async () => {
-    const g = make(globalThis.fetch.bind(globalThis));
+    const g = make(globalThis.fetch.bind(globalThis), { rejectLog: true });
     const a = process.argv.slice(2), st = await g.read();
     const show = (s) => console.log(JSON.stringify({ blockedUntil: s.blockedUntil || null, reason: s.reason || '', blockedAt: s.blockedAt || null, lastLoginAt: s.lastLoginAt || null, logins: s.logins || 0, mode: s.mode || '', pacedBlocked: s.pacedBlocked || null, tokenAt: s.at || null }, null, 1));
     if (a[0] === '--clear') { Object.assign(st, { blockedUntil: null, reason: '', body: null, at: null }); await g.write(st); console.log('풀었음'); }
