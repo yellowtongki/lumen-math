@@ -1,0 +1,152 @@
+<title>하루 문제량 계산기</title>
+<meta name="claude:search" content="문제집 이름과 기간을 넣으면 하루에 풀어야 할 문제 수를 계산하는 학원용 도구. 학생마다 문제집을 고르고 개념원리 본문·연습문제 STEP1·STEP2처럼 부분을 넣거나 뺄 수 있다. 쉬는 요일과 방학 기간을 빼고 공부하는 날 수로 나눠 하루 분량과 책별 진도를 보여준다. 숙제 분량 계산기, 학습 계획표.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work, 학원 원장이 학생마다 매일 쓰는 계산 도구
+   IDEA 시간표판(Swiss timetable): 큰 숫자가 걸린 왼쪽 칸, 굵은 윗줄
+   PICTURE 하루 문제 수 큰 숫자 + 책별 막대(하루 몫, 끝나는 날)
+   COLOUR 흰 바탕, 검정 글자, 루멘 파랑 #215acd, 신호 빨강 #e4002b
+   TYPE Archivo 112/800 숫자 + Noto Sans KR
+   LAYOUT 노트북: 왼쪽 입력 / 오른쪽 결과 고정. 폰: 결과 위, 입력 아래 */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0f12);--ink:light-dark(#111,#eef0f4);--mut:light-dark(#5b6170,#9aa1b0);--line:light-dark(#d9dce3,#2a2e37);--soft:light-dark(#f3f5fa,#171a21);--blue:light-dark(#215acd,#6f9bff);--red:light-dark(#e4002b,#ff5a74)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:24px 48px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+header{border-top:8px solid var(--ink);padding-top:14px;display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between}
+h1{font:800 clamp(28px,4vw,42px)/1.05 "Noto Sans KR";letter-spacing:-.02em;margin:0}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tab{border:1.5px solid var(--ink);background:none;color:var(--ink);padding:7px 12px;font:600 14px "Noto Sans KR";cursor:pointer;border-radius:3px}
+.tab.on{background:var(--ink);color:var(--bg)}
+.grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;margin-top:20px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.res{order:-1}}
+.panel{border-top:3px solid var(--ink);padding-top:12px}
+h2{font:800 17px "Noto Sans KR";margin:0 0 10px}
+label{display:block;font-size:13px;color:var(--mut);margin-bottom:3px}
+input,select{font:16px "Noto Sans KR";color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:4px;padding:7px 9px;width:100%}
+input:focus,select:focus{outline:2px solid var(--blue);border-color:var(--blue)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:10px;margin-bottom:12px}
+.days{display:flex;gap:5px;flex-wrap:wrap}
+.days button{width:40px;height:40px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:4px;font:600 15px "Noto Sans KR";cursor:pointer}
+.days button.off{background:var(--red);border-color:var(--red);color:#fff}
+.brk{display:flex;gap:6px;align-items:center;margin-bottom:6px;flex-wrap:wrap}.brk input{width:auto;flex:1 1 8em}
+.btn{border:1.5px solid var(--blue);background:var(--blue);color:#fff;padding:8px 14px;font:600 14px "Noto Sans KR";border-radius:4px;cursor:pointer}
+.btn.ghost{background:none;color:var(--blue)}.btn.x{border-color:var(--line);background:none;color:var(--mut);padding:6px 10px}
+.book{border:1.5px solid var(--line);border-radius:6px;padding:10px 12px;margin-bottom:10px;background:var(--soft)}
+.bh{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.bh b{font-size:15px}
+.sec{display:grid;grid-template-columns:auto minmax(0,1fr) 6.5em;gap:8px;align-items:center;padding:5px 0;border-bottom:1px dashed var(--line)}
+.sec:last-of-type{border-bottom:0}
+.sec input[type=checkbox]{width:20px;height:20px;accent-color:var(--blue)}
+.sec input[type=number]{padding:5px 6px;text-align:right}
+.sec .nm{font-size:14px}.sec .nm small{color:var(--red);font-size:12px;margin-left:4px}
+.sec.dim .nm{color:var(--mut);text-decoration:line-through}
+.bf{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:8px;margin-top:8px}
+.add{display:flex;gap:8px;flex-wrap:wrap}.add input{flex:1 1 14em}
+.subj{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.subj button{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:7px 11px;border-radius:999px;font:600 14px "Noto Sans KR";cursor:pointer}.subj button.on{background:var(--blue);border-color:var(--blue);color:#fff}.sug button.have{opacity:.45}
+.sug{display:grid;grid-template-columns:repeat(auto-fill,minmax(15em,1fr));gap:4px;margin-top:6px;max-height:320px;overflow-y:auto}.sug button{text-align:left;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:9px 10px;border-radius:4px;font:15px "Noto Sans KR";cursor:pointer;display:flex;justify-content:space-between;gap:8px}.sug button:hover{border-color:var(--blue)}.sug small{color:var(--mut);white-space:nowrap}
+.res{position:sticky;top:12px;align-self:start}
+@media(max-width:860px){.res{position:static}}
+.big{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;align-items:end;border-top:3px solid var(--ink);padding-top:12px}
+.num{font:800 clamp(64px,10vw,108px)/.9 Archivo,sans-serif;font-stretch:112%;letter-spacing:-.03em;color:var(--blue);font-variant-numeric:tabular-nums}
+.unit{font:800 22px "Noto Sans KR";padding-bottom:8px}
+.sub{grid-column:1/-1;color:var(--mut);font-size:14px}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0;border-block:1px solid var(--line);padding-block:10px}
+.facts div b{display:block;font:800 22px Archivo,sans-serif;font-variant-numeric:tabular-nums}.facts div span{font-size:12px;color:var(--mut)}
+.bars{display:grid;gap:10px}
+.bar .t{display:flex;justify-content:space-between;gap:8px;font-size:14px}.bar .t b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.track{height:14px;background:var(--soft);border:1px solid var(--line);margin-top:3px}
+.fill{height:100%;background:var(--blue)}
+.bar .m{font-size:12px;color:var(--mut)}
+.warn{color:var(--red);font-size:13px;margin-top:10px}
+.note{font-size:12px;color:var(--mut);margin-top:16px;line-height:1.6}
+.wk{margin-top:16px;border-top:1px solid var(--line);padding-top:10px}
+.wkr{display:grid;grid-template-columns:7em minmax(0,1fr) 3.5em;gap:8px;align-items:center;font-size:13px;padding:2px 0}
+.wkr .track{height:10px;margin:0}.wkr b{text-align:right;font-variant-numeric:tabular-nums}
+</style>
+<div class="wrap">
+<header><h1>하루 문제량 계산기</h1><div class="tabs" id="tabs"></div></header>
+<div class="grid">
+<section>
+ <div class="panel">
+  <h2>학생과 기간</h2>
+  <div class="row"><div><label for="nm">이름(또는 반)</label><input id="nm"></div><div><label for="gr">학년</label><select id="gr"><option>예비중1</option><option>예비중2</option><option>예비중3</option><option>예비고1</option><option>예비고2</option><option>예비고3</option><option>중1</option><option>중2</option><option>중3</option><option>고1</option><option>고2</option><option>고3</option></select></div></div>
+  <div class="row"><div><label for="st">시작일</label><input id="st" type="date"></div><div><label for="en">끝낼 날</label><input id="en" type="date"></div></div>
+  <label>쉬는 요일 (누르면 빨강 = 쉼)</label><div class="days" id="days"></div>
+  <label style="margin-top:12px">쉬는 기간 (학원 방학·설 연휴)</label><div id="brks"></div>
+  <button class="btn ghost" id="addBrk" type="button">+ 쉬는 기간</button>
+ </div>
+ <div class="panel" style="margin-top:22px">
+  <h2>문제집</h2>
+  <div id="books"></div>
+  <label>과목을 고르면 그 과목 문제집이 펼쳐집니다</label><div class="subj" id="subj"></div><div id="sug" class="sug"></div>
+  <details style="margin-top:10px"><summary style="cursor:pointer;color:var(--mut);font-size:14px">목록에 없는 문제집 직접 넣기</summary><div class="add" style="margin-top:8px"><input id="q" autocomplete="off" placeholder="문제집 이름"><button class="btn" id="addBook" type="button">추가</button></div></details>
+ </div>
+</section>
+<aside class="res" id="res"></aside>
+</div>
+<p class="note">문제 수 출처: 시중교재는 수학비서 «시중교재 채점» 목록(2026-12-09), 개념원리(공통수학1·2·대수·미적분1)와 마플시너지 공통수학1·2는 매쓰플랫 자료(맥미니 문항 DB, 12/10). 매쓰플랫에는 개념원리 STEP1·STEP2 구분과 마플시너지 «베이직» 구분이 없어, STEP2만 빼려면 책의 STEP2 문항 수를 넣어 주세요. 숫자는 모두 고칠 수 있고, 입력한 내용은 이 브라우저에만 저장됩니다.</p>
+</div>
+<script>const CAT=[["EBS 올림포스 고난도 고등 공통수학1","공통수학1",392],["EBS 올림포스 고난도 고등 공통수학2","공통수학2",383],["EBS 올림포스 고난도 대수(2026)","대수",346],["EBS 올림포스 고난도 미적분1(2026)","미적분1",389],["EBS 올림포스 고난도 확률과 통계(2026)","확률과통계",308],["EBS 올림포스 공통수학1(2025)","공통수학1",359],["EBS 올림포스 공통수학2(2025)","공통수학2",368],["EBS 올림포스 대수(2026)","대수",374],["EBS 올림포스 미적분1(2026)","미적분1",332],["EBS 올림포스 유형편 공통수학1(2025)","공통수학1",983],["EBS 올림포스 유형편 공통수학2(2025)","공통수학2",933],["EBS 올림포스 유형편 대수(2026)","확률과통계",887],["EBS 올림포스 유형편 미적분1(2026)","미적분1",776],["EBS 올림포스 유형편 확률과 통계(2026)","확률과통계",526],["EBS 올림포스 확률과 통계(2026)","확률과통계",344],["RPM 공통수학1","공통수학1",1184],["RPM 공통수학2","공통수학2",1132],["RPM 기하","기하",806],["RPM 대수","대수",1126],["RPM 미적분1","미적분1",885],["RPM 미적분2","미적분2",1178],["RPM 중학 수학 1-1(2026)","중등수학1상",1285],["RPM 중학 수학 1-2(2026)","중등수학1하",1277],["RPM 중학 수학 2-1(2026)","중등수학2상",1258],["RPM 중학 수학 2-2(2026)","중등수학2하",1148],["RPM 중학 수학 3-1(2027)","중등수학3상",1294],["RPM 중학 수학 3-2(2027)","중등수학3하",762],["RPM 확률과 통계","확률과통계",596],["개념+유형 파워 유형편 중학 수학 1-1(2027)","중등수학1하",629],["개념+유형 파워 유형편 중학 수학 1-2(2026)","중등수학1하",683],["개념+유형 파워 유형편 중학 수학 2-1(2026)","중등수학2상",707],["개념+유형 파워 유형편 중학 수학 2-2(2026)","중등수학2하",748],["개념+유형 파워 유형편 중학 수학 3-1(2027)","중등수학3상",856],["개념+유형 파워 유형편 중학 수학 3-2(2027)","중등수학3하",536],["라이트쎈 중등 수학 1-1(2025)","중등수학1상",1237],["라이트쎈 중등 수학 1-2(2026)","중등수학1하",1085],["라이트쎈 중등 수학 2-1(2025)","중등수학2상",1273],["라이트쎈 중등 수학 2-2(2026)","중등수학2하",1102],["라이트쎈 중등 수학 3-1(2027)","중등수학3상",1239],["마플시너지 공통수학1","공통수학1",2939],["마플시너지 공통수학2","공통수학2",3009],["마플시너지 대수","대수",3017],["마플시너지 미적분1","미적분1",2459],["마플시너지 확률과 통계","확률과통계",1730],["블랙라벨 공통수학1","공통수학1",562],["블랙라벨 공통수학2","공통수학2",527],["블랙라벨 대수","대수",596],["블랙라벨 미적분1","미적분1",525],["블랙라벨 중학 수학 1-1(2026)","중등수학1상",514],["블랙라벨 중학 수학 1-2(2025)","중등수학1하",539],["블랙라벨 중학 수학 2-1(2025)","중등수학2상",501],["블랙라벨 중학 수학 2-2(2026)","중등수학2하",516],["블랙라벨 중학 수학 3-1(2026)","중등수학3상",493],["블랙라벨 확률과 통계","확률과통계",414],["수학의 바이블 유형ON 공통수학1","공통수학1",2314],["수학의 바이블 유형ON 공통수학2 1권","공통수학2",1485],["수학의 바이블 유형ON 대수 1권","대수",1204],["수학의 바이블 유형ON 미적분1 1권","미적분1",893],["수학의 바이블 유형ON 확률과통계 1권","확률과통계",901],["쎈 고등 공통수학1(2026)","공통수학1",1316],["쎈 고등 공통수학2(2026)","공통수학2",1323],["쎈 고등 기하(2026)","기하",920],["쎈 고등 대수(2026)","대수",1224],["쎈 고등 미적분 1(2026)","미적분1",1069],["쎈 고등 미적분2(2026)","미적분2",1288],["쎈 고등 확률과 통계(2026)","확률과통계",719],["쎈 중등 수학 1-1(2026)","중등수학1상",1199],["쎈 중등 수학 1-2(2026)","중등수학1하",1277],["쎈 중등 수학 2-1(2026)","중등수학2상",1293],["쎈 중등 수학 2-2(2026)","중등수학2상,중등수학2하",1142],["쎈 중등 수학 3-1(2027)","중등수학3상",1398],["쎈 중등 수학 3-2(2027)","중등수학3하",753],["에이급 수학 중등 수학 1-1","중등수학1상",481],["에이급 수학 중등 수학 1-2","중등수학1하",467],["에이급 수학 중등 수학 2-1","중등수학2상",477],["에이급 수학 중등 수학 2-2","중등수학2하",478],["에이급 수학 중등 수학 3-1","중등수학3상",457],["유형 만렙 공통수학1","공통수학1",1673],["유형 만렙 공통수학2","공통수학2",1672],["유형 만렙 중학 수학 1-1","중등수학1상",1017],["유형 만렙 중학 수학 2-1","중등수학2하",1136],["유형 만렙 중학 수학 2-2","중등수학2하",1045],["유형+내신 고쟁이 공통수학 1(2024)","공통수학1",895],["유형+내신 고쟁이 공통수학 2(2025)","공통수학2",724],["유형+내신 고쟁이 대수(2026)","대수",810],["유형+내신 고쟁이 미적분1(2026)","미적분1",874],["유형+내신 고쟁이 중학 수학 1-1(2026)","중등수학1상",760],["유형+내신 고쟁이 중학 수학 1-2(2026)","중등수학1하",738],["유형+내신 고쟁이 중학 수학 2-1(2026)","중등수학2상",893],["유형+내신 고쟁이 중학 수학 2-2(2026)","중등수학2하",1000],["유형+내신 고쟁이 확률과통계(2026)","확률과통계",835],["유형만렙 대수","대수",1650],["유형만렙 미적분1","미적분1",911],["유형만렙 확률과 통계","확률과통계",733],["일품 고등 대수","대수",482],["일품 공통수학1","공통수학1",591],["일품 공통수학2","공통수학2",515],["일품 미적분1","미적분1",448],["일품 중등 수학 1-1 462제(2025)","중등수학1상",462],["일품 중등 수학 1-2 578제(2025)","중등수학1하",577],["일품 중등 수학 2-1 562제(2026)","중등수학2상",562],["일품 중등 수학 2-2 567제(2026)","중등수학2하",567],["일품 중등 수학 3-1 607제(2027)","중등수학3상",607],["자이스토리 고2 대수(2026)","대수",1759],["자이스토리 고2 미적분 1(2026)","미적분1",1445],["자이스토리 고2 확률과 통계(2025)","확률과통계",756],["자이스토리 공통수학1(2026)","공통수학1",2003],["자이스토리 공통수학2(2026)","공통수학2",1788],["절대등급 공통수학1","공통수학1",551],["절대등급 공통수학2","공통수학2",460],["절대등급 대수","대수",585],["절대등급 미적분1","미적분1",466],["절대등급 미적분2","미적분2",516],["절대등급 확률과통계","확률과통계",415],["체크체크 유형체크 N제 중학 수학 1-1(2026)","중등수학1상",1094],["체크체크 유형체크 N제 중학 수학 1-2(2025)","중등수학1하",1036],["체크체크 유형체크 N제 중학 수학 2-1(2027)","중등수학2상",1023],["체크체크 유형체크 N제 중학 수학 2-2(2026)","중등수학2하",1087],["체크체크 유형체크 N제 중학 수학 3-1(2027)","중등수학3상",1181],["체크체크 유형체크 N제 중학 수학 3-2(2027)","중등수학3하",628],["풍산자 필수유형 공통수학1","공통수학1",926],["풍산자 필수유형 공통수학2","공통수학2",985],["풍산자 필수유형 대수","대수",846],["풍산자 필수유형 미적분1","미적분1",775],["풍산자 필수유형 중학 수학 1-1(2027)","중등수학1상",806],["풍산자 필수유형 중학 수학 1-2(2025)","중등수학1하",744],["풍산자 필수유형 중학 수학 2-1(2026)","중등수학2상",819],["풍산자 필수유형 중학 수학 2-2(2026)","중등수학2하",832],["풍산자 필수유형 중학 수학 3-1(2027)","중등수학3상",916],["풍산자 필수유형 중학 수학 3-2(2027)","중등수학3하",450],["풍산자 필수유형 확률과통계","확률과통계",540]];</script>
+<script>
+{
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const GW={'공통수학1':[365,295],'공통수학2':[389,301],'대수':[360,311],'미적분1':[243,239]};
+const MP={'공통수학1':[["대단원 문제 (다항식·방정식과 부등식·경우의 수·행렬)",1642],["서술형 기출유형",112],["행복한 1등급 문제",129],["중간·기말 모의평가",200]],'공통수학2':[["대단원 문제 (도형의 방정식·집합과 명제·함수와 그래프)",1655],["서술형 기출유형",112],["행복한 1등급 문제",122],["중간·기말 모의평가",200]]};
+const KW=['공통수학1','공통수학2','대수','미적분1','미적분2','확률과 통계','기하','중학 수학 1-1','중학 수학 1-2','중학 수학 2-1','중학 수학 2-2','중학 수학 3-1','중학 수학 3-2'];
+const LIB=CAT.map(c=>({t:c[0],s:c[1],n:c[2]})).concat(KW.map(k=>({t:'개념원리 '+k,g:GW[k]||[0,0]})));
+const mk=t=>{const L=LIB.find(x=>x.t===t);
+ if(L&&L.g) return {t,done:0,sec:[{l:'본문 (예제·유제)',n:L.g[0],on:false,hint:L.g[0]?'매쓰플랫 · 수업 중에 풀면 빼기':'책에서 세어 넣기'},{l:'연습문제 (STEP1+STEP2)',n:L.g[1],on:true,hint:L.g[1]?'매쓰플랫 정확한 수':'책에서 세어 넣기'},{l:'STEP2 빼기',n:0,on:true,neg:true,hint:'매쓰플랫에 STEP 구분 없음 — 책의 STEP2 문항 수를 넣으면 뺍니다'}]};
+ if(L&&/마플시너지/.test(t)){const m=MP[L.s];if(m) return {t,done:0,sec:m.map(([l,n])=>({l,n,on:!/행복한|모의평가/.test(l),hint:'매쓰플랫'}))};return {t,done:0,sec:[{l:'전체',n:L.n,on:true},{l:'행복한 1등급 테마 (빼기)',n:0,on:true,neg:true,hint:'책 안 행복한 1등급 문제 수를 넣으면 뺍니다'}]};}
+ return {t,done:0,sec:[{l:'전체',n:L?L.n:0,on:true}]}};
+const td=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const sample=()=>({nm:'예시 학생',gr:'예비고1',st:td(),en:'2027-02-28',off:[0],brk:[['2026-12-31','2027-01-03'],['2027-02-06','2027-02-09']],books:[mk('개념원리 공통수학2'),mk('RPM 공통수학2')]});
+let S;try{S=JSON.parse(localStorage.getItem('lumen_dailyq')||'null')}catch(e){}
+if(!S||!S.list||!S.list.length)S={cur:0,list:[sample()]};
+const save=()=>{try{localStorage.setItem('lumen_dailyq',JSON.stringify(S))}catch(e){}};
+const P=()=>S.list[S.cur];
+const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const f=d=>(d.getMonth()+1)+'/'+d.getDate();
+function studyDays(p){const out=[];if(!p.st||!p.en)return out;const e=pd(p.en);for(let d=pd(p.st);d<=e;d.setDate(d.getDate()+1)){if(p.off.includes(d.getDay()))continue;if(p.brk.some(([a,b])=>a&&b&&d>=pd(a)&&d<=pd(b)))continue;out.push(new Date(d))}return out}
+const bookN=b=>Math.max(0,b.sec.reduce((s,x)=>s+(x.on?(x.neg?-1:1)*(+x.n||0):0),0)-(+b.done||0));
+function tabs(){$('#tabs').innerHTML=S.list.map((p,i)=>`<button class="tab${i===S.cur?' on':''}" data-i="${i}" type="button">${esc(p.nm||'이름 없음')}</button>`).join('')+'<button class="tab" data-i="new" type="button">+ 학생</button>'+(S.list.length>1?'<button class="tab" data-i="del" type="button">이 학생 지우기</button>':'')}
+function form(){const p=P();$('#nm').value=p.nm;$('#gr').value=p.gr;$('#st').value=p.st;$('#en').value=p.en;
+ $('#days').innerHTML='일월화수목금토'.split('').map((c,i)=>`<button type="button" data-d="${i}" class="${p.off.includes(i)?'off':''}" aria-pressed="${p.off.includes(i)}">${c}</button>`).join('');
+ $('#brks').innerHTML=p.brk.map((b,i)=>`<div class="brk"><input type="date" data-b="${i}" data-k="0" value="${esc(b[0])}" aria-label="쉬는 기간 시작"><span>~</span><input type="date" data-b="${i}" data-k="1" value="${esc(b[1])}" aria-label="쉬는 기간 끝"><button class="btn x" type="button" data-rb="${i}">빼기</button></div>`).join('');
+ $('#books').innerHTML=p.books.map((b,i)=>`<div class="book"><div class="bh"><b>${esc(b.t)}</b><button class="btn x" type="button" data-rm="${i}">삭제</button></div>
+ ${b.sec.map((x,j)=>`<div class="sec${x.on?'':' dim'}"><input type="checkbox" data-bi="${i}" data-sj="${j}" ${x.on?'checked':''} aria-label="${esc(x.l)} 포함"><span class="nm">${esc(x.l)}${x.est?'<small>추정</small>':''}${x.hint?`<br><span style="font-size:12px;color:var(--mut)">${esc(x.hint)}</span>`:''}</span><input type="number" min="0" data-bi="${i}" data-sn="${j}" value="${+x.n||0}" aria-label="${esc(x.l)} 문제 수"></div>`).join('')}
+ <div class="bf"><div><label>이미 푼 문제</label><input type="number" min="0" data-done="${i}" value="${+b.done||0}"></div><div><label>남은 문제</label><input disabled value="${bookN(b)}"></div></div></div>`).join('')||'<p style="color:var(--mut)">아래에서 문제집을 추가하세요.</p>'}
+function res(){const p=P(),D=studyDays(p),n=D.length,tot=p.books.reduce((s,b)=>s+bookN(b),0),per=n?Math.ceil(tot/n):0,mx=Math.max(1,...p.books.map(bookN));
+ const wk={};D.forEach(d=>{const m=new Date(d);m.setDate(m.getDate()-((m.getDay()+6)%7));const k=f(m);wk[k]=(wk[k]||0)+1});
+ const W=Object.entries(wk),wm=Math.max(1,...W.map(w=>w[1]));
+ $('#res').innerHTML=`<div class="big"><div class="num">${per}</div><div class="unit">문제 / 하루</div><div class="sub">${esc(p.nm)} · ${esc(p.gr)} · ${p.st?f(pd(p.st)):''} ~ ${p.en?f(pd(p.en)):''}</div></div>
+ <div class="facts"><div><b>${tot.toLocaleString()}</b><span>남은 문제</span></div><div><b>${n}</b><span>공부하는 날</span></div><div><b>${per*6}</b><span>한 주(6일)</span></div></div>
+ <div class="bars">${p.books.map(b=>{const m=bookN(b),d=n?Math.ceil(m/n):0;return `<div class="bar"><div class="t"><span>${esc(b.t)}</span><b>하루 ${d}</b></div><div class="track"><div class="fill" style="width:${m/mx*100}%"></div></div><div class="m">${m?m.toLocaleString()+'문제':'<span style="color:var(--red)">문제 수를 넣어 주세요</span>'}${b.sec.some(x=>x.on&&x.est)?' · 추정 포함':''}</div></div>`}).join('')}</div>
+ ${!n?'<p class="warn">시작일과 끝낼 날을 확인하세요. 공부하는 날이 0일입니다.</p>':''}
+ ${per>60?'<p class="warn">하루 60문제가 넘습니다. 기간을 늘리거나 빼도 되는 부분을 꺼 보세요.</p>':''}
+ ${W.length?`<div class="wk"><h2>주마다 공부하는 날</h2>${W.map(([k,v])=>`<div class="wkr"><span>${k} 주</span><div class="track"><div class="fill" style="width:${v/wm*100}%"></div></div><b>${v*per}</b></div>`).join('')}<div class="m" style="font-size:12px;color:var(--mut)">오른쪽 숫자 = 그 주에 풀 문제 수</div></div>`:''}`}
+function all(){tabs();form();res();save();subj();list()}
+$('#tabs').onclick=e=>{const i=e.target.dataset.i;if(i===undefined)return;if(i==='new'){S.list.push({...sample(),nm:'새 학생',books:[]});S.cur=S.list.length-1}else if(i==='del'){S.list.splice(S.cur,1);S.cur=0}else S.cur=+i;all()};
+['nm','gr','st','en'].forEach(k=>$('#'+k).addEventListener('input',e=>{P()[k]=e.target.value;tabs();res();save()}));
+$('#days').onclick=e=>{const d=e.target.dataset.d;if(d===undefined)return;const o=P().off,i=o.indexOf(+d);i<0?o.push(+d):o.splice(i,1);all()};
+$('#brks').oninput=e=>{const t=e.target;if(t.dataset.b===undefined)return;P().brk[+t.dataset.b][+t.dataset.k]=t.value;res();save()};
+$('#brks').onclick=e=>{const i=e.target.dataset.rb;if(i===undefined)return;P().brk.splice(+i,1);all()};
+$('#addBrk').onclick=()=>{P().brk.push(['','']);all()};
+const SUBJ=['중1-1','중1-2','중2-1','중2-2','중3-1','중3-2','공통수학1','공통수학2','대수','미적분1','미적분2','확률과 통계','기하'];
+const subOf=x=>{const m=x.t.match(/(\d)-(\d)/);if(/중학|중등/.test(x.t)&&m)return '중'+m[1]+'-'+m[2];for(const k of SUBJ.slice(6))if(x.t.replace(/\s/g,'').includes(k.replace(/\s/g,'')))return k;return (x.s||'').replace('확률과통계','확률과 통계')};
+let SUB='공통수학1';
+const subj=()=>{$('#subj').innerHTML=SUBJ.map(k=>`<button type="button" class="${k===SUB?'on':''}" data-s="${esc(k)}">${esc(k)}</button>`).join('')};
+const list=()=>{const have=new Set(P().books.map(b=>b.t));const L=LIB.filter(x=>subOf(x)===SUB).sort((a,b)=>(b.g?1:0)-(a.g?1:0)||a.t.localeCompare(b.t,'ko'));$('#sug').innerHTML=L.map(x=>`<button type="button" data-t="${esc(x.t)}" class="${have.has(x.t)?'have':''}"><span>${esc(x.t)}</span><small>${have.has(x.t)?'추가됨':x.g?(x.g[0]?'본문·연습 구분':'문제 수 입력'):(x.n||0).toLocaleString()+'문제'}</small></button>`).join('')};
+$('#subj').onclick=e=>{const k=e.target.dataset.s;if(!k)return;SUB=k;subj();list()};
+const sug=()=>{const q=$('#q').value.trim().toLowerCase().split(/\s+/).filter(Boolean);const L=LIB.filter(x=>q.every(w=>x.t.toLowerCase().replace(/\s/g,'').includes(w.replace(/\s/g,'')))).slice(0,q.length?30:12);$('#sug').innerHTML=L.map(x=>`<button type="button" data-t="${esc(x.t)}"><span>${esc(x.t)}</span><small>${x.g?'본문·연습 구분':(x.n||0).toLocaleString()+'문제'}</small></button>`).join('')||'<p style="color:var(--mut);font-size:14px">목록에 없으면 «추가»를 눌러 직접 만들고 문제 수를 넣으세요.</p>'};
+
+$('#sug').onclick=e=>{const b=e.target.closest('button');if(!b||b.classList.contains('have'))return;P().books.push(mk(b.dataset.t));all()};
+const addB=()=>{const t=$('#q').value.trim();if(!t)return;P().books.push(mk(t));$('#q').value='';all()};
+$('#addBook').onclick=addB;$('#q').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addB()}};
+$('#books').oninput=e=>{const t=e.target,b=P().books;if(t.dataset.sn!==undefined)b[+t.dataset.bi].sec[+t.dataset.sn].n=+t.value||0;else if(t.dataset.done!==undefined)b[+t.dataset.done].done=+t.value||0;else return;res();save();const box=t.closest('.book');box.querySelector('input[disabled]').value=bookN(b[+(t.dataset.bi??t.dataset.done)])};
+$('#books').onchange=e=>{const t=e.target;if(t.dataset.sj===undefined)return;P().books[+t.dataset.bi].sec[+t.dataset.sj].on=t.checked;all()};
+$('#books').onclick=e=>{const i=e.target.dataset.rm;if(i===undefined)return;P().books.splice(+i,1);all()};
+all();
+}
+</script>
