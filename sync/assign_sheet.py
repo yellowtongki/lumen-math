@@ -64,6 +64,7 @@ def main():
     p.add_argument('--pick', default='TOUGH'); p.add_argument('--side', default='NORMAL')
     p.add_argument('--no-rep', action='store_true', help='대표유형을 배정에서 뺀다')
     p.add_argument('--done', default='', help='이미 푼 번호(쉼표)')
+    p.add_argument('--note2', default='', help='--split 뒤 구간 띠에 붙일 말(예: 공수2·대수 시작)')
     p.add_argument('--out', required=True)
     a = p.parse_args()
 
@@ -113,36 +114,45 @@ def main():
 
     e = html.escape
     q1 = max([q for q, x in zip(quota, w) if x == 1.0] or [0]); q2 = max([q for q, x in zip(quota, w) if x != 1.0] or [0])
-    title = a.title or M.get('이름') or a.book
+    title = a.title or M.get('교재') or M.get('이름') or a.book
+    md = lambda d: '%d/%d' % (d.month, d.day)
+    # 모양은 «예비고1 과제표»(개념원리·RPM)와 맞춘다: 가로 A4 · 색 띠 · 회/날짜/단원/번호/✓/합계/확인
     out = ['<!doctype html><meta charset=utf-8><title>숙제 배정표</title><style>',
-           '@page{size:A4;margin:12mm}*{box-sizing:border-box}body{font:10.5pt/1.45 "Noto Sans KR","Apple SD Gothic Neo",sans-serif;color:#111;margin:0}',
-           'h1{font-size:17pt;margin:0;border-top:5px solid #111;padding-top:6px}.sub{color:#444;margin:2px 0 8px}',
-           '.facts{display:flex;gap:18px;border-block:1px solid #999;padding:5px 0;margin-bottom:8px}.facts b{font-size:14pt;color:#215acd}',
-           'table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid #bbb;padding:4px 5px;vertical-align:top;text-align:left}',
-           'th{border-bottom:2px solid #111;font-size:9pt}tr{break-inside:avoid}td.d{white-space:nowrap;font-weight:700;width:5.2em}td.c{width:2.6em;text-align:right;font-weight:700;color:#215acd}',
-           'td.k{width:2.2em}td.k i{display:block;width:14px;height:14px;border:1.5px solid #111;margin-top:2px}',
-           '.n{display:inline-block;min-width:2.9em;font-variant-numeric:tabular-nums}.n sup{color:#e4002b;font-size:7pt}',
-           '.s{color:#666;font-size:8.5pt}.u td{background:#111;color:#fff;font-weight:700;font-size:9.5pt}.wk td{border-bottom:2px solid #111}',
-           '.note{font-size:8.5pt;color:#444;margin-top:8px}</style>',
-           '<h1>숙제 배정표 — %s</h1><div class=sub>%s · %s ~ %s</div>' % (e(title), e(a.name), a.start, a.end),
-           '<div class=facts><span><b>%d</b> 문제</span><span><b>%d</b> 일</span><span>하루 <b>%d</b> 문제%s</span></div>' % (
-               N, len(days), q1, (' → %s부터 <b>%d</b> 문제' % (sp.strftime('%-m/%-d'), q2)) if sp and q2 else ''),
-           '<table><tr><th>날짜</th><th>풀 번호</th><th>수</th><th>확인</th></tr>']
-    unit = None
+           '@page{size:A4 landscape;margin:10mm}*{box-sizing:border-box}body{font:9.5pt/1.4 "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#111;margin:0}',
+           'h1{font-size:15pt;margin:0 0 2px}.sub{color:#555;font-size:8.5pt;margin:0 0 3px}',
+           '.lg{font-size:8.5pt;margin:0 0 6px;padding:4px 8px;border:1px solid #d0d4de;border-radius:4px;background:#f7f8fb}.lg b{margin-left:10px}.lg b:first-child{margin-left:0}',
+           '.band{color:#fff;font-weight:700;font-size:10.5pt;padding:4px 9px;border-radius:4px;margin:8px 0 3px;break-after:avoid}.b1{background:#215acd}.b2{background:#2e8b57}',
+           'table{width:100%;border-collapse:collapse}th,td{border:1px solid #d0d4de;padding:3px 5px;vertical-align:middle}',
+           'th{background:#f0f2f7;font-size:8.5pt}tr{break-inside:avoid}td.r,td.d,td.c,td.k{text-align:center;white-space:nowrap}td.c{font-weight:700}',
+           'td.u{width:15%}td.u b{display:block}td.u span{color:#666;font-size:8pt}td.s{width:27%;color:#555;font-size:8pt}',
+           '.n{display:inline-block;min-width:2.8em;font-variant-numeric:tabular-nums}.n sup{color:#d35400;font-size:6.5pt;font-weight:700}',
+           '.bx{display:inline-block;width:11px;height:11px;border:1.2px solid #111}.o{color:#d35400;font-weight:700}</style>',
+           '<h1>%s 과제표</h1>' % e(title),
+           '<p class=sub>이름 <u>&nbsp;%s&nbsp;</u> · %s ~ %s · 과제 = TOUGH + 왕중요%s <span class=o>%d문제</span> · 그날 번호를 다 풀면 ☐에 ✓ · 틀린 문제는 아하노트</p>' % (
+               e(a.name or '____________'), md(days[0]), md(days[-1]), '' if a.no_rep else ' + 대표유형', N),
+           '<p class=lg><b>번호만 있음</b> = TOUGH (책의 난이도 표시가 가장 높은 문제)<b>★</b> = 왕중요 (책에 «최다빈출 왕중요» 표시가 붙은 문제 — 난이도와 상관없이 모두 풉니다)%s<b>선택</b> = NORMAL (과제는 아니고, 여유가 되면 푸는 문제)</p>' % (
+               '' if a.no_rep else '<b>대</b> = 대표유형 (유형마다 맨 앞에 있는 학교기출 대표 문제)')]
+    head = '<table><tr><th>회</th><th>날짜</th><th>단원 · 쪽</th><th>과제 번호</th><th>✓</th><th>선택 (%s)</th><th>과제 수</th><th>확인</th></tr>' % '·'.join(sorted(side))
+    ph = None
     for j, (d, today, s) in enumerate(plan):
-        u = today[0][2] if today else unit
-        if u and u != unit:
-            out.append('<tr class=u><td colspan=4>%s</td></tr>' % e(str(u))); unit = u
-        nums = ''.join('<span class=n>%s%s</span>' % (int(x[0]), '<sup>%s</sup>' % e(x[4].replace('T', '')) if x[4].replace('T', '') else '') for x in today)
+        cur = 2 if sp and d >= sp else 1
+        if cur != ph:
+            if ph: out.append('</table>')
+            seg = [x for x in days if (2 if sp and x >= sp else 1) == cur]
+            out.append('<div class="band b%d">%s ~ %s · %d일 · 하루 %d문제%s</div>%s' % (
+                cur, md(seg[0]), md(seg[-1]), len(seg), q2 if cur == 2 else q1, (' · ' + e(a.note2)) if cur == 2 and a.note2 else '', head))
+            ph = cur
+        us = []
+        for x in today:
+            if x[2] not in us: us.append(x[2])
         pg = [x[1] for x in today if x[1] not in ('', None)]
-        pgs = ' <span class=s>(%s쪽)</span>' % (pg[0] if pg[0] == pg[-1] else '%s~%s' % (pg[0], pg[-1])) if pg else ''
-        ss = '<div class=s>선택 %d: %s</div>' % (len(s), ' '.join(str(int(x[0])) for x in s)) if s else ''
-        wk = ' class=wk' if j + 1 < len(plan) and plan[j + 1][0].isocalendar()[1] != d.isocalendar()[1] else ''
-        out.append('<tr%s><td class=d>%d/%d %s</td><td>%s%s%s</td><td class=c>%d</td><td class=k><i></i></td></tr>' % (
-            wk, d.month, d.day, YO[d.weekday()], nums or '<span class=s>—</span>', pgs, ss, len(today)))
-    out.append('</table><p class=note>배정 = %s%s · 왕중요(★) / 「선택」 = %s (여유가 되면 푸는 문제) / 그 밖의 문제는 풀지 않습니다. 쉬는 날은 뺐습니다.%s</p>' % (
-        '·'.join(sorted(pick)), '' if a.no_rep else ' · 대표유형(대)', '·'.join(sorted(side)),
-        ' 표시 미확인 %d문항(%s…)은 빠져 있습니다.' % (len(unknown), ', '.join(str(int(x)) for x in unknown[:8])) if unknown else ''))
+        pgs = ('%s쪽' % pg[0] if pg[0] == pg[-1] else '%s~%s쪽' % (pg[0], pg[-1])) if pg else ''
+        nums = ''.join('<span class=n>%s%s</span>' % (int(x[0]), '<sup>%s</sup>' % e(x[4].replace('T', '')) if x[4].replace('T', '') else '') for x in today)
+        out.append('<tr><td class=r>%d</td><td class=d>%s (%s)</td><td class=u><b>%s</b><span>%s</span></td><td>%s</td><td class=k><i class=bx></i></td><td class=s>%s</td><td class=c>%d</td><td class=k></td></tr>' % (
+            j + 1, md(d), YO[d.weekday()], ' · '.join(e(str(u)) for u in us), pgs, nums or '—',
+            ' '.join(str(int(x[0])) for x in s) or '없음', len(today)))
+    out.append('</table>')
+    if unknown: out.append('<p class=sub>표시 미확인 %d문항(%s…)은 빠져 있습니다.</p>' % (len(unknown), ', '.join(str(int(x)) for x in unknown[:8])))
     open(a.out, 'w', encoding='utf-8').write('\n'.join(out))
     print('배정 %d문항 · %d일 · 하루 %d%s · 따로 %d · 미확인 %d → %s' % (
         N, len(days), q1, ('→%d' % q2) if q2 else '', sum(1 for x in items if x[3] == 'S'), len(unknown), a.out))
