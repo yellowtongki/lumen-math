@@ -65,6 +65,9 @@ def main():
     p.add_argument('--no-rep', action='store_true', help='대표유형을 배정에서 뺀다')
     p.add_argument('--done', default='', help='이미 푼 번호(쉼표)')
     p.add_argument('--note2', default='', help='--split 뒤 구간 띠에 붙일 말(예: 공수2·대수 시작)')
+    p.add_argument('--extra', default='', help='함께 하는 과제 칸: 제목=파일.json ({"2027-01-15":"글", …}) — 여러 개면 쉼표')
+    p.add_argument('--blank', default='', help='손으로 적는 빈 칸 제목(쉼표)')
+    p.add_argument('--subtitle', default='')
     p.add_argument('--out', required=True)
     a = p.parse_args()
 
@@ -125,14 +128,18 @@ def main():
            'table{width:100%;border-collapse:collapse}th,td{border:1px solid #d0d4de;padding:3px 5px;vertical-align:middle}',
            'th{background:#f0f2f7;font-size:8.5pt}tr{break-inside:avoid}td.r,td.d,td.c,td.k{text-align:center;white-space:nowrap}td.c{font-weight:700}',
            'td.u{width:15%}td.u b{display:block}td.u span{color:#666;font-size:8pt}td.s{width:27%;color:#555;font-size:8pt}',
-           '.n{display:inline-block;min-width:2.8em;font-variant-numeric:tabular-nums}.n sup{color:#d35400;font-size:6.5pt;font-weight:700}',
+           '.n{display:inline-block;min-width:3em;padding-right:.45em;font-variant-numeric:tabular-nums}.n sup{color:#d35400;font-size:6.5pt;font-weight:700}',
            '.bx{display:inline-block;width:11px;height:11px;border:1.2px solid #111}.o{color:#d35400;font-weight:700}</style>',
-           '<h1>%s 과제표</h1>' % e(title),
+           '<h1>%s 과제표%s</h1>' % (e(title), (' <span style="font-size:10.5pt;color:#555">— %s</span>' % e(a.subtitle)) if a.subtitle else ''),
            '<p class=sub>이름 <u>&nbsp;%s&nbsp;</u> · %s ~ %s · 과제 = TOUGH + 왕중요%s <span class=o>%d문제</span> · 그날 번호를 다 풀면 ☐에 ✓ · 틀린 문제는 아하노트</p>' % (
                e(a.name or '____________'), md(days[0]), md(days[-1]), '' if a.no_rep else ' + 대표유형', N),
            '<p class=lg><b>번호만 있음</b> = TOUGH (책의 난이도 표시가 가장 높은 문제)<b>★</b> = 왕중요 (책에 «최다빈출 왕중요» 표시가 붙은 문제 — 난이도와 상관없이 모두 풉니다)%s<b>선택</b> = NORMAL (과제는 아니고, 여유가 되면 푸는 문제)</p>' % (
                '' if a.no_rep else '<b>대</b> = 대표유형 (유형마다 맨 앞에 있는 학교기출 대표 문제)')]
-    head = '<table><tr><th>회</th><th>날짜</th><th>단원 · 쪽</th><th>과제 번호</th><th>✓</th><th>선택 (%s)</th><th>과제 수</th><th>확인</th></tr>' % '·'.join(sorted(side))
+    extra = [(t, json.load(open(f, encoding='utf-8'))) for t, f in (x.split('=', 1) for x in a.extra.split(',') if x)]
+    blank = [x for x in a.blank.split(',') if x]
+    xh = ''.join('<th>%s</th>' % e(t) for t, _ in extra) + ''.join('<th>%s</th>' % e(t) for t in blank)
+    if extra or blank: out.insert(1, 'td.s{width:15%!important}td.x{width:17%;font-size:8pt;text-align:center}td.bl{width:11%}')
+    head = '<table><tr><th>회</th><th>날짜</th><th>단원 · 쪽</th><th>과제 번호</th><th>✓</th><th>선택 (%s)</th><th>과제 수</th>%s<th>확인</th></tr>' % ('·'.join(sorted(side)), xh)
     ph = None
     for j, (d, today, s) in enumerate(plan):
         cur = 2 if sp and d >= sp else 1
@@ -148,9 +155,10 @@ def main():
         pg = [x[1] for x in today if x[1] not in ('', None)]
         pgs = ('%s쪽' % pg[0] if pg[0] == pg[-1] else '%s~%s쪽' % (pg[0], pg[-1])) if pg else ''
         nums = ''.join('<span class=n>%s%s</span>' % (int(x[0]), '<sup>%s</sup>' % e(x[4].replace('T', '')) if x[4].replace('T', '') else '') for x in today)
-        out.append('<tr><td class=r>%d</td><td class=d>%s (%s)</td><td class=u><b>%s</b><span>%s</span></td><td>%s</td><td class=k><i class=bx></i></td><td class=s>%s</td><td class=c>%d</td><td class=k></td></tr>' % (
+        out.append('<tr><td class=r>%d</td><td class=d>%s (%s)</td><td class=u><b>%s</b><span>%s</span></td><td>%s</td><td class=k><i class=bx></i></td><td class=s>%s</td><td class=c>%d</td>%s<td class=k></td></tr>' % (
             j + 1, md(d), YO[d.weekday()], ' · '.join(e(str(u)) for u in us), pgs, nums or '—',
-            ' '.join(str(int(x[0])) for x in s) or '없음', len(today)))
+            ' '.join(str(int(x[0])) for x in s) or '없음', len(today),
+            ''.join('<td class=x>%s</td>' % (X.get(d.isoformat(), '') .replace('\n', '<br>')) for _, X in extra) + '<td class=bl></td>' * len(blank)))
     out.append('</table>')
     if unknown: out.append('<p class=sub>표시 미확인 %d문항(%s…)은 빠져 있습니다.</p>' % (len(unknown), ', '.join(str(int(x)) for x in unknown[:8])))
     open(a.out, 'w', encoding='utf-8').write('\n'.join(out))
