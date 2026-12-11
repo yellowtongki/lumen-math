@@ -228,7 +228,8 @@ function findFolder(nodes, name) {
     if (n.name === name && !hit) hit = n;
     walk(n.children || n.folders);
   });
-  walk(Array.isArray(nodes) ? nodes : (nodes && (nodes.folders || nodes.children)));
+  /* 최상위 폴더(「작업공간」)도 찾을 수 있어야 한다 — 응답이 노드 하나면 그 자신부터 본다 */
+  walk(Array.isArray(nodes) ? nodes : (nodes && (nodes.name !== undefined ? [nodes] : (nodes.folders || nodes.children))));
   return hit;
 }
 /* cells 응답의 Set-Cookie(Cloud-CDN-Cookie)가 문항 이미지를 여는 열쇠 */
