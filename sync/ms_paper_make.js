@@ -10,6 +10,8 @@
  *   폴더 옮기기    POST /bms/api/v1/my-papers?action=move&targetPaperIds=…&targetFolderId=… → 204
  *   이름 바꾸기    PATCH /bms/api/v1/my-papers/{id}  {action:'rename', title} → 204  ({title} 만 보내면 400 — 2026-11-21 실측)
  *   (그 밖: 복제 action=duplicate · 지우기 DELETE /my-papers?targetPaperIds=)
+ *   나만의 DB 이름 바꾸기  PATCH /bms/api/v1/mydbs/{id}?target=title {title} → 204 (?target 없이는 400)
+ *   나만의 DB 폴더 옮기기  PATCH /bms/api/v1/mydbs?target=folder {targetDbIds,targetFolderId} → 204  (2026-12-11 실측)
  *   ⚠️ 이렇게 새로 만든 문제지는 cells 를 읽을 때 curriculumId=2 를 붙여야 한다(없으면 400).
  *
  * 쓰는 법
