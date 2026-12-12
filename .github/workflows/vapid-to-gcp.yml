@@ -1,5 +1,5 @@
 # 손으로 돌리는 작업 — GitHub 금고의 비밀값 하나를 구글 금고(Secret Manager)로 옮긴다.
-# 열쇠 없이 들어간다(구글 «GitHub 출입문»). 출입문은 칸마다 따로 허락한다: VAPID_PRIVATE_KEY · ALRIMI_KEY. 값은 로그에 찍지 않는다.
+# 열쇠 없이 들어간다(구글 «GitHub 출입문»). 출입문은 칸마다 따로 허락한다: VAPID_PRIVATE_KEY · ALRIMI_KEY · GEMINI_API_KEY. 값은 로그에 찍지 않는다.
 name: secret-to-gcp (손으로)
 on:
   workflow_dispatch:
@@ -9,7 +9,7 @@ on:
         required: true
         default: VAPID_PRIVATE_KEY
         type: choice
-        options: [VAPID_PRIVATE_KEY, ALRIMI_KEY]
+        options: [VAPID_PRIVATE_KEY, ALRIMI_KEY, GEMINI_API_KEY]
 permissions:
   id-token: write
   contents: read
@@ -24,7 +24,7 @@ jobs:
       - name: 옮기기
         env:
           N: ${{ inputs.name }}
-          V: ${{ inputs.name == 'ALRIMI_KEY' && secrets.ALRIMI_KEY || secrets.VAPID_PRIVATE_KEY }}
+          V: ${{ inputs.name == 'ALRIMI_KEY' && secrets.ALRIMI_KEY || inputs.name == 'GEMINI_API_KEY' && secrets.GEMINI_API_KEY || secrets.VAPID_PRIVATE_KEY }}
         run: |
           if [ -z "$V" ]; then echo "GitHub 금고에 $N 가 없습니다"; exit 1; fi
           printf '%s' "$V" | gcloud secrets versions add "$N" --project lumen-math-516604 --data-file=- >/dev/null

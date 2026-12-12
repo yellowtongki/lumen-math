@@ -16,6 +16,8 @@ SEC_ONDEMAND="SUPABASE_URL=SUPABASE_URL:latest,SUPABASE_SERVICE_KEY=SUPABASE_SER
 SEC_ALRIMI="SUPABASE_URL=SUPABASE_URL:latest,SUPABASE_SERVICE_KEY=SUPABASE_SERVICE_KEY:latest,ALRIMI_KEY=ALRIMI_KEY:latest"
 SEC_WATCH="SUPABASE_URL=SUPABASE_URL:latest,SUPABASE_SERVICE_KEY=SUPABASE_SERVICE_KEY:latest,TELEGRAM_BOT_TOKEN=TELEGRAM_BOT_TOKEN:latest"
 
+SEC_REC="SUPABASE_URL=SUPABASE_URL:latest,SUPABASE_SERVICE_KEY=SUPABASE_SERVICE_KEY:latest,GEMINI_API_KEY=GEMINI_API_KEY:latest,TELEGRAM_BOT_TOKEN=TELEGRAM_BOT_TOKEN:latest"
+
 if [[ $what == build || $what == all ]]; then
   $G artifacts repositories describe lumen --location "$REGION" >/dev/null 2>&1 || \
     $G artifacts repositories create lumen --repository-format docker --location "$REGION"
@@ -30,6 +32,7 @@ job() {  # 이름 · 작업 인자 · 제한 시간 · 비밀값
 if [[ $what == jobs || $what == all ]]; then
   job lumen-planner-night planner-night 50m "$SEC_PLANNER"
   job lumen-ultra-night   ultra-night   90m "$SEC_PLANNER"
+  job lumen-rec-night     rec-night     60m "$SEC_REC"
   job lumen-ondemand      ondemand      65m "$SEC_ONDEMAND"
   job lumen-watch         watch         5m  "$SEC_WATCH"
   job lumen-hwsync-notify hwsync-notify 5m  "$SEC_WATCH"
@@ -47,6 +50,7 @@ sched() {  # 이름 · 시각표(한국시간) · 작업
 if [[ $what == schedule || $what == all ]]; then
   sched lumen-planner-night "40 4 * * *"  lumen-planner-night
   sched lumen-ultra-night   "50 4 * * *"  lumen-ultra-night
+  sched lumen-rec-night     "10 5 * * *"  lumen-rec-night
   sched lumen-ondemand      "*/5 * * * *" lumen-ondemand   # 2026-12-05 GitHub 5분 작업에서 옮김
   sched lumen-watch         "30 6 * * *"  lumen-watch
   sched lumen-hwsync-notify "*/15 * * * *" lumen-hwsync-notify
