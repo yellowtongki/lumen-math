@@ -153,6 +153,7 @@ def main():
         prev = f'[v{i}]'
     g = g.rstrip(';')
     if still:
+        g = g.replace(f'[0:a]apad=pad_dur={HOLD}[a];', '')   # 장면만 뽑을 때는 소리 줄기를 쓰지 않는다
         for t in still:
             subprocess.run(cmd + ['-filter_complex', g + f';{prev}trim=start={t},setpts=PTS-STARTPTS,scale=960:-1[o]', '-map', '[o]', '-frames:v', '1', f'{dst}_{int(t):04d}.jpg'], check=True)
         return
