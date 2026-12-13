@@ -99,6 +99,9 @@ function world(loginAnswer) {
       let rq = mkA(['MF_ALLOW_BOOK']);
       t('배정 교재: 교재 쪽·교재 정보는 통과, 쌍둥이·AI 인식은 막힘', (await rq('GET', 'api.mathflat.com/workbook/7/page/3')) === 200 && (await rq('GET', 'api.mathflat.com/workbook/7')) === 200 && (await rq('POST', 'api.mathflat.com/derivation/problem/1')) === 403 && (await rq('POST', 'sai.mathflat.com/jobs')) === 403, '');
       rq = mkA(['MF_ALLOW_EXAM']);
+      t('적중 분석: 문제 그림(그림 서버의 그림 파일)은 통과, 그림 서버의 다른 주소는 막힘 (12/8)', (await rq('GET', 'freewheelin-contents.mathflat.com/problem/1/ab/problem.png')) === 200 && (await rq('GET', 'freewheelin-contents.mathflat.com/problem/1/ab/data.json')) === 403 && (await rq('POST', 'freewheelin-contents.mathflat.com/problem/1/ab/problem.png')) === 403, '');
+      { const rq2 = mkA(['MF_ALLOW_TWIN_WS']), rq3 = mkA(['MF_ALLOW_BOOK']);
+        t('문제 그림: 쌍둥이·교재 작업은 못 받음 (12/8)', (await rq2('GET', 'freewheelin-contents.mathflat.com/problem/1/ab/problem.png')) === 403 && (await rq3('GET', 'freewheelin-contents.mathflat.com/problem/1/ab/problem.png')) === 403, ''); }
       t('적중 분석: AI 인식·학습지 문항·교재 쪽은 통과, 쌍둥이·단원 사전은 막힘', (await rq('POST', 'sai.mathflat.com/jobs')) === 200 && (await rq('GET', 'sai.mathflat.com/async-jobs/ab-1')) === 200 && (await rq('POST', 'sai.mathflat.com/matchers/presigned/paper-pdf?jobId=1')) === 200 && (await rq('GET', 'api.mathflat.com/worksheet/5/problem?size=300')) === 200 && (await rq('POST', 'api.mathflat.com/derivation/problem/1')) === 403 && (await rq('GET', 'api.mathflat.com/curriculums/core')) === 403, '');
       rq = mkA([]);
       t('허락 묶음이 없는 수집은 교재 쪽을 못 부름', (await rq('GET', 'api.mathflat.com/workbook/7/page/3')) === 403, ''); }

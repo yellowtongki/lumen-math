@@ -53,6 +53,12 @@ const names = (arr, max = 12) => arr.length <= max ? arr.join(', ') : arr.slice(
   const ok = beat && beat.at >= tn && beat.ok;
   L.push(`📒 오늘 새벽 플래너 채점 ${pn}세트 ${ok ? '✅' : '⚠️ (구글 작업 결과 확인 필요)'}`);
 
+  // ✍️ 울트라 초안 — 어제 날짜로 써 둔 학생 수 (오늘 새벽 작성분)
+  const ud = (await kv('ultra_drafts')) || {}; const uday = (ud.byDate || {})[day.replace(/-/g, '.')];   // 날짜 칸은 «2026.12.07» 모양
+  const un = uday && uday.items ? Object.keys(uday.items).length : 0;
+  const ub = await kv('job_beat_ultra-night'); const uok = ub && ub.at >= tn && ub.ok;
+  L.push(`✍️ 울트라 초안 ${un}명 (어제 수업분) ${uok ? '✅' : '⚠️ (새벽 작성 결과 확인 필요)'}`);
+
   // 📚 숙제 4단계 미완 — 어제가 수업일인 반만
   const dw = STK.dow(y8), hwMiss = [], hwNone = [];
   S.filter((s) => STK.classDays(s.group).includes(dw)).forEach((s) => {

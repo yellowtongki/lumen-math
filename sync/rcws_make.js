@@ -1,5 +1,18 @@
 #!/usr/bin/env node
 try { require('./mf_login_guard.js'); } catch (e) {}   /* 🛡 매쓰플랫 로그인 줄이기 (2026-11-27) */
+/* 🎯 적중 분석 다리 (2026-12-08 원장 「이전 학원앱 방식으로 되돌려라 … 시험지 분석사용에 대한 허가는 받았다」)
+ *   예전 5분 작업의 차례는 «요청 수집 → 적중 분석 요청(exam_hit_worker) → 리커버리 예약»이었다(12/5 에 가운데를 뺐다).
+ *   구글 5분 작업(cloud/runjob.js 'ondemand')의 단계 목록은 상자 안에 있어 배포해야 바뀌지만, sync/ 는 돌 때마다 main 에서 받는다.
+ *   그래서 배포 전까지는 이 리커버리 단계가 시작할 때 적중 분석 워커를 먼저 한 번 돌린다(요청이 없으면 로그인 없이 바로 끝난다).
+ *   상자를 새로 배포하면 runjob 이 제 단계로 돌리고 LUMEN_EXAM_STEP=1 을 줘서 이 다리는 쉰다.
+ *   안전장치: MF_ALLOW_EXAM=1 — AI 문항 인식·학습지 문항·교재 쪽 주소만 통과(EXAM_PATHS). 403·429 면 그 작업은 멈춘다. */
+if (require.main === module && process.argv.includes('--req') && (process.env.CLOUD_RUN_JOB || process.env.K_SERVICE) && process.env.LUMEN_EXAM_STEP !== '1') {
+  try {
+    console.log('━━ 🎯 적중 분석 요청 확인 (다리) ━━');
+    require('child_process').spawnSync(process.execPath, [require('path').join(__dirname, 'exam_hit_worker.js')],
+      { stdio: 'inherit', timeout: 55 * 60000, env: { ...process.env, MF_ALLOW_EXAM: '1', MFG_REUSE_MS: process.env.MFG_REUSE_MS || '300000' } });
+  } catch (e) { console.log('적중 분석 다리 오류: ' + e.message); }
+}
 /**
  * 🧩 리커버리 학습지 — 확정 명단 전원을 서버에서 설계해 매쓰플랫에 즉시 생성·배정
  * ═══════════════════════════════════════════════════════════════════

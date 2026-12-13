@@ -1,0 +1,28 @@
+<!doctype html><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1280px;height:720px;overflow:hidden;font-family:"Pretendard","Apple SD Gothic Neo",sans-serif}
+.t{width:1280px;height:720px;position:relative;overflow:hidden;letter-spacing:-.02em;--c:#f9b521;--bg:#f7ecd2;--d:#8a5f00;color:#222;background:var(--bg)}
+.logo{position:absolute;width:112px;height:112px;border-radius:24px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.me{position:absolute;right:20px;bottom:-250px;height:940px;filter:grayscale(1) contrast(1.12)}
+.disc{position:absolute;right:60px;top:90px;width:560px;height:560px;border-radius:50%;background:var(--c)}
+.v{position:absolute;left:56px;top:46px;font-weight:900;font-size:60px;color:var(--c);line-height:1}
+.v small{display:block;font-size:25px;color:var(--d);margin-top:12px;font-weight:900}
+h1{font-weight:900;letter-spacing:-.05em;line-height:1.1}
+.pg{position:absolute;display:inline-flex;align-items:baseline;gap:18px;font-weight:900;background:#222;color:#fff;padding:6px 34px 10px;border-radius:30px;font-size:112px;line-height:1.1;letter-spacing:-.03em}
+.pg small{font-size:38px;color:var(--c);letter-spacing:-.02em}
+.k{font-weight:900;font-size:36px;color:var(--d)}.k span{color:#888;margin-left:14px}
+.no{font-weight:900;line-height:.8;letter-spacing:-.06em;color:#222}
+</style><div id="r"></div><script>
+const d=JSON.parse(decodeURIComponent(location.hash.slice(1)));
+document.getElementById('r').innerHTML = d.kind=='T' ? `<div class="t"><div class="disc"></div><img class="me" src="sticker.png"><img class="logo" src="logo.png" style="right:36px;top:36px">
+<div class="v">${d.subj}<small>${d.unit}</small></div><h1 style="position:absolute;left:56px;top:${d.sub?176:200}px;font-size:${d.fs||96}px">${d.title}</h1>
+${d.sub?`<div style="position:absolute;left:58px;top:${d.subtop||410}px;font-size:36px;font-weight:900;color:#555">${d.sub}</div>`:''}
+<div class="pg" style="left:56px;bottom:44px"><small>개념원리</small>p.${d.page}</div></div>`
+: `<div class="t"><div style="position:absolute;left:0;top:0;width:470px;height:720px;background:var(--c)"></div>
+<div style="position:absolute;left:0;top:70px;width:470px;text-align:center"><div style="display:inline-block;background:#222;color:#fff;font-weight:900;font-size:58px;padding:10px 34px;border-radius:16px">${d.label}</div>
+<div class="no" style="font-size:${d.no.length>2?176:300}px;margin-top:${d.no.length>2?96:50}px">${d.no}</div><div style="font-weight:900;font-size:80px;margin-top:${d.no.length>2?60:26}px">번</div></div>
+<img class="logo" src="logo.png" style="right:40px;top:36px;width:104px;height:104px">
+<div style="position:absolute;left:520px;top:58px;right:160px"><div class="k">${d.subj}<span>${d.unit}</span></div></div>
+<h1 style="position:absolute;left:520px;top:${d.top||170}px;font-size:${d.fs||80}px">${d.title}</h1>
+<div class="pg" style="left:520px;bottom:44px"><small>개념원리</small>p.${d.page}</div></div>`;
+</script>
