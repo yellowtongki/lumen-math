@@ -442,7 +442,7 @@ let _syncTimer = null;
 let _lastSyncAt = null;
 let _pendingKeys = new Set();
 // v18-36: 진단 팝업 등에서 쓰는 버전 표기 — 한 곳만 고치면 되도록 상수화
-var APP_VER = 'v19-213';
+var APP_VER = 'v19-214';
 window.APP_VER = APP_VER;
 /* ★ v18-90: 화면에 보이는 버전 글자를 APP_VER 하나에서만 가져온다.
  * 예전에는 <title>과 왼쪽 사이드바에 버전을 손으로 적어 두었는데, 새 버전 파일을
@@ -9099,6 +9099,7 @@ function rWsGradeDetail(sh){
 function getDefaultVersionMemo(){
   return {
     lumen:[
+      {ver:'v19-214',date:'2026-12-13',stability:'ok',memo:'🎓 <b>학교성적 — 학생 목록에 중1 이상 재원생이 자동으로</b> (원장 2026-12-13 「학생들 목록은 중1이상 자동으로 이름추가」). 예전에는 성적이 한 건이라도 있어야 카드가 나왔다 → 중·고 재원생은 모두 나오고, 성적이 없으면 «아직 기록 없음» 카드(눌러서 바로 넣기). 차례 = 성적 있는 학생(최근 시험 순) → 없는 학생(학년 높은 순). 다른 기기·채팅에서 넣은 성적도 이 화면을 열 때 바로 보인다. 학교성적은 매일 아침 따로 백업된다(sync/school_scores_backup.js).'},
       {ver:'v19-213',date:'2026-12-10',stability:'ok',memo:'📅 <b>플래너 «어제 장 + 오늘 장»은 오늘 장 기준으로</b> (원장 2026-12-10 「플래너 지각기준은 다음날인 새벽3시이다」 「오늘 장 기준으로 점수 주자」). 지각 기준(플래너 날짜 다음 날 새벽 3시)은 맞게 돌고 있었습니다. 다만 어제 것과 오늘 것 두 장을 오늘 낸 경우, 앞 장(어제)을 기준으로 «지각 1점»을 주고 있었습니다. 이제 이 경우는 오늘 장 한 장을 제때 낸 것으로 보고 1장 제출 점수(정시)를 줍니다. 며칠 치를 몰아서 낸 것은 그대로 지각입니다. 12월에 이미 승인된 것 가운데 이 경우만 한 번 다시 계산합니다(손으로 고친 점수는 그대로).'},
       {ver:'v19-212',date:'2026-12-10',stability:'ok',memo:'📅 <b>과제 계획</b> (원장 2026-12-10 「학생별로 문제집을 택하고 하루에 몇문제를 풀면 이문제집이 끝나는지를 보여주는 기능」). 메뉴 «🗓️ 수업·출결 › 📅 과제 계획». 학생을 고르고 책을 넣으면 책 표시(마플시너지 TOUGH·왕중요·대표유형 · 개념원리 필수·확인체크·STEP · RPM 대표문제)로 범위를 골라 날짜별 과제(몇 쪽 몇 번)와 하루 문제 수를 계산합니다. «하루 한도»로 풀면 언제 끝나는지, 밀린 문제는 «다시 나누기 미리 보기»로 결과를 먼저 보고 원장님이 누를 때만 다시 나눕니다. 푼 것은 매쓰플랫 채점과 학생앱 체크 둘 다로 봅니다. «💾 저장»을 눌러야 학생앱에 반영되고, «🖨 과제표 인쇄»로 종이 과제표를 뽑습니다. 번호표가 있는 책은 지금 7권(맥미니 문항 DB), 없는 책은 번호 범위만 계산합니다.'},
       {ver:'v19-211',date:'2026-12-08',stability:'ok',memo:'🌙 <b>새벽 플래너 채점이 켜 둔 학원앱에도 들어오게</b> (원장 2026-12-08 「플래너 채점도 왜 안 되었나?」). 서버는 매일 04:40에 플래너를 채점해 두는데, 학원앱은 그 결과를 «페이지를 연 뒤 한 번만» 가져갔습니다. 그래서 어제부터 켜 둔 탭에서는 오늘 새벽 채점이 «미검토»로 남았습니다. 이제 플래너 화면을 열 때 10분이 지났으면 다시 가져오고, 다른 창에 있다 돌아와도 바로 가져옵니다. 리커버리 띠·사유 단추의 글꼴 지정도 바로잡았습니다.'},
@@ -106796,8 +106797,70 @@ window.plToday213Fix = function(force){
 /* 등록부가 올라온 뒤 한 번 (서버와 맞춘 다음이 좋아 조금 기다린다) */
 setTimeout(function(){ try { plToday213Fix(); } catch(e){} }, 20000);
 
+/* ═══ v19-214 🎓 학교성적 — 학생 목록에 중1 이상 재원생을 자동으로 (ssall214_teacher.js) ═══
+ * 원장 2026-12-13 「학교성적탭에서 학생들 목록은 중1이상 자동으로 이름추가」
+ *  · 예전: 성적이 한 건이라도 있는 학생만 카드가 나왔다 → 이제 중·고 재원생은 모두 나온다(성적 없으면 «아직 기록 없음» 카드).
+ *  · 카드를 누르면 그 학생의 학교성적 탭으로(예전과 같다). 기록 없는 카드도 같다.
+ *  · 차례: 성적 있는 학생(최근 시험 순) → 없는 학생(고 → 중, 학년 높은 순, 이름순).
+ *  · 다른 기기·채팅에서 넣은 성적이 바로 보이게, 이 화면을 그릴 때 저장소(localStorage)의 학교성적을 다시 읽는다
+ *    (동기화는 저장소에만 넣고 화면 변수는 앱을 켤 때 한 번만 읽어서 새로고침을 두 번 해야 보였다).
+ *  ※ 문자열 연결로만. */
+function ssAll214Rank(g){ g = String(g || ''); var m = g.match(/(\d)/), n = m ? +m[1] : 0; return (/^고/.test(g) ? 20 : /^중/.test(g) ? 10 : 0) + n; }
+function ssAll214Is(st){ return !!st && !st.withdrawn && /^(중|고)/.test(String(st.grade || '')); }
+var _ssStudents214 = rSchoolScoreMain_Students;
+rSchoolScoreMain_Students = function(){
+  try { var fresh = lumenLS('school_scores', null); if (fresh && typeof fresh === 'object' && JSON.stringify(fresh) !== JSON.stringify(schoolScores)) schoolScores = fresh; } catch(e){}
+  var esc = function(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
+  var rows = [];
+  (students || []).forEach(function(st){
+    if (!st || !st.id) return;
+    var list = (schoolScores[st.id] || []);
+    if (!list.length && !ssAll214Is(st)) return;          /* 성적이 있으면 초등·퇴원생도 예전처럼 보인다 */
+    if (st.withdrawn && !list.length) return;
+    var latest = list.length ? list.slice().sort(function(a, b){ return String(b.examDate || b.createdAt || '').localeCompare(String(a.examDate || a.createdAt || '')); })[0] : null;
+    rows.push({ st: st, list: list, latest: latest });
+  });
+  var all = rows.slice();
+  if (SS_MAIN_FILTER_SCHOOL) rows = rows.filter(function(r){ return r.st.school === SS_MAIN_FILTER_SCHOOL; });
+  if (SS_MAIN_FILTER_GROUP) rows = rows.filter(function(r){ return r.st.group === SS_MAIN_FILTER_GROUP; });
+  var uniq = function(f){ var o = {}; all.forEach(function(r){ var v = f(r.st); if (v) o[v] = 1; }); return Object.keys(o).sort(); };
+  var schoolList = uniq(function(s){ return s.school; }), groupList = uniq(function(s){ return s.group; });
+  var nHas = rows.filter(function(r){ return r.latest; }).length;
+  var h = '<div style="background:white;border-radius:12px;padding:14px;margin-bottom:14px;box-shadow:0 2px 8px rgba(0,0,0,0.04)">'
+    + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px">'
+    + '<div style="font-size:13px;font-weight:800;color:#0d2240">📋 학교성적 학생 목록 <span style="font-size:10px;background:#fef2f2;color:#dc2626;padding:2px 8px;border-radius:20px;margin-left:4px;font-weight:700">총 ' + rows.length + '명</span>'
+    + ' <span style="font-size:10px;color:#64748b;font-weight:700;margin-left:4px">성적 있음 ' + nHas + ' · 아직 없음 ' + (rows.length - nHas) + ' · 중1 이상 재원생은 자동으로 나와요</span></div>'
+    + '<button onclick="SS_MAIN_TAB=\'add\';render()" style="padding:6px 12px;background:#dc2626;color:white;border:none;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit">➕ 새 성적 추가</button></div>';
+  var sel = function(v, cur, lab, list){ return '<select onchange="' + v + '=this.value;render()" style="padding:7px 12px;font-size:12px;border:1.5px solid #e2e8f0;border-radius:8px;font-family:inherit;outline:none"><option value="">' + lab + '</option>' + list.map(function(x){ return '<option value="' + esc(x) + '"' + (cur === x ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>'; };
+  if (schoolList.length || groupList.length) h += '<div style="display:flex;gap:6px;flex-wrap:wrap">' + (schoolList.length ? sel('SS_MAIN_FILTER_SCHOOL', SS_MAIN_FILTER_SCHOOL, '🏫 학교 - 전체', schoolList) : '') + (groupList.length ? sel('SS_MAIN_FILTER_GROUP', SS_MAIN_FILTER_GROUP, '🏷️ 반 - 전체', groupList) : '') + '</div>';
+  h += '</div>';
+  if (!rows.length) return h + '<div style="background:white;border:2px dashed #e2e8f0;border-radius:12px;padding:30px;text-align:center;color:#94a3b8;font-size:13px">이 조건에 맞는 학생이 없어요</div>';
+  rows.sort(function(a, b){
+    if (!!a.latest !== !!b.latest) return a.latest ? -1 : 1;
+    if (a.latest) return String(b.latest.examDate || b.latest.createdAt || '').localeCompare(String(a.latest.examDate || a.latest.createdAt || ''));
+    return (ssAll214Rank(b.st.grade) - ssAll214Rank(a.st.grade)) || String(a.st.name).localeCompare(String(b.st.name), 'ko');
+  });
+  h += '<div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(260px, 1fr));gap:12px">';
+  rows.forEach(function(r){
+    var st = r.st, lr = r.latest, stats = lr ? calcSchoolScoreStats(lr) : null, gc = stats ? getGradeColor(stats.grade) : { bg: '#f1f5f9', color: '#94a3b8' };
+    var sem = lr && lr.semester ? (lr.semester.grade || '') + ' ' + (lr.semester.term || '') + ' ' + (lr.examType || '') : '';
+    var sn = String(st.name).replace(/\\/g, '\\\\').replace(/'/g, "\\'"), sg = String(st.grade || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    h += '<div data-ss214="' + (lr ? 'has' : 'none') + '" onclick="selectStudent(\'' + esc(sn) + '\',\'' + esc(sg) + '\');STUDENT_TAB=\'학교성적\';render()" style="background:white;border:2px ' + (lr ? 'solid' : 'dashed') + ' #e2e8f0;border-radius:12px;padding:14px;cursor:pointer;transition:all 0.15s" onmouseover="this.style.borderColor=\'#dc2626\'" onmouseout="this.style.borderColor=\'#e2e8f0\'">'
+      + '<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px"><div><div style="font-size:14px;font-weight:900;color:#0d2240">' + esc(st.name) + '</div>'
+      + '<div style="font-size:10px;color:#94a3b8;font-weight:600;margin-top:2px">' + esc(st.grade || '') + ' · ' + esc(st.group || '반없음') + (st.school ? ' · 🏫 ' + esc(st.school) : '') + '</div></div>'
+      + (stats && stats.grade ? '<span style="padding:3px 10px;background:' + gc.bg + ';color:' + gc.color + ';border-radius:20px;font-size:11px;font-weight:800">' + stats.grade + '등급</span>' : '') + '</div>';
+    if (lr) h += '<div style="background:#f8fafc;border-radius:8px;padding:10px;margin-top:10px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><span style="font-size:10px;color:#94a3b8;font-weight:700">' + esc(sem) + ' 최근</span>'
+      + (stats && stats.score != null ? '<span style="font-size:18px;font-weight:900;color:#dc2626">' + stats.score + '점</span>' : '<span style="font-size:11px;color:#94a3b8">데이터 없음</span>') + '</div>'
+      + '<div style="display:flex;justify-content:space-between;font-size:10px;color:#64748b"><span>등록 기록</span><span style="font-weight:800;color:#0d2240">' + r.list.length + '건</span></div>'
+      + (lr.parentFeedback ? '<div style="margin-top:6px;padding:4px 8px;background:#dbeafe;color:#1d4ed8;border-radius:6px;font-size:9px;font-weight:800;text-align:center">💬 학부모 피드백 작성됨</div>' : '') + '</div>';
+    else h += '<div style="background:#f8fafc;border-radius:8px;padding:10px;margin-top:10px;text-align:center;font-size:11px;color:#94a3b8;font-weight:700">아직 기록 없음 · 눌러서 성적 넣기</div>';
+    h += '</div>';
+  });
+  return h + '</div>';
+};
+
 /* ═══════════════════════════════════════════════════════════════════
- * v19-35~213: 📚 기출 분석 + 🎯 시험 대비 — 기준을 «수학비서 기출 DB»로 (docs/exam_prep_contract.md §8)
+ * v19-35~214: 📚 기출 분석 + 🎯 시험 대비 — 기준을 «수학비서 기출 DB»로 (docs/exam_prep_contract.md §8)
  * 원장 결정 2026-09-23: 「단원·유형 기준은 수학비서. 이미지 넣어도 된다. 매쓰플랫 접속은 새벽에만. 옥길중부터」
  *
  *  자료 세 겹
