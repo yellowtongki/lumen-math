@@ -94,7 +94,15 @@ function world(loginAnswer) {
       let rs = mkS(['MF_ALLOW_TWIN_WS'], false);
       t('잠금 나누기: 쌍둥이 조회만 잠기고 학습지 만들기·같은 유형 고르기는 통과', (await rs('POST', '/derivation/problem/1')) === 429 && (await rs('POST', '/worksheet')) === 200 && (await rs('POST', '/worksheet/filter/concept')) === 200, '');
       rs = mkS(['MF_ALLOW_BOOK'], true);
-      t('잠금 나누기: 교재 묶음은 그대로 잠김', (await rs('GET', '/workbook/7/page/3')) === 429 && (await rs('GET', '/students')) === 200, ''); }
+      t('잠금 나누기(12/13): 교재 쪽은 통과 · 그 작업이 쌍둥이 조회를 부르면 막힘', (await rs('GET', '/workbook/7/page/3')) === 200 && (await rs('GET', '/concept/chips')) === 200 && (await rs('POST', '/derivation/problem/1')) !== 200 && (await rs('GET', '/students')) === 200, '');
+      rs = mkS(['MF_ALLOW_BOOK'], false);
+      t('잠금 나누기(12/13): 교재만 받는 작업(정오답 작업 아님)도 교재 쪽은 통과', (await rs('GET', '/workbook/7/page/3')) === 200 && (await rs('GET', '/workbook/7')) === 200 && (await rs('POST', '/derivation/problem/1')) !== 200, '');
+      rs = mkS(['MF_ALLOW_EXAM'], false);
+      t('잠금 나누기(12/13): 적중 분석 묶음은 통과 · 그 작업이 쌍둥이 조회·교재 정보를 부르면 막힘', (await rs('POST', '/jobs')) === 200 && (await rs('GET', '/worksheet/5/problem')) === 200 && (await rs('GET', '/workbook/7/page/3')) === 200 && (await rs('POST', '/derivation/problem/1')) !== 200 && (await rs('GET', '/concept/chips')) !== 200, '');
+      { const B = world(); B.store = { mode: 'answers-only', pacedBlocked: { code: 'PROBLEM_RECOMMENDATION_BLOCKED' } }; const g = make(B.fetch, { sbUrl: 'http://sb', sbKey: 'k', now: () => B.clock, sleep: async (ms) => { B.clock += ms; }, log: () => {}, allow: ['MF_ALLOW_EXAM'] });
+        t('잠금 범위가 전체면 적중 분석도 그대로 잠김', (await g.guarded('https://api.mathflat.com/worksheet/5/problem', {})).status === 429, ''); }
+      { const B = world(); B.store = { mode: 'answers-only', pacedBlocked: { code: 'PROBLEM_RECOMMENDATION_BLOCKED' } }; const g = make(B.fetch, { sbUrl: 'http://sb', sbKey: 'k', now: () => B.clock, sleep: async (ms) => { B.clock += ms; }, log: () => {}, allow: ['MF_ALLOW_BOOK'] });
+        t('잠금 범위가 전체면 교재 쪽도 그대로 잠김', (await g.guarded('https://api.mathflat.com/workbook/7/page/3', {})).status === 429, ''); } }
     { const mkA = (allow) => { const B = world(); B.store = { mode: 'answers-only' }; const g = make(B.fetch, { sbUrl: 'http://sb', sbKey: 'k', now: () => B.clock, sleep: async (ms) => { B.clock += ms; }, log: () => {}, answersProc: true, allow }); return async (m, u) => (await g.guarded('https://' + u, { method: m })).status; };
       let rq = mkA(['MF_ALLOW_BOOK']);
       t('배정 교재: 교재 쪽·교재 정보는 통과, 쌍둥이·AI 인식은 막힘', (await rq('GET', 'api.mathflat.com/workbook/7/page/3')) === 200 && (await rq('GET', 'api.mathflat.com/workbook/7')) === 200 && (await rq('POST', 'api.mathflat.com/derivation/problem/1')) === 403 && (await rq('POST', 'sai.mathflat.com/jobs')) === 403, '');

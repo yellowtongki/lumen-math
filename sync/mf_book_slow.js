@@ -95,7 +95,7 @@ const slim = (q) => ({ id: q.id, wpId: q.workbookProblemId || q.wpId || null, no
   if (st.stop) { log('멈춤 상태(' + st.stop.code + ' · ' + st.stop.at + ') — 원장님 확인 전에는 받지 않는다'); return; }
   if (!left.length) { log('받을 교재가 없다 — 끝'); return; }
   const guard = (await sbGet('mf_login_guard')) || {};
-  if (guard.pacedBlocked && guard.pacedBlocked.code) { log('안전장치의 콘텐츠 잠금(' + guard.pacedBlocked.code + ')이 걸려 있어 쉰다'); return; }
+  if (guard.pacedBlocked && guard.pacedBlocked.code && guard.pacedBlocked.scope !== 'derivation') { log('안전장치의 콘텐츠 잠금(' + guard.pacedBlocked.code + ')이 걸려 있어 쉰다'); return; }
   if (guard.blockedUntil && Date.parse(guard.blockedUntil) > Date.now()) { log('로그인 멈춤 중(~' + guard.blockedUntil + ') — 쉰다'); return; }
   const now = Date.now();
   const firstDay = !st.startedAt || now - Date.parse(st.startedAt) < 24 * 3600000;

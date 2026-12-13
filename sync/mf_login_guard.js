@@ -196,8 +196,14 @@ function make(realFetch, opts) {
         /* 2026-12-06 원장 「나눠」 — 잠금 범위가 'derivation' 이면 «쌍둥이 조회(/derivation)»만 잠그고, 쌍둥이 학습지 묶음의 나머지
          * (학습지 만들기 · 같은 유형 문제 고르기)는 통과시킨다. 교재·적중 분석 묶음은 그대로 잠근다. */
         const splitOk = pacedScope === 'derivation' && allow.indexOf('MF_ALLOW_TWIN_WS') >= 0;
-        const lockedHere = (q) => pacedOff && !(splitOk && twinPathOk(q, meth) && !/^\/derivation\//.test(q));
-        if (pacedOff && !splitOk && twinProc && !answersProc) return await rej(mp, 429, { code: 'MF_PAUSED', message: '매쓰플랫이 막은 기능(' + pacedOff + ') — 로그인하지 않음' });
+        /* 2026-12-13 원장 「그렇게 풀어줘」 — 잠금 범위가 'derivation' 이면 «교재 쪽»(BOOK_PATHS · MF_ALLOW_BOOK 작업)도 통과시킨다.
+         * 12/11 쌍둥이 조회가 막혔을 때 교재 천천히 받기까지 38시간 선 것. 쌍둥이 조회는 그대로 잠근다. */
+        const bookOk = pacedScope === 'derivation' && allow.indexOf('MF_ALLOW_BOOK') >= 0;
+        /* 2026-12-13 원장 「풀고 반영해라」 — 잠금 범위가 'derivation' 이면 «적중 분석»(EXAM_PATHS · MF_ALLOW_EXAM 작업)도 통과시킨다.
+         * 적중 분석 일꾼은 쌍둥이 조회(/derivation)를 부르지 않는다. 쌍둥이 조회는 그대로 잠근다(EXAM_PATHS 에 /derivation 이 없다). */
+        const examOk = pacedScope === 'derivation' && allow.indexOf('MF_ALLOW_EXAM') >= 0;
+        const lockedHere = (q) => pacedOff && !(splitOk && twinPathOk(q, meth) && !/^\/derivation\//.test(q)) && !(bookOk && pacedPathOk(['MF_ALLOW_BOOK'], q, meth)) && !(examOk && pacedPathOk(['MF_ALLOW_EXAM'], q, meth));
+        if (pacedOff && !splitOk && !bookOk && !examOk && twinProc && !answersProc) return await rej(mp, 429, { code: 'MF_PAUSED', message: '매쓰플랫이 막은 기능(' + pacedOff + ') — 로그인하지 않음' });
         if (twinProc && pacedPathOk(allow, mp, meth)) {
           /* 매쓰플랫이 콘텐츠 쪽(쌍둥이 추천 등)을 막은 적이 있으면, 원장님이 풀기(--paced-clear) 전에는 다시 부르지 않는다 */
           if (lockedHere(mp)) return await rej(mp, 429, { code: 'MF_PAUSED', message: '매쓰플랫이 막은 기능(' + pacedOff + ') — 원장 확인 전에는 부르지 않음' });
