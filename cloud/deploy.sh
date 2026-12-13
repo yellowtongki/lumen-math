@@ -27,7 +27,8 @@ fi
 job() {  # 이름 · 작업 인자 · 제한 시간 · 비밀값
   local verb=create; $G run jobs describe "$1" --region "$REGION" >/dev/null 2>&1 && verb=update
   $G run jobs $verb "$1" --region "$REGION" --image "$IMAGE" --args "$2" --task-timeout "$3" \
-    --max-retries 0 --memory 1Gi --cpu 1 --service-account "$RUNNER" --set-secrets "$4"
+    --max-retries 0 --memory 1Gi --cpu 1 --service-account "$RUNNER" --set-secrets "$4" \
+    --update-env-vars LUMEN_BACKUP_BUCKET=lumen-math-516604-backups
 }
 if [[ $what == jobs || $what == all ]]; then
   job lumen-planner-night planner-night 50m "$SEC_PLANNER"

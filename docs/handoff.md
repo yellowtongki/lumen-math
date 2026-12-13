@@ -787,3 +787,8 @@ NODE_PATH=node_modules node sync/appbuild/syntax.js lumen_v19-92.html   # 문법
 > - 올리기 전에 할 것: ① 콘솔에서 API 켜기(Cloud Run · Cloud Scheduler · Cloud Build · Artifact Registry · Secret Manager) ② 서비스 계정 2개(`lumen-deploy` 올리기용 · `lumen-jobs` 작업용) ③ Secret Manager 에 비밀값(SUPABASE_URL · SUPABASE_SERVICE_KEY · ANTHROPIC_API_KEY · MATHFLAT_ID · MATHFLAT_PASSWORD · VAPID_PRIVATE_KEY · MATHSECR_ID · MATHSECR_PASSWORD) ④ 예산 알림 1만 원.
 > - ⚠️ 확인할 것: 구글 서버 주소에서 매쓰플랫 로그인이 막히지 않는지(첫 실행은 한 번만 · WAF_BLOCKED 면 멈춘다). `ondemand` 를 구글에서 켜는 날 GitHub 의 `mathflat-ondemand` 예약은 같이 끈다(둘이 같은 대기열을 동시에 넘기지 않게). 새벽 채점은 이미 채점한 세트를 건너뛰므로 일주일 나란히 돌려도 된다.
 > - 📌 `lumen_store` 의 겉 시각(`updated_at`)은 학생앱 문항 채점(`hw_scores_`)에서 갱신되지 않는다 — 최근 활동은 값 안쪽 `at` 으로 센다(12/3 에 겉 시각만 보고 «11/17 이후 채점 없음»이라고 잘못 말했다).
+
+## 💾 학교성적 백업 → 구글 저장소 (2026-12-13)
+- 보관함 `gs://lumen-math-516604-backups` (서울 · 비공개 강제 · 판 기록 켬). `lumen-jobs` 만 쓰기 권한(objectUser, 보관함 단위)
+- 모든 작업에 `LUMEN_BACKUP_BUCKET` 환경변수(`cloud/deploy.sh` job()). 매일 06:30 `lumen-watch` 가 `sync/school_scores_backup.js` 를 돌려 `school_scores/<날짜>.json` 저장
+- 12/13 시험: 「학생 8명 · 기록 9건 · 구글 저장소: 저장」 확인
