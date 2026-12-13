@@ -23,6 +23,9 @@ async function chatId() {
   return c.id;
 }
 
+/* 🎓 학교성적 백업 — 감시와 함께 매일 한 번 (2026-12-13). 실패해도 감시는 그대로 돈다 */
+if (!process.argv.includes('--test')) { try { require('child_process').spawnSync('node', [require('path').join(__dirname, 'school_scores_backup.js')], { stdio: 'inherit', timeout: 60000 }); } catch (e) { console.log('학교성적 백업 못 돌림: ' + e.message); } }
+
 (async () => {
   const id = await chatId();
   if (!id) { console.error('채팅 ID 를 못 찾았습니다 — 텔레그램에서 봇 대화방을 열고 «시작»을 눌러 주세요'); process.exit(1); }
