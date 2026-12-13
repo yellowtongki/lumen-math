@@ -125,6 +125,21 @@ function _apiHeaders() {
     origin: 'https://teacher.mathflat.com', referer: 'https://teacher.mathflat.com/',
   };
 }
+/* 문항 목록을 «끝까지» 받는다 — 매쓰플랫은 한 번에 300문항까지만 준다(2026-12-11: 357문항 오답 학습지가 300에서 잘려
+ * 학생앱에 301번부터 안 보였다). size=300&page=0,1,… 을 last 가 나올 때까지. 300문항 이하면 요청은 그대로 1번. */
+async function apiAllContent(pathname) {
+  const first = await api(pathname);
+  if (!first || !Array.isArray(first.content) || first.last !== false) return first;
+  const content = first.content.slice();
+  for (let pg = 1; pg < 10; pg++) {
+    await sleep(ANS_ONLY ? 0 : 300);
+    const d = await api(`${pathname}&page=${pg}`);
+    const c = (d && d.content) || [];
+    content.push(...c);
+    if (!c.length || !d || d.last !== false) break;
+  }
+  return { ...first, content, last: true };
+}
 async function api(pathname, _retried) {
   if (ANS_ONLY && !_retried && _ansMemo.has(pathname)) return _ansMemo.get(pathname);
   if (ANS_ONLY) await sleep(ANS_GAP_MS);
@@ -411,11 +426,11 @@ async function fetchEssayWorksheet(wsId) {
   } catch (_) { /* 없으면 아래 대체 경로 */ }
   let rows = [];
   if (swId) {
-    const d = await api(`/student-worksheet/assign/${swId}/problem?size=300`);
+    const d = await apiAllContent(`/student-worksheet/assign/${swId}/problem?size=300`);
     rows = ((d && d.content) || []).map((c) => ({ p: c.problem, wpId: c.worksheetProblemId, essay: c.essay || null }));
   }
   if (!rows.length) {
-    const d = await api(`/worksheet/${wsId}/problem?size=300`);
+    const d = await apiAllContent(`/worksheet/${wsId}/problem?size=300`);
     rows = ((d && d.content) || []).map((c) => ({ p: c.problem || c, wpId: c.worksheetProblemId || c.id, essay: c.essay || null }));
   }
   const problems = rows.map((r, i) => {
@@ -501,7 +516,7 @@ async function ahaSolExists(wid, seq) {
 async function fetchWorksheetSolutions(wid) {
   let rows = [];
   try {
-    const d = await api(`/worksheet/${wid}/problem?size=300`);
+    const d = await apiAllContent(`/worksheet/${wid}/problem?size=300`);
     rows = (d && d.content) || (Array.isArray(d) ? d : []);
   } catch (e) { log(`  · 학습지 ${wid} 문항 목록 실패(${e.message}) → 배정본으로 재시도`); }
   if (!rows.length) {
@@ -512,7 +527,7 @@ async function fetchWorksheetSolutions(wid) {
       if (j[0]) swId = j[0].student_worksheet_id;
     } catch (_) { /* 배정본을 못 찾으면 아래에서 빈 결과 */ }
     if (swId) {
-      const d = await api(`/student-worksheet/assign/${swId}/problem?size=300`);
+      const d = await apiAllContent(`/student-worksheet/assign/${swId}/problem?size=300`);
       rows = (d && d.content) || [];
     }
   }
@@ -2036,14 +2051,15 @@ async function refreshWorksheetQueue() {
       for (const it of items) {
         const prev = old[it.swId];
         // 이미 받아 둔 것이 같은 판·같은 상태면 문항을 다시 받지 않는다 (끝난 학습지는 결과가 안 바뀐다)
-        if (prev && Number(prev.v || 0) >= WSQ_VER && prev.status === it.status && (prev.problems || []).length) {
+        if (prev && Number(prev.v || 0) >= WSQ_VER && prev.status === it.status && (prev.problems || []).length
+            && (prev.problems || []).length >= Number(it.n || 0)) {   // 문항이 모자라게 저장된 것(300에서 잘린 것)은 다시 받는다
           list.push({ ...prev, title: it.title, date: it.date, auto: it.auto, score: it.score });
           nReuse++; continue;
         }
         if (capLeft <= 0) { if (prev) list.push(prev); continue; }
         capLeft--;
         let rows = [];
-        try { rows = ((await api(`/student-worksheet/assign/${it.swId}/problem?size=300`)) || {}).content || []; }
+        try { rows = ((await apiAllContent(`/student-worksheet/assign/${it.swId}/problem?size=300`)) || {}).content || []; }
         catch (e) { log(`  · 문항 조회 실패 sw=${it.swId}: ${e.message}`); if (prev) list.push(prev); await sleep(90); continue; }
         const problems = rows.map(wsqProblem);
         const rec = { ...it, v: WSQ_VER, n: problems.length,
