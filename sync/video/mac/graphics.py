@@ -9,7 +9,7 @@
   ('star',  시작, 끝, 글)                          칠판 아래 벽 띠의 중요 표시
   ('chip',  시작, 끝, 번호, 글)                     칠판 아래 벽 띠의 단원 표시
   ('warn',  시작, 끝, 글, 'top'|'thin'|'corner'|'low')    「주의!」 폭발 딱지. 원장 결정(12/11): 오른쪽 위에 둔다 — top=위쪽이 비었을 때 가로로 길게, thin=위에 필기가 있을 때 맨 위 로고 줄에 얇고 길게(원장: 구석의 작은 딱지는 안 보인다 → corner 는 쓰지 않음), low=벽 띠(예비)
-  ('card',  0, 0, 딱지글, 제목, [줄HTML, ...])     끝 정리 카드(마지막 장면을 5초 멈추고 띄움)
+  ('card',  0, 0, 딱지글, 제목, [줄HTML, ...][, 과목])  끝 정리 카드(과목을 안 적으면 공통수학1)(마지막 장면을 5초 멈추고 띄움)
 시각은 그 조각 기준 초. 그림은 크롬으로 그려 잘라서 ffmpeg overlay 로 얹는다(4K 다시 인코딩).
 """
 import os, subprocess, sys, tempfile, importlib.util
@@ -119,7 +119,7 @@ document.getElementById('b1').setAttribute('points',pts.join(' '));const w=520+d
 document.getElementById('sv').setAttribute('width',w+20);document.getElementById('bd').setAttribute('points',`330,60 ${{w}},40 ${{w-40}},290 330,270`);</script>''', a, b)
         elif kind == 'card':
             rows = ''.join(f'<div class="r">{h}</div>' for h in it[5])
-            add(f'<div id="F"><div class="tg">{it[3]}</div><h1>{it[4]}</h1><div class="rows">{rows}</div><div class="ft">루멘수학 · 공통수학1</div></div>', a, b)
+            add(f'<div id="F"><div class="tg">{it[3]}</div><h1>{it[4]}</h1><div class="rows">{rows}</div><div class="ft">루멘수학 · {it[6] if len(it) > 6 else "공통수학1"}</div></div>', a, b)
         elif kind == 'box':
             rows = it[4]
             def page(show):
