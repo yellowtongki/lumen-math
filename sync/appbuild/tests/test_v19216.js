@@ -36,6 +36,11 @@ const STU = [{ id: 's1', name: '가나다', lumen_rec_code: 'AAA111', grade: '�
   t('새 키가 동기화 목록에 있음', await pg.evaluate(() => SYNC_KEYS.indexOf('lumen_vod_x216') !== -1));
   const ps = await pg.evaluate(() => [vb216Parse('공수1 필수06 p51 나머지정리 261124'), vb216Parse('공수1 (개념) p47 나머지정리 261124'), vb216Parse('공수1 필수10,11 p54 인수정리 261124'), vb216Parse('공수1 마플 보기03 p127 판별식 261201')]);
   t('제목 읽기: 종류·번호·쪽·마플', ps[0].kind === '필수' && ps[0].nums[0] === 6 && ps[0].page === 51 && ps[0].topic === '나머지정리' && ps[1].kind === '개념' && ps[1].page === 47 && ps[2].nums.length === 2 && ps[2].label === '필수10·11' && ps[3].marple && ps[3].kind === '보기', JSON.stringify(ps));
+  /* v19-217: 교재 문항 목록을 서버(getSupaClient)에서 받는다 — 기기에 받아 둔 것이 없을 때 */
+  const ld = await pg.evaluate((ROWS) => new Promise((done) => { localStorage.removeItem('vb216_book_mf3119992'); VB216.books = {}; let asked = '';
+    window.getSupaClient = () => ({ from: (tb) => ({ select: () => ({ eq: (c, k) => { asked = tb + ':' + k; return Promise.resolve({ data: [{ value: { '줄': ROWS } }], error: null }); } }) }) });
+    vb216LoadBook('mf3119992', (b) => done({ asked, n: b ? b.secs.length : -1, cached: !!localStorage.getItem('vb216_book_mf3119992') })); }), ROWS);
+  t('교재 문항 목록을 서버에서 받아 기기에 둠 (lumen_store · bank_examples_mf3119992)', ld.asked === 'lumen_store:bank_examples_mf3119992' && ld.n === 3 && ld.cached, JSON.stringify(ld));
   /* ① 나누기 */
   await pg.evaluate(() => { vodSetMode('bundle'); }); await pg.waitForTimeout(200);
   await pg.evaluate(() => vb216SplitOpen()); await pg.waitForTimeout(200);

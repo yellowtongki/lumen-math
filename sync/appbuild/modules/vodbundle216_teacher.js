@@ -219,10 +219,11 @@ function vb216LoadBook(key, cb){
   if(!key){ if(cb) cb(null); return; }
   if(vb216Book(key)){ if(cb) cb(vb216Book(key)); return; }
   if(VB216.loading[key]){ return; }
-  if(typeof sb==='undefined'||!sb){ if(cb) cb(null); return; }
+  var cl=null; try{ cl=(typeof getSupaClient==='function')?getSupaClient():null; }catch(e){ cl=null; }   /* v19-217: 서버 연결은 getSupaClient() — 전역 sb 는 없다 */
+  if(!cl){ if(cb) cb(null); return; }
   VB216.loading[key]=true;
   try{
-    sb.from('lumen_store').select('value').eq('key', 'bank_examples_'+key).then(function(r){
+    cl.from('lumen_store').select('value').eq('key', 'bank_examples_'+key).then(function(r){
       VB216.loading[key]=false;
       var v=(r&&r.data&&r.data[0])?r.data[0].value:null; if(typeof v==='string'){ try{ v=JSON.parse(v); }catch(e){ v=null; } }
       var rows=(v&&Array.isArray(v['줄']))?v['줄']:[];
