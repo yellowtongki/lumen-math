@@ -442,7 +442,7 @@ let _syncTimer = null;
 let _lastSyncAt = null;
 let _pendingKeys = new Set();
 // v18-36: 진단 팝업 등에서 쓰는 버전 표기 — 한 곳만 고치면 되도록 상수화
-var APP_VER = 'v19-216';
+var APP_VER = 'v19-217';
 window.APP_VER = APP_VER;
 /* ★ v18-90: 화면에 보이는 버전 글자를 APP_VER 하나에서만 가져온다.
  * 예전에는 <title>과 왼쪽 사이드바에 버전을 손으로 적어 두었는데, 새 버전 파일을
@@ -9099,6 +9099,7 @@ function rWsGradeDetail(sh){
 function getDefaultVersionMemo(){
   return {
     lumen:[
+      {ver:'v19-217',date:'2026-12-14',stability:'ok',memo:'🎬 <b>강의실 「🧩 제목으로 개념 묶음 나누기」가 «교재 문항 목록을 받지 못했어요»로 멈추던 것</b> (원장 2026-12-14 화면 캡처). 인터넷 문제가 아니라 v19-216 에서 서버 연결 이름을 잘못 써서 늘 실패했다. 고쳤다 — 버튼을 누르면 교재 목록을 받아 미리보기가 뜬다.'},
       {ver:'v19-216',date:'2026-12-14',stability:'ok',memo:'🎬 <b>강의실 — 개념 묶음 · 묶음째 내주기/거두기 · 보관함 · 학생별 배정</b> (원장 2026-12-13 「개념단위로 묶어두어야 한다」 「학생마다 배정된 영상보기가 불편하고 지난영상 삭제 및 배포가 편해야 한다」). ① 강의실 왼쪽에 <b>「묶음 배정」</b> — 「🧩 제목으로 개념 묶음 나누기」를 누르면 영상 제목의 종류·번호·쪽(필수06 p51)을 읽어 교재의 개념 이름(나머지정리와 인수정리 …)으로 단원을 만든다. 그 뒤 새로 올리는 영상은 스스로 제 묶음에 들어간다. 학생앱 강의실 목록도 같은 묶음으로 보인다. ② 묶음을 체크 → 반·학생·「받은 학생 전부」를 고르고 <b>내주기 · 거두기</b> 한 번. 방금 한 일은 「되돌리기」. 묶음에 영상을 더 올리면 그 묶음을 다 받은 학생에게 저절로 따라간다(폴더마다 끌 수 있음). ③ <b>🗄 보관함</b> — 지난 영상은 지우지 않고 숨긴다(받았던 학생을 기억해서 되살리면 그대로). 완전 삭제는 보관함 안에서 「삭제」라고 입력해야 된다. 같은 문항을 다시 찍었으면 「새 영상으로 바꾸고 옛것은 보관」. ④ <b>「학생별 배정」</b> — 학생 한 명이 묶음별로 무엇을 받았고 몇 편 봤는지 + 그 자리에서 내주기/거두기 · 「반과 똑같이 맞추기」 · 「다 본 묶음 한 번에 거두기」. ⑤ PC 에서 거둔 배정이 다른 기기에서 되살아나던 것을 막았다(거둔 시각을 따로 적는다).'},
       {ver:'v19-215',date:'2026-12-13',stability:'ok',memo:'🎯 <b>적중 분석 「⬇ 블로그 폴더로 내려받기」가 안 되던 것</b> (원장 2026-12-13 「블로그 카드뉴스를 골랐는데 계속 안된다」). 기기의 카드 모양이 옛 «지금 스타일»로 저장돼 있으면 「새 스타일을 먼저 골라 주세요」만 뜨고 멈췄는데, 고르는 칸은 카드뉴스 창 안에만 있어 찾기 어려웠다 → 이제 앱이 스스로 «✨ 새 스타일»로 바꾸고 그대로 만든다.'},
       {ver:'v19-214',date:'2026-12-13',stability:'ok',memo:'🎓 <b>학교성적 — 학생 목록에 중1 이상 재원생이 자동으로</b> (원장 2026-12-13 「학생들 목록은 중1이상 자동으로 이름추가」). 예전에는 성적이 한 건이라도 있어야 카드가 나왔다 → 중·고 재원생은 모두 나오고, 성적이 없으면 «아직 기록 없음» 카드(눌러서 바로 넣기). 차례 = 성적 있는 학생(최근 시험 순) → 없는 학생(학년 높은 순). 다른 기기·채팅에서 넣은 성적도 이 화면을 열 때 바로 보인다. 학교성적은 매일 아침 따로 백업된다(sync/school_scores_backup.js).'},
@@ -107103,10 +107104,11 @@ function vb216LoadBook(key, cb){
   if(!key){ if(cb) cb(null); return; }
   if(vb216Book(key)){ if(cb) cb(vb216Book(key)); return; }
   if(VB216.loading[key]){ return; }
-  if(typeof sb==='undefined'||!sb){ if(cb) cb(null); return; }
+  var cl=null; try{ cl=(typeof getSupaClient==='function')?getSupaClient():null; }catch(e){ cl=null; }   /* v19-217: 서버 연결은 getSupaClient() — 전역 sb 는 없다 */
+  if(!cl){ if(cb) cb(null); return; }
   VB216.loading[key]=true;
   try{
-    sb.from('lumen_store').select('value').eq('key', 'bank_examples_'+key).then(function(r){
+    cl.from('lumen_store').select('value').eq('key', 'bank_examples_'+key).then(function(r){
       VB216.loading[key]=false;
       var v=(r&&r.data&&r.data[0])?r.data[0].value:null; if(typeof v==='string'){ try{ v=JSON.parse(v); }catch(e){ v=null; } }
       var rows=(v&&Array.isArray(v['줄']))?v['줄']:[];
@@ -107565,7 +107567,7 @@ if(typeof vodMain==='function'){
 }
 
 /* ═══════════════════════════════════════════════════════════════════
- * v19-35~216: 📚 기출 분석 + 🎯 시험 대비 — 기준을 «수학비서 기출 DB»로 (docs/exam_prep_contract.md §8)
+ * v19-35~217: 📚 기출 분석 + 🎯 시험 대비 — 기준을 «수학비서 기출 DB»로 (docs/exam_prep_contract.md §8)
  * 원장 결정 2026-09-23: 「단원·유형 기준은 수학비서. 이미지 넣어도 된다. 매쓰플랫 접속은 새벽에만. 옥길중부터」
  *
  *  자료 세 겹
