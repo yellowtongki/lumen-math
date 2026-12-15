@@ -4,7 +4,7 @@
   graphics.py 명세.py 편이름 입력.mov 출력.mov [--still 초,초,...]
 
 명세.py 는 SPEC = {편이름: [항목, ...]} 을 담은 파이썬 파일. 항목:
-  ('badge', 시작, 끝, 딱지글, 제목, 쪽)            칠판 왼쪽 아래 제목 딱지
+  ('badge', 시작, 끝, 딱지글, 제목, 쪽[, 'low'])   칠판 왼쪽 아래 제목 딱지. 'low' = 화면이 글로 꽉 차 가릴 때 칠판 아래 벽 띠에 한 줄로
   ('box',   시작, 끝, 머리글, [(뜨는시각, 줄HTML), ...])  칠판 왼쪽 아래 공식 상자(줄이 차례로 뜸)
   ('star',  시작, 끝, 글)                          칠판 아래 벽 띠의 중요 표시
   ('chip',  시작, 끝, 번호, 글)                     칠판 아래 벽 띠의 단원 표시
@@ -29,6 +29,10 @@ i{font-family:"STIX Two Text","STIXGeneral","Times New Roman",serif;font-style:i
 .tag{display:inline-block;background:#d9391e;font-weight:800;font-size:64px;padding:12px 30px;border-radius:12px 12px 0 0}
 .ttl{background:#fff;color:#14251a;font-weight:800;font-size:92px;padding:22px 44px;border-radius:0 16px 16px 16px;box-shadow:0 10px 40px rgba(0,0,0,.45);white-space:nowrap}
 .pg{color:#d9391e;margin-left:28px;font-size:70px}
+.bl{position:absolute;left:150px;top:2010px;white-space:nowrap;display:flex;align-items:stretch;box-shadow:0 8px 30px rgba(0,0,0,.35);border-radius:14px;overflow:hidden}
+.bl .tag{font-size:56px;padding:22px 30px 0;border-radius:0}
+.bl .ttl{background:#14251a;color:#fff;font-size:76px;padding:14px 40px;border-radius:0;box-shadow:none}
+.bl .pg{color:#ffd21f;font-size:60px}
 .box{position:relative;background:rgba(12,26,18,.90);border:5px solid #f4c542;border-radius:26px;box-shadow:0 14px 50px rgba(0,0,0,.5);padding:50px 56px 30px;min-width:900px}
 .kp{position:absolute;left:44px;top:-44px;background:#f4c542;color:#14251a;font-weight:800;font-size:54px;padding:10px 30px;border-radius:14px;white-space:nowrap}
 .row{font-size:64px;font-weight:600;line-height:1.4;white-space:nowrap;margin:8px 0}
@@ -97,7 +101,9 @@ def layers(items, tmp):
         x, y = shot(html, p); L.append((p, x, y, a, b))
     for it in items:
         kind, a, b = it[0], it[1], it[2]
-        if kind == 'badge':
+        if kind == 'badge' and len(it) > 6 and it[6] == 'low':
+            add(f'<div class="bl"><span class="tag">{it[3]}</span><div class="ttl">{it[4]}<span class="pg">{it[5]}</span></div></div>', a, b)
+        elif kind == 'badge':
             add(f'<div class="wrap"><div><span class="tag">{it[3]}</span></div><div class="ttl">{it[4]}<span class="pg">{it[5]}</span></div></div>', a, b)
         elif kind == 'star':
             add(f'<div class="low"><span class="star"><em>★</em>{it[3]}</span></div>', a, b)
