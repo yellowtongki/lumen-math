@@ -10,6 +10,8 @@
  *   node sync/naver_draft.js blog/<폴더> --dry     무엇을 할지 순서만 보기 (브라우저 안 염)
  *   node sync/naver_draft.js blog/<폴더> --paste   붙여넣을 원고를 .txt 로 뽑기 (브라우저 안 염)
  *   node sync/naver_draft.js blog/<폴더> --no-img  글자만 넣고 그림은 손으로
+ *   node sync/naver_draft.js blog/<폴더> --no-wait  저장하고 바로 끝낸다(창도 닫음)
+ *                                                   — 사람이 터미널을 안 보고 있을 때. 안 쓰면 끝에서 Enter 를 기다린다
  *   node sync/naver_draft.js blog/<폴더> --file 고등부_글.md   한 폴더에 글이 여럿일 때 고른다
  *   node sync/naver_draft.js blog/<폴더> --gather 달력          이름에 「달력」이 든 그림을 맨 뒤로 모은다
  *                                                              (연달아 들어가므로 네이버에서 슬라이드로 묶기 쉽다)
@@ -37,6 +39,7 @@ const opt = {
   login: args.includes('--login'),
   dry: args.includes('--dry'),
   paste: args.includes('--paste'),  // 붙여넣을 원고를 파일로 뽑는다 (브라우저 안 염 · 어느 컴퓨터에서나)
+  noWait: args.includes('--no-wait'),  // 저장하고 바로 끝낸다 (창도 닫는다). 사람이 안 보고 돌릴 때
   noImg: args.includes('--no-img'),
   fast: args.includes('--fast'),      // 기본은 사람 타자 속도. 급하면 --fast
   size: args.includes('--size') ? String(args[args.indexOf('--size') + 1] || '') : '24',  // --size 0 이면 건드리지 않음
@@ -719,7 +722,11 @@ async function insertPlace(page, frame, keyword) {
   }
 
   log('\n🚫 발행은 하지 않았습니다. 임시저장함에서 확인하고 직접 발행해주세요.');
-  log('   창은 열어 둡니다. 다 되면 닫으시면 됩니다.');
-  await ask('   끝내려면 Enter… ');
+  if (opt.noWait) {
+    log('   창을 닫고 끝냅니다 (--no-wait).');
+  } else {
+    log('   창은 열어 둡니다. 다 되면 닫으시면 됩니다.');
+    await ask('   끝내려면 Enter… ');
+  }
   await ctx.close();
 })().catch(e => { console.error('❌', e.message); process.exit(1); });
