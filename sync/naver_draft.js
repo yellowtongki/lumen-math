@@ -74,8 +74,12 @@ async function pause(why, what) {
   log('');
   log('⏸  ' + why);
   log('   👉 ' + what);
+  // --no-wait 는 «사람을 기다리지 않는다»는 뜻이다. 중간에 막히는 자리도 건너뛰고
+  // 끝까지 가서 임시저장한다. 못 넣은 것은 원장님이 발행 전에 손으로 넣으시면 된다.
+  if (opt.noWait) { log('   ⏭  --no-wait 라 건너뜁니다. 발행 전에 손으로 넣어주세요.'); SKIPPED.push(why); return; }
   await ask('   다 하셨으면 Enter 를 눌러주세요… ');
 }
+const SKIPPED = [];
 
 // ── post.md 를 «글자 덩어리»와 «그림» 순서로 쪼갠다 ──────────────
 // 폴더 안에서 읽을 .md 를 고른다.
@@ -481,6 +485,24 @@ async function insertPlace(page, frame, keyword) {
   if (!picked) throw new Error('검색 결과를 못 찾았습니다');
   await sleep(1200);
 
+  // 들어갔는지 먼저 본다 — 2026-12 네이버는 검색 결과를 누르면 「확인」 없이 바로 들어간다.
+  // 이걸 안 보고 「확인」만 찾다가 못 찾아서 멈춰 섰다 (2026-12-16).
+  const placed = async () => {
+    for (const scope of [frame, page]) {
+      try {
+        const has = await scope.evaluate((kw) => {
+          const c = document.querySelector('.se-main-container');
+          if (!c) return false;
+          if (c.querySelector('.se-component.se-map, .se-section-map, .se-module-map')) return true;
+          return (c.innerText || '').includes(kw);
+        }, keyword);
+        if (has) return true;
+      } catch {}
+    }
+    return false;
+  };
+  if (await placed()) { await sleep(800); return true; }
+
   // 「확인」 누르기
   const okSel = ['button.se-popup-button-confirm', '.se-popup-button-confirm',
                  'button.se-place-confirm', '[class*="popup"] button[class*="confirm"]',
@@ -495,6 +517,9 @@ async function insertPlace(page, frame, keyword) {
       } catch {}
     }
   }
+  // 확인을 누르는 사이에 들어갔을 수도 있다 — 한 번 더 본다
+  await sleep(1200);
+  if (await placed()) return true;
   await dumpButtons(frame, '장소 확인 단추를 못 찾음');
   throw new Error('「확인」 단추를 못 찾았습니다 (장소는 골라졌습니다)');
 }
@@ -644,6 +669,12 @@ async function insertPlace(page, frame, keyword) {
           log('     ✅ 장소를 넣었습니다 (본문 끝 주소와 맞는지 나중에 확인해 주세요)');
           await focusBodyEnd(page, f);   // 지도를 넣으면 커서가 본문 밖으로 나간다
         } catch (e) {
+          // 팝업을 꼭 닫는다 — 안 닫으면 se-popup-dim 가림막이 남아서
+          // 그 뒤의 톡톡·해시태그·「저장」 클릭까지 전부 막힌다 (2026-12-16에 실제로 그랬다)
+          for (let k = 0; k < 3; k++) { await page.keyboard.press('Escape').catch(() => {}); await sleep(500); }
+          for (const sel of ['button[class*="close"]', '.se-popup-close-button', 'button:has-text("취소")']) {
+            try { const el = f.locator(sel).first(); if (await el.isVisible({ timeout: 400 })) { await el.click({ force: true }); await sleep(500); break; } } catch {}
+          }
           await pause(`장소 넣기가 막혔습니다 (${e.message})`,
             '위쪽 「장소」 단추를 눌러 「루멘수학교습소」를 찾아 넣어주세요.');
           await focusBodyEnd(page, f);
@@ -721,6 +752,10 @@ async function insertPlace(page, frame, keyword) {
       '화면 오른쪽 위 「저장」을 눌러주세요. (「발행」 말고 「저장」입니다)');
   }
 
+  if (SKIPPED.length) {
+    log('\n⏭  건너뛴 것 ' + SKIPPED.length + '개 — 발행 전에 손으로 넣어주세요:');
+    SKIPPED.forEach(s => log('   · ' + s));
+  }
   log('\n🚫 발행은 하지 않았습니다. 임시저장함에서 확인하고 직접 발행해주세요.');
   if (opt.noWait) {
     log('   창을 닫고 끝냅니다 (--no-wait).');
