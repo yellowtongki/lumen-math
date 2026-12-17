@@ -442,7 +442,7 @@ let _syncTimer = null;
 let _lastSyncAt = null;
 let _pendingKeys = new Set();
 // v18-36: 진단 팝업 등에서 쓰는 버전 표기 — 한 곳만 고치면 되도록 상수화
-var APP_VER = 'v19-217';
+var APP_VER = 'v19-218';
 window.APP_VER = APP_VER;
 /* ★ v18-90: 화면에 보이는 버전 글자를 APP_VER 하나에서만 가져온다.
  * 예전에는 <title>과 왼쪽 사이드바에 버전을 손으로 적어 두었는데, 새 버전 파일을
@@ -9099,6 +9099,7 @@ function rWsGradeDetail(sh){
 function getDefaultVersionMemo(){
   return {
     lumen:[
+      {ver:'v19-218',date:'2026-12-17',stability:'ok',memo:'🙈 <b>초등부 «지금 정답 보기» 끄기 · 학생별 정답 보기 횟수 · 리커버리 새 점수 저절로 읽기</b> (원장 2026-12-17 「초등부 디딤돌의 경우 정답이 바로 보이나? 아이들이 답만 보고 고치는 것 같다」 → 1·3번 · 「리커버리에 어제 주간테스트 점수가 안 들어왔다」). <b>[① 스위치]</b> 「🎛 학생앱 기능 켜고 끄기」에 <b>🙈 지금 정답 보기</b> 줄이 생겼습니다. 저장한 적이 없으면 초등 학년은 꺼져 있고 중·고등부는 켜져 있습니다(학생앱 v2-176 도 같은 기준). 끈 학년은 1차에 틀린 문항의 「지금 정답 보기」, 다시 도전 중 「정답 보기 · 여기까지」, 2차 뒤 「지금 정답과 해설 보기」가 없어지고 3차 도전까지 해야 정답이 열립니다. <b>[② 정답 보기 횟수]</b> 「숙제체크 › 📗 교재 채점」 맨 위 <b>🙈 최근 7일 정답 보기</b>를 누르면 학생마다 1차에 틀린 문항 · 정답을 먼저 본 문항(%) · 틀린 뒤 1분 안에 본 문항이 나옵니다. <b>[③ 리커버리]</b> 원인 — 12/16 주간테스트 점수는 서버에 12/16 18:00 에 이미 들어와 있었는데, 학원앱은 주간테스트 자료를 화면을 처음 열 때 한 번만 읽어서 그 전에 열어 둔 앱은 12/11 점수를 계속 보여 줬습니다. 이제 리커버리 화면이 2분마다 «마지막 수집» 시각을 볼 때 앱이 가진 자료보다 새로우면 저절로 다시 읽고, 탭으로 돌아올 때도 한 번 봅니다.'},
       {ver:'v19-217',date:'2026-12-14',stability:'ok',memo:'🎬 <b>강의실 「🧩 제목으로 개념 묶음 나누기」가 «교재 문항 목록을 받지 못했어요»로 멈추던 것</b> (원장 2026-12-14 화면 캡처). 인터넷 문제가 아니라 v19-216 에서 서버 연결 이름을 잘못 써서 늘 실패했다. 고쳤다 — 버튼을 누르면 교재 목록을 받아 미리보기가 뜬다.'},
       {ver:'v19-216',date:'2026-12-14',stability:'ok',memo:'🎬 <b>강의실 — 개념 묶음 · 묶음째 내주기/거두기 · 보관함 · 학생별 배정</b> (원장 2026-12-13 「개념단위로 묶어두어야 한다」 「학생마다 배정된 영상보기가 불편하고 지난영상 삭제 및 배포가 편해야 한다」). ① 강의실 왼쪽에 <b>「묶음 배정」</b> — 「🧩 제목으로 개념 묶음 나누기」를 누르면 영상 제목의 종류·번호·쪽(필수06 p51)을 읽어 교재의 개념 이름(나머지정리와 인수정리 …)으로 단원을 만든다. 그 뒤 새로 올리는 영상은 스스로 제 묶음에 들어간다. 학생앱 강의실 목록도 같은 묶음으로 보인다. ② 묶음을 체크 → 반·학생·「받은 학생 전부」를 고르고 <b>내주기 · 거두기</b> 한 번. 방금 한 일은 「되돌리기」. 묶음에 영상을 더 올리면 그 묶음을 다 받은 학생에게 저절로 따라간다(폴더마다 끌 수 있음). ③ <b>🗄 보관함</b> — 지난 영상은 지우지 않고 숨긴다(받았던 학생을 기억해서 되살리면 그대로). 완전 삭제는 보관함 안에서 「삭제」라고 입력해야 된다. 같은 문항을 다시 찍었으면 「새 영상으로 바꾸고 옛것은 보관」. ④ <b>「학생별 배정」</b> — 학생 한 명이 묶음별로 무엇을 받았고 몇 편 봤는지 + 그 자리에서 내주기/거두기 · 「반과 똑같이 맞추기」 · 「다 본 묶음 한 번에 거두기」. ⑤ PC 에서 거둔 배정이 다른 기기에서 되살아나던 것을 막았다(거둔 시각을 따로 적는다).'},
       {ver:'v19-215',date:'2026-12-13',stability:'ok',memo:'🎯 <b>적중 분석 「⬇ 블로그 폴더로 내려받기」가 안 되던 것</b> (원장 2026-12-13 「블로그 카드뉴스를 골랐는데 계속 안된다」). 기기의 카드 모양이 옛 «지금 스타일»로 저장돼 있으면 「새 스타일을 먼저 골라 주세요」만 뜨고 멈췄는데, 고르는 칸은 카드뉴스 창 안에만 있어 찾기 어려웠다 → 이제 앱이 스스로 «✨ 새 스타일»로 바꾸고 그대로 만든다.'},
@@ -107566,8 +107567,147 @@ if(typeof vodMain==='function'){
   }; })(vodMain);
 }
 
+/* ═════════════════════════════════════════════════════════════════
+ * v19-218: 🙈 «지금 정답 보기» 스위치 + 학생별 «정답 보기 누른 횟수»
+ *   (원장 2026-12-17 「초등부 디딤돌의 경우 정답이 바로 보이나? 아이들이 답만 보고 고치는 것 같다」 → 1·3번)
+ *   짝: 학생앱 v2-176 (초등부는 1차에 틀린 문항의 「지금 정답 보기」 단추가 없다)
+ *
+ *  ① 🎛 학생앱 기능 켜고 끄기 에 «지금 정답 보기» 한 줄 — 설정을 저장한 적이 없으면 초등 학년은 꺼진 채로 보인다
+ *     (학생앱도 설정이 없으면 «초등 끔 · 중고등 켬»으로 본다 → 두 앱이 같은 그림)
+ *  ② 숙제체크 › 📗 교재 채점 맨 위에 «🙈 최근 7일 정답 보기» 표
+ *     학생마다 1차에 틀린 문항 · 그중 정답을 먼저 본 문항(seen) · 틀린 뒤 1분 안에 본 문항
+ *     근거: hw_scores_<코드>.items 의 r='X' · at · seen (학생앱이 「정답 보기」·「여기까지」·「정답과 해설 보기」 때 남김)
+ * ═════════════════════════════════════════════════════════════════ */
+if (typeof SF_LIST !== 'undefined' && Array.isArray(SF_LIST) && !SF_LIST.some(function(f){ return f.k === 'seeans'; })){
+  SF_LIST.push({ k:'seeans', ic:'🙈', n:'지금 정답 보기 (1차에 틀린 문항)',
+    d:'1차에 틀린 문항의 「지금 정답 보기」와 다시 도전 중 「정답 보기 · 여기까지」 단추. 끈 학년은 다시 도전에서 맞히거나 기회를 다 써야(3차까지) 정답이 열립니다. 저장한 적이 없으면 초등부는 꺼져 있습니다.' });
+}
+if (typeof sfaOf === 'function'){
+  sfaOf = (function(o){ return function(k){
+    if (k === 'seeans' && !(SFA.cfg && SFA.cfg.seeans)){
+      if (!SFA.cfg) SFA.cfg = {};
+      var off = []; try { off = sfaGrades().filter(function(g){ return g.charAt(0) === '초'; }); } catch(e){}
+      ['초1','초2','초3','초4','초5','초6'].forEach(function(g){ if (off.indexOf(g) < 0) off.push(g); });
+      SFA.cfg.seeans = { on:true, off:off };
+    }
+    return o.apply(this, arguments);
+  }; })(sfaOf);
+}
+
+function hwb218Seen(){
+  var since = hwbSinceIso(HWB_SELF_DAYS), gone = {}, byCode = {};
+  try { gone = hwbGoneCodes() || {}; } catch(e){}
+  (students || []).forEach(function(s){ if (s && s.lumen_rec_code && !s.withdrawn) byCode[String(s.lumen_rec_code)] = s; });
+  var out = [];
+  Object.keys(HWB.scores || {}).forEach(function(code){
+    if (gone[code]) return;
+    var items = HWB.scores[code] || {}, x = 0, seen = 0, fast = 0;
+    Object.keys(items).forEach(function(k){
+      var it = items[k]; if (!it || it.r !== 'X' || String(it.at || '') < since) return;
+      x++;
+      if (it.seen){
+        seen++;
+        var d = Date.parse(it.seen) - Date.parse(it.at || '');
+        if (isFinite(d) && d < 60000) fast++;
+      }
+    });
+    if (!x) return;
+    var st = byCode[code];
+    out.push({ code:code, name: st ? st.name : ('코드 ' + code), grade: (st && st.grade) || '', x:x, seen:seen, fast:fast });
+  });
+  out.sort(function(a, b){ return (b.seen - a.seen) || (b.x - a.x); });
+  return out;
+}
+function hwb218Box(){
+  var rows = hwb218Seen();
+  if (!rows.length) return '';
+  var open = !!HWB.seenOpen, tx = 0, ts = 0;
+  rows.forEach(function(r){ tx += r.x; ts += r.seen; });
+  var h = '<div style="background:#fff;border:1px solid #e8eef8;border-radius:14px;margin-bottom:14px;overflow:hidden">';
+  h += '<div onclick="HWB.seenOpen=!HWB.seenOpen;render()" style="display:flex;align-items:center;gap:10px;padding:10px 14px;cursor:pointer;background:#fbfcfe;flex-wrap:wrap">'
+    + '<span style="font-size:13px;font-weight:900;color:#0d2240">🙈 최근 ' + HWB_SELF_DAYS + '일 정답 보기</span>'
+    + '<span style="font-size:11.5px;font-weight:800;color:#64748b">1차에 틀린 ' + hwbNum(tx) + '문항 가운데 <b style="color:#b45309">' + hwbNum(ts) + '문항(' + (tx ? Math.round(ts * 100 / tx) : 0) + '%)</b>은 정답을 먼저 봤어요</span>'
+    + '<span style="flex:1"></span><span style="font-size:11px;color:#cbd5e1">' + (open ? '▲' : '▼') + '</span></div>';
+  if (open){
+    h += '<div style="padding:4px 14px 12px">';
+    h += '<div style="font-size:10.5px;font-weight:700;color:#94a3b8;margin:4px 0 8px;line-height:1.6">«정답 보기»는 1차에 틀린 뒤 다시 풀지 않고 정답을 연 문항입니다(「지금 정답 보기」·「여기까지」·「정답과 해설 보기」). «1분 안»은 틀리자마자 본 것 — 다시 풀어 보지 않았을 가능성이 큽니다. 학년별로 단추를 없애려면 「🎛 학생앱 기능 켜고 끄기 › 🙈 지금 정답 보기」.</div>';
+    h += '<table style="width:100%;border-collapse:collapse;font-size:12px"><tr style="color:#64748b;font-size:10.5px;text-align:left">'
+      + '<th style="padding:5px 6px">학생</th><th style="padding:5px 6px">학년</th><th style="padding:5px 6px;text-align:right">틀림</th><th style="padding:5px 6px;text-align:right">정답 보기</th><th style="padding:5px 6px;text-align:right">1분 안</th><th style="padding:5px 6px;width:30%"></th></tr>';
+    rows.forEach(function(r){
+      var pc = Math.round(r.seen * 100 / r.x), col = pc >= 50 ? '#dc2626' : (pc >= 25 ? '#d97706' : '#16a34a');
+      h += '<tr style="border-top:1px solid #f1f5f9">'
+        + '<td style="padding:6px;font-weight:900;color:#0d2240">' + esc2(r.name) + '</td>'
+        + '<td style="padding:6px;color:#64748b;font-weight:700">' + esc2(r.grade) + '</td>'
+        + '<td style="padding:6px;text-align:right;font-weight:800">' + r.x + '</td>'
+        + '<td style="padding:6px;text-align:right;font-weight:900;color:' + col + '">' + r.seen + ' <span style="font-size:10.5px">(' + pc + '%)</span></td>'
+        + '<td style="padding:6px;text-align:right;font-weight:800;color:#64748b">' + r.fast + '</td>'
+        + '<td style="padding:6px"><div style="height:7px;background:#f1f5f9;border-radius:9px;overflow:hidden"><div style="height:100%;width:' + pc + '%;background:' + col + '"></div></div></td></tr>';
+    });
+    h += '</table></div>';
+  }
+  return h + '</div>';
+}
+if (typeof rHwBook === 'function'){
+  rHwBook = (function(o){ return function(){
+    var h = o.apply(this, arguments);
+    if (!HWB.loaded) return h;
+    var mark = '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">';
+    var i = h.indexOf(mark);
+    var box = ''; try { box = hwb218Box(); } catch(e){ console.warn('정답 보기 표', e); }
+    return i < 0 ? h + box : h.slice(0, i) + box + h.slice(i);
+  }; })(rHwBook);
+}
+
+/* ═════════════════════════════════════════════════════════════════
+ * v19-218: 🔄 리커버리 — 서버에 새 주간테스트 점수가 오면 저절로 다시 읽는다
+ *   (원장 2026-12-17 「리커버리에 어제 주간테스트 점수가 안 들어왔다. 원인을 찾아라」)
+ *   원인: 12/16 주간테스트 점수는 서버(mf_weekly)에 12/16 18:00 에 이미 들어왔다. 그런데 학원앱은
+ *        주간테스트 자료를 «화면을 처음 열 때 한 번»만 읽고(wkLoad · WK.loaded) 다시 읽지 않아,
+ *        그 전에 열어 둔 앱은 12/11 점수를 계속 보여 줬다. 위 띠의 «마지막 수집» 시각만 새로 바뀌었다.
+ *   고침: 리커버리 화면이 2분마다 서버 «마지막 수집» 시각을 볼 때, 앱이 들고 있는 자료보다 새로우면
+ *        rc154Reload(true)로 주간테스트·교재·학습지 자료를 다시 읽는다. 탭으로 돌아올 때도 한 번 본다.
+ * ═════════════════════════════════════════════════════════════════ */
+var RCF218 = { loadT: 0, seenAt: null, busy: false, lastAuto: 0 };
+if (typeof wkLoad === 'function'){
+  wkLoad = (function(o){ return async function(force){
+    var was = WK.loaded;
+    var r = await o.apply(this, arguments);
+    if (WK.loaded && (force || !was)){ RCF218.loadT = Date.now(); RCF218.seenAt = null; }
+    return r;
+  }; })(wkLoad);
+}
+function rcf218Check(){
+  if (!WK.loaded || RCF218.busy || !RC154.at) return;
+  var at = Date.parse(RC154.at); if (!isFinite(at)) return;
+  var stale;
+  if (RCF218.seenAt == null){
+    stale = at > RCF218.loadT + 60000;          /* 기기 시계가 조금 틀려도 되게 1분 여유 */
+    if (!stale){ RCF218.seenAt = RC154.at; return; }
+  } else stale = at > (Date.parse(RCF218.seenAt) || 0);
+  if (!stale) return;
+  if (Date.now() - RCF218.lastAuto < 60000) return;
+  RCF218.busy = true; RCF218.lastAuto = Date.now();
+  var stamp = RC154.at;
+  Promise.resolve(rc154Reload(true)).catch(function(){}).then(function(){
+    RCF218.busy = false; RCF218.seenAt = stamp;
+    try { plToast('🔄 새로 들어온 채점·주간테스트 자료를 읽었어요 (수집 ' + rc154HM(stamp) + ')'); } catch(e){}
+  });
+}
+if (typeof rc154Meta === 'function'){
+  rc154Meta = (function(o){ return function(){
+    return Promise.resolve(o.apply(this, arguments)).then(function(v){ try { rcf218Check(); } catch(e){} return v; });
+  }; })(rc154Meta);
+}
+document.addEventListener('visibilitychange', function(){
+  try {
+    if (document.visibilityState !== 'visible' || VIEW !== 'recovery') return;
+    if (RC154.loading) return;
+    rc154Meta().then(function(){ try { if (VIEW === 'recovery') render(); } catch(e){} });
+  } catch(e){}
+});
+
 /* ═══════════════════════════════════════════════════════════════════
- * v19-35~217: 📚 기출 분석 + 🎯 시험 대비 — 기준을 «수학비서 기출 DB»로 (docs/exam_prep_contract.md §8)
+ * v19-35~218: 📚 기출 분석 + 🎯 시험 대비 — 기준을 «수학비서 기출 DB»로 (docs/exam_prep_contract.md §8)
  * 원장 결정 2026-09-23: 「단원·유형 기준은 수학비서. 이미지 넣어도 된다. 매쓰플랫 접속은 새벽에만. 옥길중부터」
  *
  *  자료 세 겹
