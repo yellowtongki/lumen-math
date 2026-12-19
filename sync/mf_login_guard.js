@@ -212,10 +212,13 @@ function make(realFetch, opts) {
           const r1 = await realFetch(url, init);
           if (r1 && (r1.status === 403 || r1.status === 429)) {
             let c = ''; try { c = ((await r1.clone().json()) || {}).code || ''; } catch (e) {}
-            stopped = c || ('HTTP_' + r1.status); pacedOff = stopped; pacedScope = '';
+            stopped = c || ('HTTP_' + r1.status); pacedOff = stopped;
+            /* 2026-12-19 — 쌍둥이 조회(/derivation)에서 막히면 잠금 범위를 'derivation' 으로 남긴다(12/6 원장 「나눠」 · 12/13 「풀고 반영해라」).
+             *   12/18 오답 쌍둥이 숙제가 또 막혔을 때 범위 없이 다시 써서 적중 분석·교재 묶음까지 잠겼던 것. 다른 주소에서 막히면 예전처럼 전부 잠근다. */
+            pacedScope = /^\/derivation\//.test(mp) ? 'derivation' : '';
             /* 12/6 실측: 쌍둥이 미리 받기 100개쯤에서 PROBLEM_RECOMMENDATION_BLOCKED. 콘텐츠 쪽 차단은 «그 기능만» 무기한 잠근다
              * (pacedBlocked — 원장님이 프리윌린에 확인한 뒤 --paced-clear). 정오답 수집·채점 반영까지 24시간 세우지는 않는다. */
-            const s1 = await read(); s1.pacedBlocked = { code: stopped, at: new Date(now()).toISOString(), path: mp }; await write(s1);
+            const s1 = await read(); s1.pacedBlocked = Object.assign({ code: stopped, at: new Date(now()).toISOString(), path: mp }, pacedScope ? { scope: pacedScope } : {}); await write(s1);
             log('⛔ ' + stopped + ' @ ' + mp + ' — 이 작업을 멈춘다. 쌍둥이·교재·적중 분석 주소는 원장 확인 전까지 부르지 않는다');
           }
           return r1;

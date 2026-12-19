@@ -87,6 +87,7 @@ function world(loginAnswer) {
       t('쌍둥이 학습지: 교재 정답사전·단원 사전 같은 상설 내려받기 주소는 여전히 막힘', (await rq('GET', '/workbook/7/page/3')) === 403 && (await rq('GET', '/curriculums/core')) === 403, '');
       code = 403; const b1 = await rq('POST', '/derivation/problem/13'); code = 200; const b2 = await rq('POST', '/derivation/problem/14');
       t('쌍둥이 학습지: 보안문자·차단이 오면 그 작업은 거기서 끝(다시 두드리지 않음) · 24시간 멈춤 기록', b1 === 403 && b2 === 429 && !!(T.store && T.store.pacedBlocked) && !T.store.blockedUntil, b1 + '/' + b2);
+      t('쌍둥이 조회에서 막히면 잠금 범위 «derivation» 으로 남김 (12/19 — 적중 분석·교재 묶음은 안 잠김)', T.store.pacedBlocked.scope === 'derivation' && T.store.pacedBlocked.path === '/derivation/problem/13', JSON.stringify(T.store.pacedBlocked));
       const g3 = make(f0, { sbUrl: 'http://sb', sbKey: 'k', now: () => T.clock, sleep: async () => {}, log: () => {}, twinProc: true, answersProc: true });
       const c1 = (await g3.guarded('https://api.mathflat.com/derivation/problem/15', { method: 'POST' })).status, c2 = (await g3.guarded('https://api.mathflat.com/students', {})).status;
       t('쌍둥이 차단 뒤: 다음 작업도 쌍둥이는 안 부르고(풀기 전까지) 정오답 주소는 그대로 통과', c1 === 429 && c2 === 200, c1 + '/' + c2); }
