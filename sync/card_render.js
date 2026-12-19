@@ -146,7 +146,8 @@ function fill(tpl, data) {
     const tplPath = path.join(TPL_DIR, `${card.type}.html`);
     if (!fs.existsSync(tplPath)) throw new Error(`${n}번 카드: 모르는 type "${card.type}" (템플릿 없음)`);
     const body = fill(fs.readFileSync(tplPath, 'utf8'), derive({ ...card, page: `${n} / ${cards.length}` }, dir))
-      .replace(/\{\{#bgUrl\}\}([\s\S]*?)\{\{\/bgUrl\}\}/g, card.bg ? '$1' : '');
+      .replace(/\{\{#bgUrl\}\}([\s\S]*?)\{\{\/bgUrl\}\}/g, card.bg ? '$1' : '')
+      .replace(/\{\{#noBg\}\}([\s\S]*?)\{\{\/noBg\}\}/g, card.bg ? '' : '$1');
     const needMath = /\$[^$\n]+\$/.test(body);
     const mathHead = needMath
       ? `<script>window.MathJax={tex:{inlineMath:[['$','$']]},svg:{fontCache:'global'},startup:{typeset:true}}<\/script>
