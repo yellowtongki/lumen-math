@@ -41,6 +41,7 @@ if (!folder) { console.error('사용법: node sync/card_render.js <글 폴더> [
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // 큰 제목의 색 강조:  **주황**  __하늘__  ~~금~~
 const hl = (s) => esc(s)
+  .replace(/==(.+?)==/g, '<span class="m">$1</span>')   /* 형광펜 박스 (티엠에듀식, 2026-12-19) */
   .replace(/\*\*(.+?)\*\*/g, '<span class="o">$1</span>')
   .replace(/__(.+?)__/g, '<span class="b">$1</span>')
   .replace(/~~(.+?)~~/g, '<span class="g">$1</span>')
