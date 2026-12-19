@@ -22,7 +22,7 @@
   `daesu`(대수) · `probstat`(확통) · `gongsu2_new`(공수2) · `mijuk1`(미적분1) · `m2_1` · `m3_1` · `m3_2`. 모두 «초안», 24회.
 - 문항 자료: `bank_marks_mf<교재번호>`(개념원리·RPM 매쓰플랫 기준) · `bank_marks_rpm_probstat` · `rpm_rep_<교재번호|과목>`(RPM 대표문제) · 문제 수 창구 `bank_counts`.
 - 출력용 PDF(A4 가로 2장): `sync/course_plan_print.py` (사용법은 파일 첫머리). 확통은 RPM 칸 포함.
-- ⏳ **RPM 대수 자료가 서버에 없다** → 맥미니 DB 세션에 `bank_marks_rpm_daesu` · `rpm_rep_daesu` 를 부탁함(12/19). 올라오면 `course_plan_2027w_daesu` 각 회에 `RPM`(쪽·교과서·유형익히기·시험에꼭·대표문제, 확통과 같은 모양)을 붙이고 PDF 다시.
+- ✅ **RPM 대수 자료 서버에 올림(12/19)** — `bank_marks_rpm_daesu`(1,126문항: 번호·쪽·구간·교재난이도·교재표시) · `rpm_rep_daesu`(대표문제 164 · 유형UP 21). 확통과 같은 모양. 원본 = 드라이브 `GoodNotes/교재/RPM/개념원리 RPM 대수.pdf`(스캔 · 45쪽은 손글씨 끼운 쪽이라 뺌 · 교사용 대조 없음). 남은 일: `course_plan_2027w_daesu` 각 회에 RPM 칸 붙이고 PDF 다시.
 - 진도표를 새로 만들거나 고친 세션은 **이 키에 저장하고 여기 한 줄 적는다**.
 
 ## 0-D. 🎬 강의실 — 개념 묶음 · 묶음 배정 · 보관함 · 학생앱 시청 화면 (12/13~14 · 세션 01VfKuf2h3aPCGd4Kt9wj6h1)
