@@ -62,7 +62,8 @@ function so219Num(v){ var n = Number(v); return (v === '' || v == null || !isFin
 
 /* ── 🎓 학교 시험 카드 ── */
 function so219SchCard(st){
-  var L = so219Sch(st), ms = L.filter(function(x){ return x.m && so219Num(x.m.score) != null; });
+  var L = so219Sch(st), ms = L.filter(function(x){ return x.m && so219Num(x.m.score) != null; }), o220 = soOf(st);
+  so220CalLoad();
   var h = '<div class="so-card"><div class="so-ct">🎓 학교 시험 <small>실제 성적표 · 수학</small>'
     + '<button type="button" class="so-btn" style="margin-left:8px" onclick="so219Add(\'' + soE(st.id) + '\')">➕ 성적 넣기</button></div>';
   if (!L.length) return h + '<p class="so-note">아직 입력한 학교 성적이 없어요. «➕ 성적 넣기»로 넣으면 여기에 이어집니다.</p></div>';
@@ -82,17 +83,18 @@ function so219SchCard(st){
     });
     h += '</div>';
   }
-  h += '<table class="so-tbl"><thead><tr><th>시험</th><th>수학</th><th>등급·석차</th><th>학교 평균</th><th>다른 과목</th></tr></thead><tbody>';
+  h += '<table class="so-tbl"><thead><tr><th>시험</th><th>수학</th><th title="학교 시험 첫날 전 4주 동안 학원에서 본 시험 평균 → 학교 점수와의 차이">시험 전 4주 학원 → 학교</th><th>등급·석차</th><th>학교 평균</th><th>다른 과목</th></tr></thead><tbody>';
   L.slice().reverse().forEach(function(x){
     var k = st.id + '_' + (x.rc.id || x.key), op = !!SO.more[k], oth = (x.rc.subjects || []).filter(function(sj){ return sj && sj !== x.m; });
     h += '<tr><td><b>' + soE(x.key) + '</b>' + (x.rc.school ? '<br><small class="so-note">' + soE(x.rc.school) + '</small>' : '') + '</td>'
       + '<td><b style="font-size:14px">' + (x.m && x.m.score !== '' && x.m.score != null ? soE(x.m.score) + '점' : '—') + '</b></td>'
+      + '<td style="white-space:normal">' + so220PreHtml(so220Pre(st, x, o220), x.m ? so219Num(x.m.score) : null) + '</td>'
       + '<td>' + soE([x.m && x.m.grade ? x.m.grade + '등급' : '', x.m && x.m.achievement ? x.m.achievement : '', x.m && x.m.rank ? x.m.rank : ''].filter(Boolean).join(' · ') || '—') + '</td>'
       + '<td>' + (x.m && x.m.average ? soE(x.m.average) : '—') + '</td><td style="white-space:normal">'
       + (oth.length ? (op ? oth.map(function(sj){ return soE(sj.name) + ' <b>' + soE(sj.score) + '</b>'; }).join(' · ') + ' ' : '')
         + '<button type="button" class="so-more" style="margin:0" onclick="soMore(\'' + soE(k) + '\')">' + (op ? '접기' : '＋ ' + oth.length + '과목') + '</button>' : '—') + '</td></tr>';
   });
-  return h + '</tbody></table></div>';
+  return h + '</tbody></table>' + SO220_NOTE + '</div>';
 }
 /* 학생 한 명 — 학교 시험을 맨 위로 (바탕 soDetail 을 잘라서 순서만 바꾼다) */
 if (typeof soDetail === 'function'){
@@ -191,6 +193,8 @@ if (typeof perViewLeftNav === 'function'){
 /* ── 📋 학년 성적표 ── */
 function so219Table(L){
   var cols = {}, rows = L.map(function(x){ var S = so219Sch(x.st), by = {}; S.forEach(function(e){ if (e.m && so219Num(e.m.score) != null){ by[e.key] = e; cols[e.key] = Math.max(cols[e.key] || 0, e.ord); } }); return { x: x, by: by }; });
+  var sample = {}; rows.forEach(function(r){ Object.keys(r.by).forEach(function(k){ if (!sample[k]) sample[k] = r.by[k].rc; }); });
+  so220CalLoad();
   var keys = Object.keys(cols).sort(function(a, b){ return cols[a] - cols[b]; });
   var more = keys.length > 4 && !SO.all; if (more) keys = keys.slice(-4);
   var h = '<div class="so-card" style="padding:0;overflow:hidden"><div class="so-ct" style="padding:12px 14px 4px">📋 학년 성적표 <small>' + soE(SO.g === 'all' ? '전체 학년' : SO.g) + (SO.sch ? ' · ' + soE(SO.sch) : '') + ' · 수학 · 이름을 누르면 학생별로</small></div>';
@@ -201,7 +205,7 @@ function so219Table(L){
     + keys.map(function(k){ var n = rows.filter(function(r){ return r.by[k]; }).length; return '<span class="so-rk" style="background:' + (n < rows.length ? '#fef3c7;color:#b45309' : '#ecfdf5;color:#059669') + '">' + soE(k) + ' 입력 ' + n + '/' + rows.length + '명</span>'; }).join('')
     + (Object.keys(cols).length > 4 ? '<button type="button" class="so-more" style="margin:0" onclick="so219All()">' + (SO.all ? '최근 4개만' : '지난 시험 ' + (Object.keys(cols).length - 4) + '개 더 보기') + '</button>' : '') + '</div>';
   h += '<div style="overflow:auto;max-height:calc(100vh - 300px)"><table class="so219-tb"><thead><tr><th style="text-align:left">학생</th><th>학년·학교</th>'
-    + keys.map(function(k){ return '<th>' + soE(k) + '</th>'; }).join('') + '<th>직전 대비</th><th>🌐 최근 주간</th></tr></thead><tbody>';
+    + keys.map(function(k){ return '<th>' + soE(k) + '</th>'; }).join('') + '<th>직전 대비</th><th title="' + soE(last) + ' 첫날 전 4주 학원 시험 평균 → 학교 점수 차이">시험 전 4주 학원 → 학교</th><th>🌐 최근 주간</th></tr></thead><tbody>';
   rows.forEach(function(r){
     var st = r.x.st, w = soLast(soNatList(r.x.o));
     var have = keys.filter(function(k){ return r.by[k]; }), d = null;
@@ -209,12 +213,14 @@ function so219Table(L){
     h += '<tr><td class="n" onclick="so219Pick(\'' + soE(st.id) + '\')"><b>' + soE(st.name) + '</b></td><td style="color:#64748b;font-size:12px">' + soE(soShortGrade(st.grade)) + (st.school ? ' · ' + soE(String(st.school).replace(/학교$/, '')) : '') + '</td>';
     keys.forEach(function(k){ var e = r.by[k]; h += '<td>' + (e ? '<b style="font-size:14px">' + soE(e.m.score) + '</b>' + (e.m.grade ? '<small class="so-note"> ' + soE(e.m.grade) + '등급</small>' : '') : '<span class="mi">—</span>') + '</td>'; });
     h += '<td>' + (d == null ? '<span class="mi">—</span>' : '<span class="' + (d >= 0 ? 'so-up' : 'so-dn') + '">' + (d >= 0 ? '↑' : '↓') + Math.abs(Math.round(d * 10) / 10) + '</span>') + '</td>'
+      + '<td>' + (r.by[last] ? so220PreHtml((r.pre = so220Pre(st, r.by[last], r.x.o)), so219Num(r.by[last].m.score)) : '<span class="mi">—</span>') + '</td>'
       + '<td>' + (w ? '<b>' + w.s + '</b> ' + soRk(w.r, w.n) : '<span class="mi">—</span>') + '</td></tr>';
     void have;
   });
   h += '<tr class="avg"><td>평균</td><td></td>' + keys.map(function(k){ var v = rows.map(function(r){ return r.by[k] ? so219Num(r.by[k].m.score) : null; }).filter(function(n){ return n != null; });
-    return '<td>' + (v.length ? Math.round(v.reduce(function(a, b){ return a + b; }, 0) / v.length * 10) / 10 : '—') + '</td>'; }).join('') + '<td></td><td></td></tr>';
-  return h + '</tbody></table></div></div>';
+    return '<td>' + (v.length ? Math.round(v.reduce(function(a, b){ return a + b; }, 0) / v.length * 10) / 10 : '—') + '</td>'; }).join('') + '<td></td><td>' + so220GapAvg(rows, last) + '</td><td></td></tr>';
+  h += '</tbody></table></div>' + SO220_NOTE.replace('margin:8px 0 0', 'margin:8px 14px 12px') + '</div>';
+  return h + so220Missing(rows, last, sample[last]);
 }
 
 /* ── 가운데 ── */
@@ -245,3 +251,101 @@ if (typeof rScoreOv === 'function'){
     return h + '</div>';
   }; })(rScoreOv);
 }
+
+/* ═════════════════════════════════════════════════════════════════
+ * v19-220: ② 학원 시험 vs 실제 학교 점수 · ⑤ 아직 안 넣은 학생 바로 넣기 (원장 2026-12-19 「추천대로 2번 5번」)
+ *  ② «시험 전 4주 학원 → 학교»: 학교 시험 첫날(나이스 학사일정 school_calendar · 지난 학년이면 어림 날짜) 전 28일 동안
+ *     학원에서 본 🌐 전국주간 · 📝 일일테스트 평균 → 학교 수학 점수와의 차이(+ 는 학교가 더 높음). 학생별 표 · 성적표 둘 다.
+ *     (기출모의·자체모의·백지테스트는 11월 이후 기록이 없어 주간·일일을 쓴다)
+ *  ⑤ 성적표 아래 «✍️ 아직 안 넣은 학생»: 맨 오른쪽 시험(가장 최근)에 점수가 없는 같은 학년 학생 — 점수 칸에 적고 Enter/저장.
+ *     저장은 빠른 추가와 같은 길(addSchoolScore → school_scores · 서버 동기화). 같은 시험이 이미 있으면 넣지 않는다.
+ * ═════════════════════════════════════════════════════════════════ */
+var SO220 = { cal: null, calBusy: false, inp: {}, sample: null };
+var SO220_NOTE = '<p class="so-note" style="margin:8px 0 0">«시험 전 4주 학원 → 학교» = 학교 시험 첫날(나이스 학사일정) 전 4주 동안 학원에서 본 전국주간·일일테스트 평균 → 학교 수학 점수와의 차이. <b class="so-up">+</b> 는 학교 점수가 학원 시험 평균보다 높다는 뜻 · 비교는 주간이 있으면 주간, 없으면 일일.</p>';
+function so220CalLoad(){
+  if (SO220.cal || SO220.calBusy) return;
+  var sb = null; try { sb = getSupaClient(); } catch(e){} if (!sb) return;
+  SO220.calBusy = true;
+  sb.from('lumen_store').select('value').eq('key', 'school_calendar').then(function(r){
+    var v = r && r.data && r.data[0] ? r.data[0].value : null;
+    if (typeof v === 'string'){ try { v = JSON.parse(v); } catch(e){ v = null; } }
+    SO220.cal = (v && v.schools) || []; SO220.calBusy = false;
+    try { if (VIEW === 'scoreov' || VIEW === 'student_detail') render(); } catch(e){}
+  }, function(){ SO220.cal = []; SO220.calBusy = false; });
+}
+function so220GNum(lv){ var m = String(lv || '').match(/(초|중|고)(\d)/); return m ? ({ '초': 0, '중': 6, '고': 9 }[m[1]] + Number(m[2])) : null; }
+function so220SchoolYear(){ var d = new Date(Date.now() + 9 * 3600000); return d.getUTCMonth() >= 2 ? d.getUTCFullYear() : d.getUTCFullYear() - 1; }
+var SO220_DEF = { '1학기 중간': '04-27', '1학기 기말': '07-01', '2학기 중간': '10-01', '2학기 기말': '12-10' };
+/* 그 학교 시험 첫날 */
+function so220ExamDate(st, x){
+  if (x.rc.examDate) return String(x.rc.examDate).slice(0, 10);
+  var s = x.rc.semester || {}, lv = so219Lv(s.grade), gn = so220GNum(lv), cur = so220GNum(soShortGrade(st.grade));
+  var lab = so219Term(s.term) + ' ' + so219Exam(x.rc.examType || x.rc.examName);
+  var y = so220SchoolYear() - ((cur != null && gn != null) ? (cur - gn) : 0);
+  if (cur != null && gn === cur && SO220.cal){
+    var sc = SO220.cal.filter(function(c){ return c && c.name === st.school; })[0];
+    if (sc){
+      var g = Number(lv.slice(1));
+      var e = (sc.exams || []).filter(function(e){ return e && e.label === lab && (!e.grades || !e.grades.length || e.grades.indexOf(g) >= 0); })[0];
+      if (e && e.from) return e.from;
+    }
+  }
+  var md = SO220_DEF[lab]; return md ? y + '-' + md : '';
+}
+function so220Pre(st, x, o){
+  var d = so220ExamDate(st, x); if (!d) return null;
+  var t0 = new Date(Date.parse(d) - 28 * 86400000).toISOString().slice(0, 10);
+  var inW = function(e){ return e && e.d >= t0 && e.d < d && isFinite(Number(e.s)); };
+  var wk = (o.wk || []).filter(inW), dy = (o.dy || []).filter(inW);
+  var av = function(a){ return a.length ? Math.round(a.reduce(function(s, e){ return s + Number(e.s); }, 0) / a.length * 10) / 10 : null; };
+  return { date: d, wk: av(wk), wn: wk.length, dy: av(dy), dn: dy.length };
+}
+function so220Gap(p, sc){ if (!p || sc == null) return null; var b = p.wn ? p.wk : (p.dn ? p.dy : null); return b == null ? null : Math.round((sc - b) * 10) / 10; }
+function so220PreHtml(p, sc){
+  if (!p || (!p.wn && !p.dn)) return '<span class="mi" style="color:#cbd5e1">—</span>';
+  var parts = [];
+  if (p.wn) parts.push('주간 ' + p.wk + '<small class="so-note">(' + p.wn + '회)</small>');
+  if (p.dn) parts.push('일일 ' + p.dy + '<small class="so-note">(' + p.dn + '회)</small>');
+  var g = so220Gap(p, sc);
+  return parts.join(' · ') + (g == null ? '' : ' → <b class="' + (g >= 0 ? 'so-up' : 'so-dn') + '">' + (g >= 0 ? '+' : '') + g + '</b>');
+}
+function so220GapAvg(rows, last){
+  var v = rows.map(function(r){ return r.by[last] ? so220Gap(r.pre, so219Num(r.by[last].m.score)) : null; }).filter(function(n){ return n != null; });
+  if (!v.length) return '';
+  var a = Math.round(v.reduce(function(s, n){ return s + n; }, 0) / v.length * 10) / 10;
+  return '<b class="' + (a >= 0 ? 'so-up' : 'so-dn') + '">' + (a >= 0 ? '+' : '') + a + '</b><small class="so-note"> (' + v.length + '명)</small>';
+}
+/* ⑤ 아직 안 넣은 학생 */
+function so220Missing(rows, last, smp){
+  if (!smp) return '';
+  var lv = so219Lv((smp.semester || {}).grade);
+  var miss = rows.filter(function(r){ return !r.by[last] && soShortGrade(r.x.st.grade) === lv; });
+  SO220.sample = { key: last, semester: { term: (smp.semester || {}).term, grade: (smp.semester || {}).grade }, examType: smp.examType || smp.examName || '' };
+  if (!miss.length) return '<div class="so-card" style="border-color:#bbf7d0;background:#f0fdf4"><b style="color:#059669">✅ ' + soE(last) + ' — 이 목록 학생은 모두 넣었어요</b></div>';
+  var h = '<div class="so-card" style="border-color:#fde68a"><div class="so-ct">✍️ 아직 안 넣은 학생 <small>' + soE(last) + ' · ' + miss.length + '명 · 수학 점수만 적고 Enter</small></div>'
+    + '<div style="display:flex;flex-direction:column;gap:6px">';
+  miss.forEach(function(r){
+    var st = r.x.st, id = soE(st.id);
+    h += '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid #e2e8f0;border-radius:10px;padding:7px 10px">'
+      + '<b style="min-width:70px">' + soE(st.name) + '</b><span class="so-note">' + soE(soShortGrade(st.grade)) + (st.school ? ' · ' + soE(String(st.school).replace(/학교$/, '')) : '') + (st.group ? ' · ' + soE(st.group) : '') + '</span>'
+      + '<span style="flex:1"></span>'
+      + '<input id="SO220_' + id + '" type="number" inputmode="decimal" min="0" max="100" step="0.1" placeholder="점수" value="' + soE(SO220.inp[st.id] || '') + '" oninput="SO220.inp[\'' + id + '\']=this.value" onkeydown="if(event.key===\'Enter\')so220Save(\'' + id + '\')" style="width:84px;border:1.5px solid #cbd5e1;border-radius:9px;padding:6px 8px;font:inherit;font-size:14px;font-weight:800">'
+      + '<button type="button" class="so-btn" style="background:#0d2240;color:#fff" onclick="so220Save(\'' + id + '\')">저장</button>'
+      + '<button type="button" class="so-more" style="margin:0" onclick="so219Add(\'' + id + '\')">다른 과목·등급까지</button></div>';
+  });
+  return h + '</div></div>';
+}
+window.so220Save = function(id){
+  var smp = SO220.sample; if (!smp) return;
+  var el = document.getElementById('SO220_' + id), raw = el ? el.value : SO220.inp[id];
+  var v = Number(String(raw == null ? '' : raw).trim());
+  if (raw === '' || raw == null || !isFinite(v) || v < 0 || v > 100){ try { plToast('0~100 사이 점수를 적어 주세요'); } catch(e){ alert('0~100 사이 점수를 적어 주세요'); } if (el) el.focus(); return; }
+  var st = soStudents().filter(function(s){ return s.id === id; })[0]; if (!st) return;
+  if (so219Sch(st).some(function(x){ return x.key === smp.key; })){ try { plToast('이미 ' + smp.key + ' 기록이 있어요'); } catch(e){} return; }
+  addSchoolScore(id, { memo: '', examDate: '', examName: '', examType: smp.examType, semester: { term: smp.semester.term, grade: smp.semester.grade },
+    subjects: [{ name: '수학', score: v, grade: null, rank: '', achievement: '' }] });
+  delete SO220.inp[id];
+  try { plToast('✅ ' + st.name + ' ' + smp.key + ' ' + v + '점 저장'); } catch(e){}
+  render();
+  setTimeout(function(){ var nx = document.querySelector('input[id^="SO220_"]'); if (nx) nx.focus(); }, 0);
+};
