@@ -24,6 +24,8 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
+/* sync/.env.local 이 있으면 읽는다 (맥미니용 · 깃에 안 올라감 — OPENAI_API_KEY=… 한 줄) */
+try { require('fs').readFileSync(require('path').join(__dirname, '.env.local'), 'utf8').split(/\r?\n/).forEach((l) => { const m = l.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/); if (m && m[2] && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2'); }); } catch (e) {}
 const KEY = process.env.OPENAI_API_KEY || '';
 const API = 'https://api.openai.com/v1/images/generations';
 
@@ -33,7 +35,7 @@ const opt = {
   only: args.includes('--only') ? parseInt(args[args.indexOf('--only') + 1], 10) : null,
   preset: args.includes('--preset') ? args[args.indexOf('--preset') + 1] : null,
   out: args.includes('--out') ? args[args.indexOf('--out') + 1] : null,
-  model: args.includes('--model') ? args[args.indexOf('--model') + 1] : 'gpt-image-1',
+  model: args.includes('--model') ? args[args.indexOf('--model') + 1] : (process.env.OPENAI_IMAGE_MODEL || 'gpt-image-2.6-flare'),
   quality: args.includes('--quality') ? args[args.indexOf('--quality') + 1] : 'high',
 };
 const positional = args.filter((a, i) =>
@@ -79,7 +81,7 @@ async function generate(prompt, outFile) {
     body: JSON.stringify({
       model: opt.model, prompt, n: 1,
       size: opt.model === 'dall-e-3' ? '1024x1792' : '1024x1536',
-      ...(opt.model === 'gpt-image-1' ? { quality: opt.quality } : {}),
+      ...(opt.model === (process.env.OPENAI_IMAGE_MODEL || 'gpt-image-2.6-flare') ? { quality: opt.quality } : {}),
     }),
   });
   if (!r.ok) throw new Error(`OpenAI ${r.status} — ${(await r.text()).slice(0, 300)}`);

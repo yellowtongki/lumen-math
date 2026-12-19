@@ -60,7 +60,7 @@ async function callOpenAI(prompt, quality) {
   const r = await fetch(API, {
     method: 'POST',
     headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' },
-    body: JSON.stringify({ model: 'gpt-image-1', prompt, n: 1, size: '1024x1536', quality: quality || 'high' }),
+    body: JSON.stringify({ model: (process.env.OPENAI_IMAGE_MODEL || 'gpt-image-2.6-flare'), prompt, n: 1, size: '1024x1536', quality: quality || 'high' }),
   });
   if (!r.ok) throw new Error(`OpenAI ${r.status} — ${(await r.text()).slice(0, 300)}`);
   const d = ((await r.json()).data || [])[0] || {};
