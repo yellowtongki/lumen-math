@@ -35,7 +35,7 @@ const opt = {
   only: args.includes('--only') ? parseInt(args[args.indexOf('--only') + 1], 10) : null,
   preset: args.includes('--preset') ? args[args.indexOf('--preset') + 1] : null,
   out: args.includes('--out') ? args[args.indexOf('--out') + 1] : null,
-  model: args.includes('--model') ? args[args.indexOf('--model') + 1] : (process.env.OPENAI_IMAGE_MODEL || 'gpt-image-2.6-flare'),
+  model: args.includes('--model') ? args[args.indexOf('--model') + 1] : (process.env.OPENAI_IMAGE_MODEL || 'gpt-image-2.6-sunburst'),
   quality: args.includes('--quality') ? args[args.indexOf('--quality') + 1] : 'high',
 };
 const positional = args.filter((a, i) =>
@@ -81,7 +81,7 @@ async function generate(prompt, outFile) {
     body: JSON.stringify({
       model: opt.model, prompt, n: 1,
       size: opt.model === 'dall-e-3' ? '1024x1792' : '1024x1536',
-      ...(opt.model === (process.env.OPENAI_IMAGE_MODEL || 'gpt-image-2.6-flare') ? { quality: opt.quality } : {}),
+      ...(/^gpt-image-/.test(opt.model) ? { quality: opt.quality } : {}),   /* gpt-image 계열은 quality 를 받는다 */
     }),
   });
   if (!r.ok) throw new Error(`OpenAI ${r.status} — ${(await r.text()).slice(0, 300)}`);
