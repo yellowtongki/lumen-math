@@ -367,7 +367,7 @@ async function runHwSync() {
 
   for (const q of queues) {
     const items = q.v.items;
-    const okIds = new Set(); const failNote = {};
+    const okIds = new Set(); const failNote = {}; const goneIds = new Map();
 
     // ── 학습지 항목(kind:'ws') — 배정(swId)별로 묶어 PATCH ──
     const wsItems = items.filter((it) => it && it.kind === 'ws' && it.swId && it.wpId);
@@ -389,7 +389,11 @@ async function runHwSync() {
         let recovered = 0;
         for (const it of group) {
           try { await mfCall('PATCH', `/student-worksheet/assign/${swId}/scoring`, mkBody([it])); okIds.add(it.id); recovered++; }
-          catch (e2) { failNote[it.id] = e2.message; }
+          catch (e2) {
+            /* ★ 2026-12-19: 학습지가 매쓰플랫에서 지워졌거나 다시 만들어지면(예: 리커버리 12/19 최우진 100760019 → 100760039)
+             *   영원히 실패하며 30분마다 텔레그램 «실패»가 뜬다 → 대기열에서 빼고 이력에 사유를 남긴다 */
+            if (/STUDENT_WORKSHEET_NOT_FOUND/.test(e2.message || '')) goneIds.set(it.id, e2.message); else failNote[it.id] = e2.message;
+          }
           await new Promise((z) => setTimeout(z, 120));
         }
         if (!recovered) log(`학습지채점 반영: 학습지 ${swId} 실패 — ${e.message}`);
@@ -437,11 +441,13 @@ async function runHwSync() {
       await new Promise((z) => setTimeout(z, 150));
     }
     // 대기열 갱신: 성공 항목 제거(이력으로 이동), 실패 항목 유지
-    const remain = items.filter((it) => !okIds.has(it.id));
-    const done = items.filter((it) => okIds.has(it.id)).map((it) => ({ ...it, syncedAt: new Date().toISOString() }));
-    totOk += done.length; totFail += remain.length;
+    const remain = items.filter((it) => !okIds.has(it.id) && !goneIds.has(it.id));
+    const done = items.filter((it) => okIds.has(it.id)).map((it) => ({ ...it, syncedAt: new Date().toISOString() }))
+      .concat(items.filter((it) => goneIds.has(it.id)).map((it) => ({ ...it, droppedAt: new Date().toISOString(), dropReason: goneIds.get(it.id) })));
+    if (goneIds.size) log(`학습지채점 반영: 지워진 학습지 문항 ${goneIds.size}개는 대기열에서 뺌(STUDENT_WORKSHEET_NOT_FOUND)`);
+    const nOk = done.filter((it) => !it.droppedAt).length; totOk += nOk; totFail += remain.length;
     const code = q.key.replace(/^hw_sync_/, '');
-    if (done.length || remain.length) per[code] = { ok: done.length, fail: remain.length, oldest: remain.length ? remain.map((it) => it.at || it.ts || '').filter(Boolean).sort()[0] || null : null };
+    if (done.length || remain.length) per[code] = { ok: nOk, fail: remain.length, oldest: remain.length ? remain.map((it) => it.at || it.ts || '').filter(Boolean).sort()[0] || null : null };
     // 이력 (최근 500개만 유지)
     if (done.length) {
       try {
