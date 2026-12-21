@@ -147,6 +147,7 @@
 
 ## 📌 다른 채팅과 이어지는 작업
 
+- **기기 목록**: `docs/devices.md` — 학원 맥미니 M4 32GB · 집 맥미니 M1 8GB · 윈도우 데스크탑 · 아이패드 프로 · 외장 SSD/하드 등, 기기마다 맡는 일 (2026-12-21)
 - **아이디어 보관함**: `docs/ideas.md` — 원장님이 던진 아이디어를 모아두는 곳. 바로 개발하지 않아도 됨
 - **풀이노트(학원노트) 만들기**: 문제집 PDF → 방안지 풀이노트, 남의 노트 로고 교체. **`docs/solution_note.md` 를 먼저 읽을 것** (2026-10-13, 도구 `sync/solution_note_build.py` · `note_logo_swap.py` · `mf_workbook_list.js`). 교재 원본·완성 노트는 저장소에 올리지 않는다(저작권). 컴퓨터(로컬)에서 하면 외장하드 PDF 를 바로 읽는다
 - **문제 DB (문제집 PDF → 문항 하나씩 → 골라서 학습지)**: **`docs/problem_bank.md` 를 먼저 읽을 것** (2026-10-27, 도구 `sync/bank_meta.js` · `bank_detect.js` · `bank_build.py` · `bank_viewer.html`). 매쓰플랫 AI 로 경계, 매쓰플랫 목록으로 번호·유형, 그림은 책 PDF, 저장은 맥미니 외장 SSD. 그림은 저장소에 올리지 않는다
