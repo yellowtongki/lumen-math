@@ -175,7 +175,22 @@ function lrCompute(st, d){
     else c.st = 'none';
     calls.push(c); }); } catch(e){}
   rcSheets.forEach(function(s){ if (!used[s.k]) calls.push({ date: s.day, score: null, wsN: s.n, sheet: s, rate: lrPct(s.ok, s.n), st: lrPct(s.ok, s.n) >= 50 ? 'done' : 'low', extra: true }); });
-  calls.sort(function(a, z){ return a.date < z.date ? -1 : 1; });
+  /* v19-225: 횟수는 «날짜»로 센다(원장 「리커버리 학습지 횟수로 세면 안 된다. 날짜로 · 토요일만 진행」) —
+   *   짝 없는 학습지는 제목의 «리커버리 M/D» 날짜로, 없으면 채점한 날 바로 앞 토요일로 보내고 같은 날은 하나로 합친다 */
+  var rcSat = function(day){ var t = crT(day), w = new Date(t).getUTCDay(); return crAdd(day, -((w + 1) % 7)); };
+  var rcDay = function(c){ if (!c.extra) return c.date; var m = /리커버리\s*(\d{1,2})\/(\d{1,2})/.exec(c.sheet.t || '');
+    if (m){ var y = +String(c.date).slice(0, 4), dd = y + '-' + ('0' + m[1]).slice(-2) + '-' + ('0' + m[2]).slice(-2); if (dd > c.date) dd = (y - 1) + dd.slice(4); if (lrDays(dd, c.date) <= 15) return dd; }
+    return rcSat(c.date); };
+  var rcBy = {}, rcOrd = { done: 6, low: 5, mark: 4, absent: 3, noshow: 2, none: 1 };
+  calls.forEach(function(c){ var k = rcDay(c), g = rcBy[k];
+    if (!g){ g = rcBy[k] = { date: k, score: null, wsN: null, slot: '', st: 'none', why: '', sn: 0, sok: 0, shN: 0 }; }
+    if (c.score != null && g.score == null) g.score = c.score; if (c.wsN && !c.sheet) g.wsN = (g.wsN || 0) + c.wsN; if (c.slot) g.slot = c.slot; if (c.why) g.why = c.why;
+    if (c.sheet && c.sheet.n > 0){ g.sn += c.sheet.n; g.sok += c.sheet.ok; g.shN++; }
+    if (rcOrd[c.st] > rcOrd[g.st]) g.st = c.st; });
+  calls = Object.keys(rcBy).sort().map(function(k){ var g = rcBy[k];
+    if (g.sn > 0){ g.sheet = { n: g.sn, ok: g.sok }; g.rate = lrPct(g.sok, g.sn); g.st = g.rate >= 50 ? 'done' : 'low'; }
+    return g; });
+  X.rcSheetN = calls.reduce(function(a, c){ return a + (c.shN || 0); }, 0);
   X.rc = calls; X.rcCall = calls.length; X.rcDone = calls.filter(function(c){ return c.st === 'done' || c.st === 'low' || c.st === 'mark'; }).length;
   X.rcQ = calls.reduce(function(a, c){ return a + (c.sheet ? c.sheet.n : 0); }, 0);
   /* 💡 아하노트 */
@@ -236,7 +251,7 @@ function lrCompute(st, d){
   if (!X.rec.n) weak.push(['하브루타 녹음', '녹음 제출이 없습니다']);
   if (X.pl.days / X.days < 0.4) weak.push(['플래너', '플래너를 ' + X.days + '일 중 ' + X.pl.days + '일만 썼습니다']);
   if (!X.aha.n && X.n >= 100) weak.push(['아하노트 질문', '아하노트 질문이 한 건도 없습니다']);
-  if (X.rcCall && X.rcDone < X.rcCall) weak.push(['리커버리 참여', '리커버리 ' + X.rcCall + '번 중 ' + (X.rcCall - X.rcDone) + '번은 학습지를 끝내지 못했습니다']);
+  if (X.rcCall && X.rcDone < X.rcCall) weak.push(['리커버리 참여', '리커버리 ' + X.rcCall + '번 중 ' + (X.rcCall - X.rcDone) + '번은 참여하지 못했습니다']);
   X.good = good; X.weak = weak; X.hard = hard; X.tAvg = tAvg;
   X.one = X.days + '일 동안 <b>' + lrN(X.n) + '문제</b>를 풀었습니다.' + (good.length ? ' 돋보인 점은 <b>' + good.slice(0, 2).map(function(g){ return g[0]; }).join(' · ') + '</b>입니다.' : '')
     + (weak.length ? ' 다음 과제는 ' + weak.slice(0, 2).map(function(g){ return g[0]; }).join(', ') + '입니다.' : '');
@@ -371,10 +386,10 @@ function lrReport(X, mode){
     + lrHb([['채점한 날', lrPct(X.actDays, X.days), X.actDays + '일', '#15233b'], ['플래너 쓴 날', lrPct(X.pl.days, X.days), X.pl.days + '일', '#0d9488']]) + '</div>';
   h += '</div>';
   /* 리커버리 */
-  if (X.rc.length){ h += '<div class="lr-card"><h3>리커버리 참여</h3><p class="lr-take">주간테스트 뒤 <b>' + X.rcCall + '번</b> 호출됐고, 보충 학습지 <b>' + X.rcDone + '장 ' + lrN(X.rcQ) + '문제</b>를 끝냈습니다.</p><div class="lr-rc">'
+  if (X.rc.length){ h += '<div class="lr-card"><h3>리커버리 참여</h3><p class="lr-take">리커버리에 <b>' + X.rcCall + '일</b> 불렸고 그중 <b>' + X.rcDone + '일</b> 참여했습니다. 보충 학습지는 모두 <b>' + (X.rcSheetN || 0) + '번 시도 · ' + lrN(X.rcQ) + '문제</b>입니다.</p><div class="lr-rc">'
     + X.rc.slice(-8).map(function(c){ var lab = { done: ['ok', '완료'], low: ['wa', '완료 · 다시 볼 것'], mark: ['ok', '참여'], absent: ['no', '결석' + (scr && c.why ? '(' + lrE(c.why) + ')' : '')], noshow: ['no', '불참'], none: ['no', '학습지 채점 없음'] }[c.st];
       return '<div class="' + (c.st === 'done' || c.st === 'mark' ? 'done' : c.st === 'low' ? 'low' : 'miss') + '"><span class="lr-pill ' + lab[0] + '">' + lab[1] + '</span><b>' + crMD(c.date) + '</b>' + (c.score != null ? '주간테스트 ' + c.score + '점 →<br>' : '')
-        + (c.sheet && c.sheet.n ? '학습지 ' + c.sheet.n + '문제 · ' + c.rate + '%' : (c.wsN ? '학습지 ' + c.wsN + '문제 · 채점 없음' : '학습지 없음')) + '</div>'; }).join('') + '</div></div>'; }
+        + (c.sheet && c.sheet.n ? '학습지 ' + (c.shN > 1 ? c.shN + '번 시도 · ' : '') + c.sheet.n + '문제 · ' + c.rate + '%' : (c.wsN ? '학습지 ' + c.wsN + '문제 · 채점 없음' : '학습지 없음')) + '</div>'; }).join('') + '</div></div>'; }
   /* 아하 · 녹음 · 플래너 */
   var emx = X.aha.err[0] ? X.aha.err[0].n : 1;
   h += '<div class="lr-g3"><div class="lr-card"><h3>아하노트</h3><p class="lr-take">' + (X.aha.n ? '질문 ' + (X.aha.kinds.ask || 0) + '건' + (X.aha.kinds.explore ? ' · 탐구 ' + X.aha.kinds.explore + '건' : '') + '.' + (X.aha.err[0] ? ' 가장 많은 틀린 이유는 <b>' + lrE(X.aha.err[0].t) + '</b>.' : '') : '이 기간에 올린 아하노트가 없습니다.') + '</p>'

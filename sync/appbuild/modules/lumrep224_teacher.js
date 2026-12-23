@@ -4,7 +4,7 @@
  *  기준(한 곳에 모음 · 고치려면 LR4 만):
  *   푼 문제  : 보이는 평균(학원·학년)을 모두 넘으면 양호 · 모두의 80% 아래면 부족 · 그 사이 보통
  *   정답률   : 보이는 평균을 모두 넘으면 양호 · 모두보다 5%p 넘게 낮으면 부족 (평균을 끄면 80% / 65%)
- *   리커버리 : 불린 횟수 대비 학습지 완료 100% 양호 · 60% 이상 보통 · 아래 부족 — 칸은 늘 녹색
+ *   리커버리 : (v19-225) 날짜로 센다 — 불린 토요일 대비 참여한 토요일 100% 양호 · 60% 이상 보통 · 아래 부족 — 칸은 늘 녹색
  *   아하노트 : 한 주 1건 이상 양호 · 1건이라도 있으면 보통 · 0건 부족
  *   녹음     : 매주 냈거나 한 주 2회 이상 양호 · 2주에 1회 이상 보통 · 아래 부족
  *   플래너   : 기간 날수 대비 70% 이상 양호 · 40% 이상 보통 · 아래 부족
@@ -41,7 +41,7 @@ function lr4Cards(X){
   return '<div class="lr-sum">'
     + lr4Card({ t: '푼 문제', v: lrN(X.n), sub: ln('n', X.n) || ('채점한 날 ' + X.actDays + '일'), st: sN })
     + lr4Card({ t: '정답률', v: X.rate == null ? '—' : X.rate + '%', sub: ln('rate', X.rate, '%') || ('맞음 ' + lrN(X.ok)), st: sR })
-    + (X.rcCall ? lr4Card({ t: '🚑 리커버리', v: X.rcCall + '번', sub: '학원이 따로 챙긴 보충<br>그중 학습지 ' + X.rcDone + '번 완료', st: sC, green: true, word: sC === 'g' ? '모두 참여' : (sC === 'm' ? '참여 보통' : '참여 부족') })
+    + (X.rcCall ? lr4Card({ t: '🚑 리커버리', v: X.rcDone + '일 참여<em style="font-style:normal;font-size:13px;font-weight:700"> / 불린 ' + X.rcCall + '일</em>', sub: '학원이 따로 챙긴 보충<br>학습지 시도 ' + (X.rcSheetN || 0) + '번 · ' + lrN(X.rcQ || 0) + '문제', st: sC, green: true, word: sC === 'g' ? '모두 참여' : (sC === 'm' ? '참여 보통' : '참여 부족') })
       : lr4Card({ t: '리커버리', v: '없음', sub: '따로 부를 일이 없었습니다' }))
     + lr4Card({ t: '아하노트', v: X.aha.n + '건', sub: X.aha.n ? '한 주에 ' + r1(aw) + '건꼴' : '질문이 없었습니다', st: sA })
     + lr4Card({ t: '하브루타 녹음', v: X.rec.n + '회', sub: X.rec.wkAll ? X.rec.wkAll + '주 연속 제출' : '한 주에 ' + r1(rw) + '회꼴', st: sH })
