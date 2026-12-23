@@ -3,6 +3,7 @@
  *  ① collect_request_worker.js 가 반영할 때마다 lumen_store 'hw_sync_report' 에 결과를 적는다
  *  ② 이 스크립트는 지난번 알린 뒤 새 결과가 있으면 «누구 몇 문항 성공 · 실패»를 보낸다
  *  ④ 매쓰플랫 차단(mf_login_guard.blockedAt 새로 생김) → 🚨 바로
+ *  ⑤ 네이버 예약 로그인 쿠키 만료(naver_bookings_status) → 📅 바로 · 고칠 때까지 하루 한 번 · 다시 되면 ✅
  *  ③ 대기열(hw_sync_<코드>)에 3시간 넘게 못 넘어간 채점이 있으면 ⚠️ (같은 경고는 6시간에 한 번)
  * 매쓰플랫에는 접속하지 않는다(Supabase 만 읽는다). 비밀값: SUPABASE_URL · SUPABASE_SERVICE_KEY · TELEGRAM_BOT_TOKEN */
 const SB = process.env.SUPABASE_URL, KEY = process.env.SUPABASE_SERVICE_KEY, TG = process.env.TELEGRAM_BOT_TOKEN;
@@ -58,6 +59,10 @@ async function send(text) {
     msgs.push(`🚨 매쓰플랫이 우리 프로그램을 막았어요 (${g.reason || '차단'} · ${hm(g.blockedAt)})\n수집·채점 반영이 ${hm(g.blockedUntil)}까지 멈춥니다(다시 두드리지 않음).${cap ? '\n→ 매쓰플랫 선생님 사이트에 접속해 보안문자를 풀어 주세요.' : ''}\nClaude 에게 «매쓰플랫 차단 확인»이라고 말해 주세요.`);
     st.lastBlock = g.blockedAt;
   }
+
+  // ⑤ 네이버 예약 로그인 쿠키 만료 · 수집 끊김 (2026-12-23 원장) — 규칙은 sync/naver_cookie_alert.js
+  try { const nm5 = require('./naver_cookie_alert.js').naverCheck(await get('naver_bookings_status'), st, now); if (nm5) msgs.push(nm5); }
+  catch (e) { console.log('네이버 예약 확인 실패', (e && e.message) || e); }
 
   for (const m of msgs) console.log((await send(m)) ? '보냄' : '보내기 실패', '\n' + m.split('\n')[0]);
   if (!msgs.length) console.log('새 소식 없음');
