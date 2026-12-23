@@ -442,7 +442,7 @@ let _syncTimer = null;
 let _lastSyncAt = null;
 let _pendingKeys = new Set();
 // v18-36: 진단 팝업 등에서 쓰는 버전 표기 — 한 곳만 고치면 되도록 상수화
-var APP_VER = 'v19-223';
+var APP_VER = 'v19-224';
 window.APP_VER = APP_VER;
 /* ★ v18-90: 화면에 보이는 버전 글자를 APP_VER 하나에서만 가져온다.
  * 예전에는 <title>과 왼쪽 사이드바에 버전을 손으로 적어 두었는데, 새 버전 파일을
@@ -9099,6 +9099,7 @@ function rWsGradeDetail(sh){
 function getDefaultVersionMemo(){
   return {
     lumen:[
+      {ver:'v19-224',date:'2026-12-23',stability:'ok',memo:'📘 <b>루멘 리포트 여섯 칸 — 칸마다 «양호 · 보통 · 부족»</b> (원장 2026-12-23 「각 칸마다 양호 부족 평균 등을 바로 알 수 있게 색깔로 · 아하노트 해결 건수는 우선 삭제 · 플래너는 총 몇 번 중에 제출인지 · 리커버리는 녹색 칸으로 강조, 학원에서 그만큼 신경 써 준 것」). <b>[색]</b> 칸 위 띠와 오른쪽 위 딱지가 초록(양호)·회색(보통)·주황(부족). 인쇄에도 그대로. <b>[기준]</b> 푼 문제 = 보이는 평균(학원·학년)을 모두 넘으면 양호, 모두의 80% 아래면 부족 · 정답률 = 평균을 모두 넘으면 양호, 5%p 넘게 낮으면 부족 · 아하노트 = 한 주 1건 이상 양호, 0건 부족 · 녹음 = 매주 냈거나 한 주 2회 이상 양호 · 플래너 = 기간 날수의 70% 이상 양호, 40% 아래 부족. 평균 줄은 줄마다 ▲초록/▼주황. <b>[리커버리]</b> 불린 학생은 칸 전체가 녹색 — «🚑 리커버리 · 학원이 따로 챙긴 보충 n번 · 그중 학습지 n번 완료». <b>[플래너]</b> «26일 / 77일 중 · 34% 제출 · 평균 6점»(아직 안 끝난 달은 오늘까지 날수). <b>[아하노트]</b> «n건 해결»을 빼고 «한 주에 n건꼴».'},
       {ver:'v19-223',date:'2026-12-23',stability:'ok',memo:'📘 <b>루멘 리포트를 «📈 진도·리포트» 안 독립 화면으로</b> (원장 2026-12-23 「진도리포트 탭으로 이전하거나 독립된 리포트탭 운영 필요 · 학생과 반 선택은 왼쪽 빈 칸을 쓰자 · 체크한 학생만 출력」). <b>[들어가는 곳]</b> 📈 진도·리포트 ▸ 📘 루멘 리포트(월간보고서 바로 옆). <b>[왼쪽 칸]</b> 이름 검색 · 반별로 접고 펴기 · 반 앞 네모를 누르면 그 반 전체 체크 · 학생 앞 네모로 한 명씩 체크 → «🖨 고른 n명 인쇄·PDF»(주황 단추) · 모두 고르기/풀기 · 👤 학생별/📋 전체 표. 이름을 누르면 그 학생 보고서. <b>[학부모 상담과]</b> 상담 화면 탭은 예전 세 개(상담 리포트·통화 대본·상담 기록)로 돌아가고, 30초 브리핑 아래 숫자 띠에 «📘 보고서 열기» 단추, 보고서 화면에 «📞 이 학생 상담 화면» 단추로 서로 오간다. 통화 대본의 칭찬할 것/짚을 것, 상담 기록 저장 때 숫자 남기기는 그대로. <b>[평균 고르기]</b> 원장 「푼 문제 수는 학원 평균과 해당 학년 평균을 보여주자. 또는 내가 선택」 → 푼 문제·정답률 칸 아래에 «학원 평균»과 «같은 학년 평균(예: 중3 평균)»을 함께. 보고서 위 «옆 비교» 칸에서 학원+학년 / 학원만 / 학년만 / 안 보임을 고르면 화면과 인쇄에 그대로(이 기기에 기억). 레이스 결산은 순위표에 있는 학생 전원으로 계산하고(앞 판의 «학원 평균»은 사실 같은 리그 평균이었다 — 이제 진짜 학원 전체 평균), 같은 학년이 한 명뿐이면 학년 평균은 안 나온다. 월별은 «📊 평균 세기»를 한 번 눌러야 나온다(10초쯤). 그 밖의 보고서 내용·저장 칸은 v19-222 와 같다.'},
       {ver:'v19-222',date:'2026-12-23',stability:'ok',memo:'📘 <b>루멘 리포트 — 학생별 종합 보고서</b> (원장 2026-12-21 「진도레이스가 끝났다. 푼 문제 수·정오답·리커버리 참여가 들어간 보고서를 학생별로 출력·관리 · 아하노트·녹음 등 모든 것이 보이는 우리 학원앱만의 보고서 · 학부모 상담과 연동」 → 12-23 「추천대로 만들고 배포 · 학생마다 학교·학년이 달라 시험대비기간이 다르다」). <b>[들어가는 곳]</b> 📞 학부모 상담 화면 첫 탭 «📘 루멘 리포트». <b>[기간]</b> 🏁 레이스 결산(학생마다 자기 학교 시작일) · 월별 · 직접. <b>[보고서]</b> 여섯 칸(푼 문제 · 정답률 · 리커버리 · 아하노트 · 하브루타 녹음 · 플래너) → 주마다 푼 문제(그 학생 학교·학년의 시험 대비 기간 띠) · 난이도별 정답률 · 교재별 · 레이스 리그 · 리커버리 참여(주간테스트 점수 → 보충 학습지 문제 수·정답률) · 아하노트 틀린 이유 · 녹음 · 플래너·순공시간 · 주간테스트 · 숙제 3단계 · 출결 · VOD → 원장 한마디(숫자로 만든 초안, 고쳐 쓰기 · ✨ 문장 다듬기) · 다음 달 계획 · 🔒 원장 메모(인쇄에서 빠짐 — 순위는 여기에만). <b>[📋 전체 표]</b> 학생 전원 숫자 · 빨간 표시(정답률 65% 미만 · 호출됐는데 채점된 리커버리 학습지 없음 · 아하노트 0건) · 골라서 한꺼번에 인쇄 · 상태(저장함·인쇄함·상담 완료). <b>[상담 연동]</b> 30초 브리핑 아래 숫자 여섯 개 · 통화 대본에 «칭찬할 것 / 짚을 것» · 상담 기록 저장 때 보고서 숫자도 같이 남아 다음 보고서에 «지난 보고서 대비». <b>[리커버리 참여 기준]</b> 리커버리 학습지가 채점됐으면 참여(앱 ✅ 표시가 안 눌려 있어도 셉니다). 새로 모으는 자료 없음 · 저장은 💾·인쇄·상담 기록 저장을 눌렀을 때만(lumrep_<코드> · lumrep_log).'},
       {ver:'v19-221',date:'2026-12-20',stability:'ok',memo:'📱 <b>핸드폰·아이패드 「저장 공간이 가득 찼습니다」 고침</b> (원장 2026-12-20 「핸드폰에서 학원앱 확인하는데 동기화가 안된다」). <b>[까닭]</b> 앱이 켜질 때 서버에서 약 15MB 를 받고 그중 약 2.5MB 를 기기에 씁니다(등록부·아하 점수·해설 목록·플래너 스캔·리커버리·수납·할 일 등). 아이폰 사파리는 저장 한도가 작아 매번 넘쳐 빨간 경고가 떴습니다. 이때도 자료는 메모리로 돌고 서버로는 올라가고 있었습니다. <b>[고침 — 핸드폰·아이패드에서만, PC 는 그대로]</b> ① 서버에서 받은 20KB 넘는 칸은 기기에 쓰지 않고 메모리로만 씁니다(고치면 서버로 그대로 올라갑니다). 다음에 켤 때 그 칸의 기기 사본도 비웁니다. ② 등록부는 작은 슬림본(플래너 사진 14일·AI 분석 5일)만 기기에. ③ 그래도 넘치면 빨간 경고 대신 아래쪽에 작은 안내를 하루 한 번만. [검증] 아이폰 흉내(저장 한도 2.6M자) + 옛 자료가 가득 찬 기기: 경고 0 · 동기화 ✅ · 기기 사용량 크게 줄어듦.'},
@@ -108476,7 +108477,7 @@ function lrReport(X, mode){
   h += '<div class="lr-top"><div><div class="br">LUMEN MATH · 루멘 리포트</div><h1>' + lrE(st.name) + ' 학생</h1></div><div class="wh">' + lrE(st.school || '') + ' ' + lrE(lrGK(st)) + (st.group ? ' · ' + lrE(st.group) + '반' : '') + '<br>' + lrE(P.label) + ' · ' + crMD(P.from) + ' ~ ' + crMD(P.to) + ' (' + X.days + '일)</div></div>';
   h += '<div class="lr-one">' + X.one + '</div>';
   var R = X.race, sm = function(t, v, sub, cls){ return '<div><span>' + t + '</span><b>' + v + '</b><small' + (cls ? ' class="' + cls + '"' : '') + '>' + (sub || '&nbsp;') + '</small></div>'; };
-  h += '<div class="lr-sum">'
+  h += X.cardsHtml ? X.cardsHtml : '<div class="lr-sum">'   /* v19-224: 칸마다 양호·보통·부족 */
     + (X.avgCard ? sm('푼 문제', lrN(X.n), X.avgCard.n[0], X.avgCard.n[1]) + sm('정답률', X.rate == null ? '—' : X.rate + '%', X.avgCard.r[0], X.avgCard.r[1]) :   /* v19-223: 평균 고르기 */
     sm('푼 문제', lrN(X.n), R && R.avgN ? '학원 평균 ' + lrN(R.avgN) : '채점한 날 ' + X.actDays + '일', R && R.avgN ? (X.n >= R.avgN ? 'up' : 'dn') : '')
       + sm('정답률', X.rate == null ? '—' : X.rate + '%', R && R.avgRate != null ? '학원 평균 ' + R.avgRate + '%' : '맞음 ' + lrN(X.ok), R && R.avgRate != null && X.rate != null ? (X.rate >= R.avgRate ? 'up' : 'dn') : ''))
@@ -108919,8 +108920,64 @@ function lr3AvgBar(st){
   return h + '</div>';
 }
 
+/* ═══ v19-224 · 📘 루멘 리포트 여섯 칸 — 칸마다 «양호 · 보통 · 부족» 색 (원장 2026-12-23) ═══
+ * 원장 「각 칸마다 양호 부족 평균 등을 바로 알 수 있게 색깔로 · 아하노트 해결 건수는 우선 삭제(아직 잘 안 맞는다) ·
+ *        플래너가 31일이면 총 몇 번 중에 제출인지 애매하다 · 리커버리는 녹색 칸으로 강조(학원에서 그만큼 신경 써 준 것)」
+ *  기준(한 곳에 모음 · 고치려면 LR4 만):
+ *   푼 문제  : 보이는 평균(학원·학년)을 모두 넘으면 양호 · 모두의 80% 아래면 부족 · 그 사이 보통
+ *   정답률   : 보이는 평균을 모두 넘으면 양호 · 모두보다 5%p 넘게 낮으면 부족 (평균을 끄면 80% / 65%)
+ *   리커버리 : 불린 횟수 대비 학습지 완료 100% 양호 · 60% 이상 보통 · 아래 부족 — 칸은 늘 녹색
+ *   아하노트 : 한 주 1건 이상 양호 · 1건이라도 있으면 보통 · 0건 부족
+ *   녹음     : 매주 냈거나 한 주 2회 이상 양호 · 2주에 1회 이상 보통 · 아래 부족
+ *   플래너   : 기간 날수 대비 70% 이상 양호 · 40% 이상 보통 · 아래 부족
+ *  문자열 연결로만(템플릿 리터럴 금지) · 색은 인쇄에도 나가게 줄마다 직접 넣는다 */
+var LR4 = { nLow: 0.8, rateGap: 5, rateGood: 80, rateBad: 65, rcMid: 0.6, ahaWk: 1, recWk: 2, recMid: 0.5, plGood: 0.7, plMid: 0.4,
+  col: { g: ['#0d9488', '#e6f6f1', '양호'], m: ['#475569', '#eef2f7', '보통'], b: ['#c2410c', '#fff1e7', '부족'] } };
+function lr4Card(o){
+  var c = o.st ? LR4.col[o.st] : null, rc = !!o.green;
+  var box = 'position:relative;border-radius:10px;padding:9px 11px;min-width:0;'
+    + (rc ? 'background:#e6f6f1;border:2px solid #0d9488;' : 'background:#fff;border:1px solid #e3e7ee;' + (c ? 'border-top:4px solid ' + c[0] + ';' : ''));
+  var chip = c ? '<i style="position:absolute;top:8px;right:9px;font-style:normal;font-size:11px;font-weight:900;line-height:1;padding:4px 8px;border-radius:999px;color:' + (rc ? '#fff' : c[0]) + ';background:' + (rc ? c[0] : c[1]) + '">' + (o.word || c[2]) + '</i>' : '';
+  return '<div style="' + box + '"><span' + (rc ? ' style="color:#0f766e;font-weight:800"' : '') + '>' + o.t + '</span>' + chip + '<b' + (rc ? ' style="color:#0f766e"' : '') + '>' + o.v + '</b><small' + (rc ? ' style="color:#0f766e;font-weight:700"' : '') + '>' + (o.sub || '&nbsp;') + '</small></div>';
+}
+function lr4Cards(X){
+  var I = X.avgInfo || {}, m = LR.avgMode, A = I.A, G = I.G, g = I.g || '';
+  var refs = []; if (A && (m === 'both' || m === 'acad' || (m === 'grade' && !G))) refs.push(['학원 평균', A]); if (G && (m === 'both' || m === 'grade')) refs.push([lrE(g) + ' 평균', G]);
+  var ln = function(f, v, unit){ return refs.filter(function(r){ return r[1][f] != null; }).map(function(r){ var up = v != null && v >= r[1][f];
+    return '<span style="display:block;font-size:11.5px;font-weight:700;color:' + (up ? '#0d9488' : '#b45309') + '">' + r[0] + ' ' + (unit ? r[1][f] + unit : lrN(r[1][f])) + ' ' + (up ? '▲' : '▼') + '</span>'; }).join(''); };
+  var vs = function(f){ return refs.map(function(r){ return r[1][f]; }).filter(function(x){ return x != null; }); };
+  /* 푼 문제 */
+  var rn = vs('n'), sN = null; if (rn.length) sN = rn.every(function(a){ return X.n >= a; }) ? 'g' : (rn.every(function(a){ return X.n < a * LR4.nLow; }) ? 'b' : 'm');
+  /* 정답률 */
+  var rr = vs('rate'), sR = null;
+  if (X.rate != null){ if (rr.length) sR = rr.every(function(a){ return X.rate >= a; }) ? 'g' : (rr.every(function(a){ return X.rate < a - LR4.rateGap; }) ? 'b' : 'm');
+    else sR = X.rate >= LR4.rateGood ? 'g' : (X.rate >= LR4.rateBad ? 'm' : 'b'); }
+  /* 리커버리 */
+  var q = X.rcCall ? X.rcDone / X.rcCall : null, sC = q == null ? null : (q >= 1 ? 'g' : (q >= LR4.rcMid ? 'm' : 'b'));
+  /* 아하 · 녹음 · 플래너 */
+  var wk = Math.max(1, X.days / 7), aw = X.aha.n / wk, sA = aw >= LR4.ahaWk ? 'g' : (X.aha.n ? 'm' : (X.n >= 100 ? 'b' : null));
+  var rw = X.rec.n / wk, sH = (X.rec.wkAll || rw >= LR4.recWk) ? 'g' : (rw >= LR4.recMid ? 'm' : 'b');
+  var end = X.P.to, td = ''; try { td = crToday(); } catch(e){} if (td && td < end) end = td;
+  var dd = Math.max(1, end >= X.P.from ? lrDays(X.P.from, end) : X.days), pq = X.pl.days / dd, sP = pq >= LR4.plGood ? 'g' : (pq >= LR4.plMid ? 'm' : 'b');
+  var r1 = function(v){ return Math.round(v * 10) / 10; };
+  return '<div class="lr-sum">'
+    + lr4Card({ t: '푼 문제', v: lrN(X.n), sub: ln('n', X.n) || ('채점한 날 ' + X.actDays + '일'), st: sN })
+    + lr4Card({ t: '정답률', v: X.rate == null ? '—' : X.rate + '%', sub: ln('rate', X.rate, '%') || ('맞음 ' + lrN(X.ok)), st: sR })
+    + (X.rcCall ? lr4Card({ t: '🚑 리커버리', v: X.rcCall + '번', sub: '학원이 따로 챙긴 보충<br>그중 학습지 ' + X.rcDone + '번 완료', st: sC, green: true, word: sC === 'g' ? '모두 참여' : (sC === 'm' ? '참여 보통' : '참여 부족') })
+      : lr4Card({ t: '리커버리', v: '없음', sub: '따로 부를 일이 없었습니다' }))
+    + lr4Card({ t: '아하노트', v: X.aha.n + '건', sub: X.aha.n ? '한 주에 ' + r1(aw) + '건꼴' : '질문이 없었습니다', st: sA })
+    + lr4Card({ t: '하브루타 녹음', v: X.rec.n + '회', sub: X.rec.wkAll ? X.rec.wkAll + '주 연속 제출' : '한 주에 ' + r1(rw) + '회꼴', st: sH })
+    + lr4Card({ t: '플래너', v: X.pl.days + '일<em style="font-style:normal;font-size:13px;font-weight:700;color:#5f6b80"> / ' + dd + '일 중</em>', sub: Math.round(pq * 100) + '% 제출' + (X.pl.avg == null ? '' : ' · 평균 ' + X.pl.avg + '점'), st: sP })
+    + '</div>';
+}
+if (typeof lrCompute === 'function'){ var _lrCompute224 = lrCompute; lrCompute = function(st, d){
+  var X = _lrCompute224(st, d);
+  try { if (X) X.cardsHtml = lr4Cards(X); } catch(e){ try { console.error('[루멘 리포트 칸]', e); } catch(_){} }
+  return X;
+}; }
+
 /* ═══════════════════════════════════════════════════════════════════
- * v19-35~223: 📚 기출 분석 + 🎯 시험 대비 — 기준을 «수학비서 기출 DB»로 (docs/exam_prep_contract.md §8)
+ * v19-35~224: 📚 기출 분석 + 🎯 시험 대비 — 기준을 «수학비서 기출 DB»로 (docs/exam_prep_contract.md §8)
  * 원장 결정 2026-09-23: 「단원·유형 기준은 수학비서. 이미지 넣어도 된다. 매쓰플랫 접속은 새벽에만. 옥길중부터」
  *
  *  자료 세 겹
