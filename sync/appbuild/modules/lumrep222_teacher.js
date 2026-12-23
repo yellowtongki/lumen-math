@@ -343,8 +343,9 @@ function lrReport(X, mode){
   h += '<div class="lr-one">' + X.one + '</div>';
   var R = X.race, sm = function(t, v, sub, cls){ return '<div><span>' + t + '</span><b>' + v + '</b><small' + (cls ? ' class="' + cls + '"' : '') + '>' + (sub || '&nbsp;') + '</small></div>'; };
   h += '<div class="lr-sum">'
-    + sm('푼 문제', lrN(X.n), R && R.avgN ? '학원 평균 ' + lrN(R.avgN) : '채점한 날 ' + X.actDays + '일', R && R.avgN ? (X.n >= R.avgN ? 'up' : 'dn') : '')
-    + sm('정답률', X.rate == null ? '—' : X.rate + '%', R && R.avgRate != null ? '학원 평균 ' + R.avgRate + '%' : '맞음 ' + lrN(X.ok), R && R.avgRate != null && X.rate != null ? (X.rate >= R.avgRate ? 'up' : 'dn') : '')
+    + (X.avgCard ? sm('푼 문제', lrN(X.n), X.avgCard.n[0], X.avgCard.n[1]) + sm('정답률', X.rate == null ? '—' : X.rate + '%', X.avgCard.r[0], X.avgCard.r[1]) :   /* v19-223: 평균 고르기 */
+    sm('푼 문제', lrN(X.n), R && R.avgN ? '학원 평균 ' + lrN(R.avgN) : '채점한 날 ' + X.actDays + '일', R && R.avgN ? (X.n >= R.avgN ? 'up' : 'dn') : '')
+      + sm('정답률', X.rate == null ? '—' : X.rate + '%', R && R.avgRate != null ? '학원 평균 ' + R.avgRate + '%' : '맞음 ' + lrN(X.ok), R && R.avgRate != null && X.rate != null ? (X.rate >= R.avgRate ? 'up' : 'dn') : ''))
     + sm('리커버리', X.rcCall ? X.rcCall + '번' : '없음', X.rcCall ? '학습지 ' + X.rcDone + '번 완료' : '호출되지 않음', X.rcCall && X.rcDone === X.rcCall ? 'up' : '')
     + sm('아하노트', X.aha.n + '건', X.aha.n ? X.aha.res + '건 해결' : '')
     + sm('하브루타 녹음', X.rec.n + '회', X.rec.wkAll ? X.rec.wkAll + '주 연속 제출' : '', X.rec.wkAll ? 'up' : '')
@@ -505,7 +506,7 @@ async function lrAllLoad(force){
     }
     LR.all[ak] = { rows: out, at: new Date().toISOString() };
   } catch(e){ console.error(e); LR.all[ak] = { rows: out, at: new Date().toISOString(), err: e.message || String(e) }; }
-  LR.allBusy = false; LR.allProg = ''; try { if (VIEW === 'counsel') render(); } catch(e){}
+  LR.allBusy = false; LR.allProg = ''; try { if (VIEW === 'counsel' || VIEW === 'lumrep') render(); } catch(e){}
 }
 function lrStatus(st, P){
   var code = lrCode(st), lg = ((LR.common && LR.common.log && LR.common.log.p) || {})[P.key] || {}, me = lg[code] || {}, h = null;
