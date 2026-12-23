@@ -442,7 +442,7 @@ let _syncTimer = null;
 let _lastSyncAt = null;
 let _pendingKeys = new Set();
 // v18-36: 진단 팝업 등에서 쓰는 버전 표기 — 한 곳만 고치면 되도록 상수화
-var APP_VER = 'v19-222';
+var APP_VER = 'v19-223';
 window.APP_VER = APP_VER;
 /* ★ v18-90: 화면에 보이는 버전 글자를 APP_VER 하나에서만 가져온다.
  * 예전에는 <title>과 왼쪽 사이드바에 버전을 손으로 적어 두었는데, 새 버전 파일을
@@ -9099,6 +9099,7 @@ function rWsGradeDetail(sh){
 function getDefaultVersionMemo(){
   return {
     lumen:[
+      {ver:'v19-223',date:'2026-12-23',stability:'ok',memo:'📘 <b>루멘 리포트를 «📈 진도·리포트» 안 독립 화면으로</b> (원장 2026-12-23 「진도리포트 탭으로 이전하거나 독립된 리포트탭 운영 필요 · 학생과 반 선택은 왼쪽 빈 칸을 쓰자 · 체크한 학생만 출력」). <b>[들어가는 곳]</b> 📈 진도·리포트 ▸ 📘 루멘 리포트(월간보고서 바로 옆). <b>[왼쪽 칸]</b> 이름 검색 · 반별로 접고 펴기 · 반 앞 네모를 누르면 그 반 전체 체크 · 학생 앞 네모로 한 명씩 체크 → «🖨 고른 n명 인쇄·PDF»(주황 단추) · 모두 고르기/풀기 · 👤 학생별/📋 전체 표. 이름을 누르면 그 학생 보고서. <b>[학부모 상담과]</b> 상담 화면 탭은 예전 세 개(상담 리포트·통화 대본·상담 기록)로 돌아가고, 30초 브리핑 아래 숫자 띠에 «📘 보고서 열기» 단추, 보고서 화면에 «📞 이 학생 상담 화면» 단추로 서로 오간다. 통화 대본의 칭찬할 것/짚을 것, 상담 기록 저장 때 숫자 남기기는 그대로. <b>[평균 고르기]</b> 원장 「푼 문제 수는 학원 평균과 해당 학년 평균을 보여주자. 또는 내가 선택」 → 푼 문제·정답률 칸 아래에 «학원 평균»과 «같은 학년 평균(예: 중3 평균)»을 함께. 보고서 위 «옆 비교» 칸에서 학원+학년 / 학원만 / 학년만 / 안 보임을 고르면 화면과 인쇄에 그대로(이 기기에 기억). 레이스 결산은 순위표에 있는 학생 전원으로 계산하고(앞 판의 «학원 평균»은 사실 같은 리그 평균이었다 — 이제 진짜 학원 전체 평균), 같은 학년이 한 명뿐이면 학년 평균은 안 나온다. 월별은 «📊 평균 세기»를 한 번 눌러야 나온다(10초쯤). 그 밖의 보고서 내용·저장 칸은 v19-222 와 같다.'},
       {ver:'v19-222',date:'2026-12-23',stability:'ok',memo:'📘 <b>루멘 리포트 — 학생별 종합 보고서</b> (원장 2026-12-21 「진도레이스가 끝났다. 푼 문제 수·정오답·리커버리 참여가 들어간 보고서를 학생별로 출력·관리 · 아하노트·녹음 등 모든 것이 보이는 우리 학원앱만의 보고서 · 학부모 상담과 연동」 → 12-23 「추천대로 만들고 배포 · 학생마다 학교·학년이 달라 시험대비기간이 다르다」). <b>[들어가는 곳]</b> 📞 학부모 상담 화면 첫 탭 «📘 루멘 리포트». <b>[기간]</b> 🏁 레이스 결산(학생마다 자기 학교 시작일) · 월별 · 직접. <b>[보고서]</b> 여섯 칸(푼 문제 · 정답률 · 리커버리 · 아하노트 · 하브루타 녹음 · 플래너) → 주마다 푼 문제(그 학생 학교·학년의 시험 대비 기간 띠) · 난이도별 정답률 · 교재별 · 레이스 리그 · 리커버리 참여(주간테스트 점수 → 보충 학습지 문제 수·정답률) · 아하노트 틀린 이유 · 녹음 · 플래너·순공시간 · 주간테스트 · 숙제 3단계 · 출결 · VOD → 원장 한마디(숫자로 만든 초안, 고쳐 쓰기 · ✨ 문장 다듬기) · 다음 달 계획 · 🔒 원장 메모(인쇄에서 빠짐 — 순위는 여기에만). <b>[📋 전체 표]</b> 학생 전원 숫자 · 빨간 표시(정답률 65% 미만 · 호출됐는데 채점된 리커버리 학습지 없음 · 아하노트 0건) · 골라서 한꺼번에 인쇄 · 상태(저장함·인쇄함·상담 완료). <b>[상담 연동]</b> 30초 브리핑 아래 숫자 여섯 개 · 통화 대본에 «칭찬할 것 / 짚을 것» · 상담 기록 저장 때 보고서 숫자도 같이 남아 다음 보고서에 «지난 보고서 대비». <b>[리커버리 참여 기준]</b> 리커버리 학습지가 채점됐으면 참여(앱 ✅ 표시가 안 눌려 있어도 셉니다). 새로 모으는 자료 없음 · 저장은 💾·인쇄·상담 기록 저장을 눌렀을 때만(lumrep_<코드> · lumrep_log).'},
       {ver:'v19-221',date:'2026-12-20',stability:'ok',memo:'📱 <b>핸드폰·아이패드 「저장 공간이 가득 찼습니다」 고침</b> (원장 2026-12-20 「핸드폰에서 학원앱 확인하는데 동기화가 안된다」). <b>[까닭]</b> 앱이 켜질 때 서버에서 약 15MB 를 받고 그중 약 2.5MB 를 기기에 씁니다(등록부·아하 점수·해설 목록·플래너 스캔·리커버리·수납·할 일 등). 아이폰 사파리는 저장 한도가 작아 매번 넘쳐 빨간 경고가 떴습니다. 이때도 자료는 메모리로 돌고 서버로는 올라가고 있었습니다. <b>[고침 — 핸드폰·아이패드에서만, PC 는 그대로]</b> ① 서버에서 받은 20KB 넘는 칸은 기기에 쓰지 않고 메모리로만 씁니다(고치면 서버로 그대로 올라갑니다). 다음에 켤 때 그 칸의 기기 사본도 비웁니다. ② 등록부는 작은 슬림본(플래너 사진 14일·AI 분석 5일)만 기기에. ③ 그래도 넘치면 빨간 경고 대신 아래쪽에 작은 안내를 하루 한 번만. [검증] 아이폰 흉내(저장 한도 2.6M자) + 옛 자료가 가득 찬 기기: 경고 0 · 동기화 ✅ · 기기 사용량 크게 줄어듦.'},
       {ver:'v19-220',date:'2026-12-19',stability:'ok',memo:'📈 <b>성적 한눈에 + 학교성적 통합(v19-219) · 학원 시험 vs 실제 학교 점수 · 아직 안 넣은 학생 바로 넣기</b> (원장 2026-12-18 「성적 한눈에와 학교성적 탭을 통합하자 · 왼쪽 빈 공간 · 학교 점수가 주간 위로 · 학년별·이름 검색」 → 12-19 「추천대로 2번 5번 만들고 학원앱 배포해」). <b>[통합 — v19-219]</b> 위 탭 «🎓 학교성적»을 «📈 성적 · 학교성적» 하나로. 왼쪽에 🔎 이름 검색 · 학년 · 학교 · 보기(👤 학생별 / 📋 학년 성적표) · 정렬(학교 점수 등) · 학생 목록 · 🎓 학교성적 넣기(빠른 추가·캡처·통계). 학생별은 🎓 학교 시험이 맨 위(수학 막대 · 직전 대비) → 🌐 전국주간 → 📝 일일. 학년 성적표 = 시험별 수학 점수 · 직전 대비 · 평균 · «입력 n/명». 시험 이름 «중1학년 2학기학기» → «중1 2학기 기말». <b>[② 학원 vs 학교]</b> «시험 전 4주 학원 → 학교» 칸 — 학교 시험 첫날(나이스 학사일정) 전 4주 동안 학원에서 본 전국주간·일일테스트 평균과 학교 수학 점수의 차이(+ 는 학교가 더 높음). 학생별 표와 성적표 둘 다, 성적표 평균 줄에 반 전체 평균 차이. 기출모의·자체모의·백지테스트는 11월 이후 기록이 없어 주간·일일로 비교합니다. <b>[⑤ 안 넣은 학생]</b> 성적표 아래 «✍️ 아직 안 넣은 학생» — 가장 최근 시험에 점수가 없는 같은 학년 학생마다 점수 칸 · Enter 로 저장(다음 칸으로 넘어감). 빠른 추가와 같은 곳에 저장되고 같은 시험이 이미 있으면 넣지 않습니다.'},
@@ -18664,7 +18665,7 @@ function render(){
   if(RT){
     const groupLabel=MENU_GROUP==='all'?'전체 학생':MENU_GROUP==='none'?'미배정':MENU_GROUP;
     const selName=SELECTED_STUDENT?SELECTED_STUDENT.split('__')[0]:'';
-    const titles={home:'🏠 홈',scoreov:'📈 성적 한눈에',mfrep:'📑 매쓰플랫 월간보고서',wtwin:'📄 오답 쌍둥이 숙제',risk:'🚨 위험 신호',cal:'📅 학원 달력',opscal:'📅 운영 달력',consult:'📋 상담 리포트',codi:'🧭 스터디 코디',plweek:'📅 주간 점수',plwall:'🗓 주간계획 모아보기',typeach:'📊 유형 성취도',list:groupLabel,analyzing:'PDF 분석 중',planner:'📓 플래너',student_detail:selName,studentdb:'학생 관리',books:'📚 교재·유형',quick:'⚡ 빠른 입력',roadmap_mgr:'🗺️ 로드맵 관리',typedb:'🔬 유형 DB',class_overview:'📊 반 현황',form:`${form.name||'새 학생'} 편집`,preview:'미리보기',share:'공유',settings:'설정',bulk:'✨ 일괄 피드백 생성',exam:'📝 시험 관리',mockexam:'🏫 기출모의',schoolscore:'📚 학교성적',record:'📝 학생 기록',pwa:'📝 수학풀이분석',essay:'✍️ 서술형 첨삭',notice:'📢 공지사항',attend:'📅 출결·보충',vod:'🎬 강의실',tuition:'💳 수강료',wsgrade:'📄 학습지 채점',todo:'🗂 할 일 보드',blank:'📝 백지테스트',lastcheck:'🎯 시험 대비',examanal:'📚 기출 분석',examhit:'🎯 적중 분석',tbmatch:'📚 교과서일치도',mathquiz:'🧠 루멘 수학퀴즈',exmadmin:'📝 기말 대비 · 소식',hwplan:'📅 과제 계획',naverbk:'📅 네이버 예약',naverstats:'📊 예약 통계'};
+    const titles={home:'🏠 홈',scoreov:'📈 성적 한눈에',mfrep:'📑 매쓰플랫 월간보고서',wtwin:'📄 오답 쌍둥이 숙제',risk:'🚨 위험 신호',cal:'📅 학원 달력',opscal:'📅 운영 달력',consult:'📋 상담 리포트',codi:'🧭 스터디 코디',plweek:'📅 주간 점수',plwall:'🗓 주간계획 모아보기',typeach:'📊 유형 성취도',list:groupLabel,analyzing:'PDF 분석 중',planner:'📓 플래너',student_detail:selName,studentdb:'학생 관리',books:'📚 교재·유형',quick:'⚡ 빠른 입력',roadmap_mgr:'🗺️ 로드맵 관리',typedb:'🔬 유형 DB',class_overview:'📊 반 현황',form:`${form.name||'새 학생'} 편집`,preview:'미리보기',share:'공유',settings:'설정',bulk:'✨ 일괄 피드백 생성',exam:'📝 시험 관리',mockexam:'🏫 기출모의',schoolscore:'📚 학교성적',record:'📝 학생 기록',pwa:'📝 수학풀이분석',essay:'✍️ 서술형 첨삭',notice:'📢 공지사항',attend:'📅 출결·보충',vod:'🎬 강의실',tuition:'💳 수강료',wsgrade:'📄 학습지 채점',todo:'🗂 할 일 보드',blank:'📝 백지테스트',lastcheck:'🎯 시험 대비',examanal:'📚 기출 분석',examhit:'🎯 적중 분석',tbmatch:'📚 교과서일치도',mathquiz:'🧠 루멘 수학퀴즈',exmadmin:'📝 기말 대비 · 소식',hwplan:'📅 과제 계획',lumrep:'📘 루멘 리포트',naverbk:'📅 네이버 예약',naverstats:'📊 예약 통계'};
     const subtitles={typeach:'AI 판독 · 검토 · 전송',list:'학생 카드',student_detail:STUDENT_TAB,studentdb:'등록부',books:'교재 라이브러리',quick:QUICK_TAB+' 입력',class_overview:'진도 현황 · 지연 감지',typedb:'수학 유형 분류 체계',form:'편집 · 미리보기 · 공유',preview:'편집 · 미리보기 · 공유',share:'편집 · 미리보기 · 공유',settings:'설정',bulk:'일괄 작업',exam:'시험지 분석 · O/X · 리포트',record:'특기사항 · 날짜별',pwa:'풀이 분석 · 검토 · 발송',notice:'작성 · 발행 · 읽음 현황',attend:'출석 · 결석보충 · 리커버리',vod:'강의 등록 · 배정 · 시청 모니터링',tuition:'결제선생 청구 · 수납 · 미납',wsgrade:'자동채점 현황 · 학생별 진행',todo:'코스 짜기 · 배정 · 나눠 주기 · 학생별',blank:'틀린 문항 · 아하노트 · 약한 유형 → 한 장'};
     RT.textContent=titles[VIEW]||'학생을 선택해주세요';
     const RST=document.getElementById('RIGHT_SUBTITLE');
@@ -18779,6 +18780,7 @@ function render(){
     else if(VIEW==='examanal'){ try{ C.innerHTML=rExamAnal(); }catch(e){ console.error(e); C.innerHTML='<div style="padding:20px;color:#b91c1c;font-weight:800">기출 분석 오류: '+esc2(e.message)+'</div>'; } }   /* ★ v19-33 */
     else if(VIEW==='naverstats'){ try{ C.innerHTML=rNaverStats(); }catch(e){ console.error(e); C.innerHTML='<div style="padding:20px;color:#b91c1c;font-weight:800">예약 통계 오류: '+esc2(e.message)+'</div>'; } }
     else if(VIEW==='naverbk'){ try{ C.innerHTML=rNaverBk(); }catch(e){ console.error(e); C.innerHTML='<div style="padding:20px;color:#b91c1c;font-weight:800">네이버 예약 오류: '+esc2(e.message)+'</div>'; } }
+    else if(VIEW==='lumrep'){ try{ C.innerHTML=rLumRep(); }catch(e){ console.error(e); C.innerHTML='<div style="padding:20px;color:#b91c1c;font-weight:800">루멘 리포트 화면 오류: '+esc2(e.message)+'</div>'; } }
     else if(VIEW==='hwplan'){ try{ C.innerHTML=rHwPlan(); }catch(e){ console.error(e); C.innerHTML='<div style="padding:20px;color:#b91c1c;font-weight:800">과제 계획 화면 오류: '+esc2(e.message)+'</div>'; } }
     else if(VIEW==='exmadmin'){ try{ C.innerHTML=rExmAdmin(); }catch(e){ console.error(e); C.innerHTML='<div style="padding:20px;color:#b91c1c;font-weight:800">기말 대비 화면 오류: '+esc2(e.message)+'</div>'; } }
     else if(VIEW==='mathquiz'){ try{ C.innerHTML=rMathQuiz(); }catch(e){ console.error(e); C.innerHTML='<div style="padding:20px;color:#b91c1c;font-weight:800">루멘 수학퀴즈 오류: '+esc2(e.message)+'</div>'; } }
@@ -18856,6 +18858,7 @@ function render(){
     else if(VIEW==='examanal'){ try{ C.innerHTML=rExamAnal(); }catch(e){ console.error(e); C.innerHTML='<div style="padding:20px;color:#b91c1c;font-weight:800">기출 분석 오류: '+esc2(e.message)+'</div>'; } }   /* ★ v19-33 */
     else if(VIEW==='naverstats'){ try{ C.innerHTML=rNaverStats(); }catch(e){ console.error(e); C.innerHTML='<div style="padding:20px;color:#b91c1c;font-weight:800">예약 통계 오류: '+esc2(e.message)+'</div>'; } }
     else if(VIEW==='naverbk'){ try{ C.innerHTML=rNaverBk(); }catch(e){ console.error(e); C.innerHTML='<div style="padding:20px;color:#b91c1c;font-weight:800">네이버 예약 오류: '+esc2(e.message)+'</div>'; } }
+    else if(VIEW==='lumrep'){ try{ C.innerHTML=rLumRep(); }catch(e){ console.error(e); C.innerHTML='<div style="padding:20px;color:#b91c1c;font-weight:800">루멘 리포트 화면 오류: '+esc2(e.message)+'</div>'; } }
     else if(VIEW==='hwplan'){ try{ C.innerHTML=rHwPlan(); }catch(e){ console.error(e); C.innerHTML='<div style="padding:20px;color:#b91c1c;font-weight:800">과제 계획 화면 오류: '+esc2(e.message)+'</div>'; } }
     else if(VIEW==='exmadmin'){ try{ C.innerHTML=rExmAdmin(); }catch(e){ console.error(e); C.innerHTML='<div style="padding:20px;color:#b91c1c;font-weight:800">기말 대비 화면 오류: '+esc2(e.message)+'</div>'; } }
     else if(VIEW==='mathquiz'){ try{ C.innerHTML=rMathQuiz(); }catch(e){ console.error(e); C.innerHTML='<div style="padding:20px;color:#b91c1c;font-weight:800">루멘 수학퀴즈 오류: '+esc2(e.message)+'</div>'; } }
@@ -108474,8 +108477,9 @@ function lrReport(X, mode){
   h += '<div class="lr-one">' + X.one + '</div>';
   var R = X.race, sm = function(t, v, sub, cls){ return '<div><span>' + t + '</span><b>' + v + '</b><small' + (cls ? ' class="' + cls + '"' : '') + '>' + (sub || '&nbsp;') + '</small></div>'; };
   h += '<div class="lr-sum">'
-    + sm('푼 문제', lrN(X.n), R && R.avgN ? '학원 평균 ' + lrN(R.avgN) : '채점한 날 ' + X.actDays + '일', R && R.avgN ? (X.n >= R.avgN ? 'up' : 'dn') : '')
-    + sm('정답률', X.rate == null ? '—' : X.rate + '%', R && R.avgRate != null ? '학원 평균 ' + R.avgRate + '%' : '맞음 ' + lrN(X.ok), R && R.avgRate != null && X.rate != null ? (X.rate >= R.avgRate ? 'up' : 'dn') : '')
+    + (X.avgCard ? sm('푼 문제', lrN(X.n), X.avgCard.n[0], X.avgCard.n[1]) + sm('정답률', X.rate == null ? '—' : X.rate + '%', X.avgCard.r[0], X.avgCard.r[1]) :   /* v19-223: 평균 고르기 */
+    sm('푼 문제', lrN(X.n), R && R.avgN ? '학원 평균 ' + lrN(R.avgN) : '채점한 날 ' + X.actDays + '일', R && R.avgN ? (X.n >= R.avgN ? 'up' : 'dn') : '')
+      + sm('정답률', X.rate == null ? '—' : X.rate + '%', R && R.avgRate != null ? '학원 평균 ' + R.avgRate + '%' : '맞음 ' + lrN(X.ok), R && R.avgRate != null && X.rate != null ? (X.rate >= R.avgRate ? 'up' : 'dn') : ''))
     + sm('리커버리', X.rcCall ? X.rcCall + '번' : '없음', X.rcCall ? '학습지 ' + X.rcDone + '번 완료' : '호출되지 않음', X.rcCall && X.rcDone === X.rcCall ? 'up' : '')
     + sm('아하노트', X.aha.n + '건', X.aha.n ? X.aha.res + '건 해결' : '')
     + sm('하브루타 녹음', X.rec.n + '회', X.rec.wkAll ? X.rec.wkAll + '주 연속 제출' : '', X.rec.wkAll ? 'up' : '')
@@ -108636,7 +108640,7 @@ async function lrAllLoad(force){
     }
     LR.all[ak] = { rows: out, at: new Date().toISOString() };
   } catch(e){ console.error(e); LR.all[ak] = { rows: out, at: new Date().toISOString(), err: e.message || String(e) }; }
-  LR.allBusy = false; LR.allProg = ''; try { if (VIEW === 'counsel') render(); } catch(e){}
+  LR.allBusy = false; LR.allProg = ''; try { if (VIEW === 'counsel' || VIEW === 'lumrep') render(); } catch(e){}
 }
 function lrStatus(st, P){
   var code = lrCode(st), lg = ((LR.common && LR.common.log && LR.common.log.p) || {})[P.key] || {}, me = lg[code] || {}, h = null;
@@ -108751,8 +108755,172 @@ if (typeof rCounsel === 'function'){ var _rCounsel222 = rCounsel; rCounsel = fun
   return h;
 }; }
 
+/* ═══ v19-223 · 📘 루멘 리포트를 «📈 진도·리포트» 묶음의 독립 화면으로 (원장 2026-12-23) ═══
+ * 원장 「진도리포트 탭으로 이전하거나 독립된 리포트탭 운영 필요 · 학생과 반 선택은 왼쪽 빈 칸을 쓰자(홈처럼 반별로) ·
+ *        학생을 체크하면 체크한 학생만 출력」
+ *  · 화면 VIEW='lumrep' — 메뉴 «📈 진도·리포트 ▸ 📘 루멘 리포트»(월간보고서 바로 뒤)
+ *  · 왼쪽 칸: 이름 검색 · 반별로 접고 펴기 · 반 체크(반 전체) · 학생 체크 · «고른 n명 인쇄»
+ *  · 📞 학부모 상담: 탭에서는 빼고(상담 리포트가 다시 첫 탭) 숫자 띠·통화 대본·상담 기록 저장 연결은 그대로 + 서로 건너가는 단추
+ *  규칙: 문자열 연결로만(템플릿 리터럴 금지) · 앞 부품(lumrep222) 함수를 그대로 쓴다 */
+LR.fold = {}; LR.q = '';
+if (typeof CNS !== 'undefined' && CNS.tab === 'lum') CNS.tab = 'rep';
+function lr3Here(){ return VIEW === 'counsel' || VIEW === 'lumrep'; }
+lrKick = function(st){
+  if (!LR.common){ if (!LR.commonBusy) lrCommon().then(function(){ try { if (lr3Here()) render(); } catch(e){} }); return; }
+  var key = lrKey(st, lrPeriod(st)); if (LR.data[key] || LR.busy[key] || LR.err[key]) return;
+  setTimeout(function(){ lrLoad(st).then(function(){ try { if (lr3Here()) render(); } catch(e){} }); }, 0);
+};
+function lr3Roster(){ return cn2Roster().filter(function(s){ return lrCode(s); }); }
+function lr3Stu(){ var r = lr3Roster(), st = r.filter(function(x){ return x.id === CNS.id; })[0]; if (!st && r.length){ st = r[0]; CNS.id = st.id; } return st || null; }
+function lr3GName(s){ return String((s && s.group) || '').trim() || '반 없음'; }
+function lr3Groups(){
+  var q = String(LR.q || '').trim(), m = {}, order = [];
+  lr3Roster().forEach(function(s){ if (q && String(s.name || '').indexOf(q) < 0) return; var g = lr3GName(s); if (!m[g]){ m[g] = []; order.push(g); } m[g].push(s); });
+  order.sort(function(a, z){ if (a === '반 없음') return 1; if (z === '반 없음') return -1; return a.localeCompare(z, 'ko', { numeric: true }); });
+  return order.map(function(g){ m[g].sort(function(a, z){ return String(a.name).localeCompare(String(z.name), 'ko'); }); return { g: g, list: m[g] }; });
+}
+function lr3SelN(){ var ok = {}; lr3Roster().forEach(function(s){ ok[s.id] = 1; }); return Object.keys(LR.sel).filter(function(id){ return ok[id]; }).length; }
+function lr3Open(g){ var cur = lr3Stu(); if (String(LR.q || '').trim()) return true; if (LR.fold[g] != null) return !!LR.fold[g]; return !!(cur && lr3GName(cur) === g); }
+window.lr3Fold = function(i){ var G = lr3Groups()[i]; if (!G) return; LR.fold[G.g] = !lr3Open(G.g); render(); };
+window.lr3SelG = function(i, on){ var G = lr3Groups()[i]; if (!G) return; G.list.forEach(function(s){ if (on) LR.sel[s.id] = 1; else delete LR.sel[s.id]; }); render(); };
+window.lr3SelAll = function(on){ if (!on){ LR.sel = {}; render(); return; } lr3Groups().forEach(function(G){ G.list.forEach(function(s){ LR.sel[s.id] = 1; }); }); render(); };
+window.lr3Pick = function(id){ CNS.id = id; LR.view = 'one'; render(); try { var c = document.getElementById('CONTENT'); if (c) c.scrollTop = 0; window.scrollTo(0, 0); } catch(e){} };
+window.lr3Q = function(v){ LR.q = String(v || ''); render();
+  setTimeout(function(){ var el = document.getElementById('LR3_Q'); if (el){ el.focus(); try { el.setSelectionRange(el.value.length, el.value.length); } catch(e){} } }, 0); };
+window.lr3PrintSel = function(){ var ok = {}; lr3Roster().forEach(function(s){ ok[s.id] = 1; }); var ids = Object.keys(LR.sel).filter(function(id){ return ok[id]; }); if (ids.length) lrPrint(ids); };
+window.lr3Go = function(id){ if (id) CNS.id = id; LR.view = 'one'; VIEW = 'lumrep'; try { GRP = 'score'; GRP_LAST.score = 'lumrep'; } catch(e){} try { renderFuncTab(); } catch(e){ render(); } };
+var LR3_CSS = '<style>'
+  + '.lr3-q{display:block;width:calc(100% - 20px);margin:4px 10px 8px;box-sizing:border-box;border:0;border-radius:10px;padding:9px 12px;font:inherit;font-size:14px;font-weight:700;background:rgba(255,255,255,.95);color:#0d2240;outline:none}'
+  + '.lr3-pr{display:block;width:calc(100% - 20px);margin:0 10px 6px;border:0;border-radius:11px;padding:11px 12px;font:inherit;font-size:14px;font-weight:900;background:#e0670b;color:#fff;cursor:pointer}.lr3-pr:disabled{background:rgba(255,255,255,.12);color:rgba(255,255,255,.45);cursor:default}'
+  + '.lr3-mini{display:flex;gap:6px;padding:0 10px 8px}.lr3-mini button{flex:1;border:1.5px solid rgba(255,255,255,.22);background:transparent;color:#e8eef6;border-radius:999px;padding:5px 8px;font:inherit;font-size:12px;font-weight:800;cursor:pointer}.lr3-mini button.on{background:#fff;color:#0d2240;border-color:#fff}'
+  + '.lr3-g{display:flex;align-items:center;gap:8px;margin:4px 10px 0;padding:0 4px 0 12px;border-radius:11px;background:rgba(255,255,255,.07)}'
+  + '.lr3-g input,.lr3-s input{width:17px;height:17px;flex:none;accent-color:#e0670b;cursor:pointer;margin:0}'
+  + '.lr3-g button{flex:1;display:flex;justify-content:space-between;align-items:center;gap:8px;background:transparent;border:0;color:#e8eef6;font:inherit;font-size:14.5px;font-weight:900;padding:11px 8px 11px 0;cursor:pointer;text-align:left}'
+  + '.lr3-g button span{font-size:12px;font-weight:800;color:rgba(232,238,246,.7);white-space:nowrap}'
+  + '.lr3-s{display:flex;align-items:center;gap:8px;margin:2px 10px 0 22px;padding:0 4px 0 10px;border-radius:9px}.lr3-s.on{background:#1d6fe8}.lr3-s:hover{background:rgba(255,255,255,.09)}.lr3-s.on:hover{background:#1d6fe8}'
+  + '.lr3-s button{flex:1;display:flex;justify-content:space-between;align-items:center;gap:6px;background:transparent;border:0;color:#e8eef6;font:inherit;font-size:13.5px;font-weight:800;padding:8px 6px 8px 0;cursor:pointer;text-align:left}'
+  + '.lr3-s button small{font-size:11px;font-weight:700;color:rgba(232,238,246,.6);white-space:nowrap}.lr3-s.on button small{color:rgba(255,255,255,.85)}'
+  + '</style>';
+function lr3Left(){
+  var Gs = lr3Groups(), cur = lr3Stu(), selN = lr3SelN(), tot = 0; Gs.forEach(function(G){ tot += G.list.length; });
+  var h = LR3_CSS + l3LeftHead('lumrep');
+  h += '<input id="LR3_Q" class="lr3-q" type="search" placeholder="🔎 이름 검색" value="' + lrE(LR.q) + '" oninput="lr3Q(this.value)">';
+  h += '<button type="button" class="lr3-pr" onclick="lr3PrintSel()"' + (selN ? '' : ' disabled') + '>🖨 ' + (selN ? '고른 ' + selN + '명 인쇄·PDF' : '체크한 학생만 인쇄') + '</button>';
+  h += '<div class="lr3-mini"><button type="button" onclick="lr3SelAll(true)">모두 고르기</button><button type="button" onclick="lr3SelAll(false)">모두 풀기</button></div>';
+  h += '<div class="lr3-mini"><button type="button" class="' + (LR.view === 'one' ? 'on' : '') + '" onclick="lrSetView(\'one\')">👤 학생별</button><button type="button" class="' + (LR.view === 'all' ? 'on' : '') + '" onclick="lrSetView(\'all\')">📋 전체 표</button></div>';
+  h += '<div class="l3-sec">반 · 학생 ' + tot + '명</div>';
+  if (!Gs.length) h += '<div class="l3-sec" style="font-weight:700;letter-spacing:0">찾는 학생이 없어요</div>';
+  Gs.forEach(function(G, i){
+    var n = G.list.filter(function(s){ return LR.sel[s.id]; }).length, open = lr3Open(G.g);
+    h += '<div class="lr3-g"><input type="checkbox"' + (n === G.list.length ? ' checked' : '') + ' onclick="lr3SelG(' + i + ',this.checked)" aria-label="' + lrE(G.g) + ' 반 전체 고르기">'
+      + '<button type="button" onclick="lr3Fold(' + i + ')" aria-expanded="' + (open ? 'true' : 'false') + '">👥 ' + lrE(G.g) + '<span>' + (n ? '✓' + n + ' / ' : '') + G.list.length + '명 ' + (open ? '▲' : '▼') + '</span></button></div>';
+    if (!open) return;
+    G.list.forEach(function(s){
+      var stt = null; try { if (LR.common) stt = lrStatus(s, lrPeriod(s)); } catch(e){}
+      var mark = stt && stt[1] && !/^(—|아직|미)/.test(stt[1]) ? ' · ' + stt[1] : '';
+      h += '<div class="lr3-s' + (LR.view === 'one' && cur && cur.id === s.id ? ' on' : '') + '"><input type="checkbox"' + (LR.sel[s.id] ? ' checked' : '') + ' onclick="lrSel(\'' + lrE(s.id) + '\',this.checked)" aria-label="' + lrE(s.name) + ' 고르기">'
+        + '<button type="button" onclick="lr3Pick(\'' + lrE(s.id) + '\')">' + lrE(s.name) + '<small>' + lrE(lrGK(s)) + lrE(mark) + '</small></button></div>';
+    });
+  });
+  return h + l3CommonFold();
+}
+if (typeof perViewLeftNav === 'function'){
+  perViewLeftNav = (function(o){ return function(v){
+    if (v === 'lumrep' && isDesktop()) return lr3Left();
+    return o.apply(this, arguments);
+  }; })(perViewLeftNav);
+}
+function rLumRep(){
+  var st = lr3Stu();
+  if (!st) return '<div style="padding:50px;text-align:center;color:#94a3b8;font-weight:700">학생앱 코드가 있는 학생이 없습니다. 학생 등록부를 먼저 확인해 주세요.</div>';
+  lrKick(st);
+  var selN = lr3SelN(), btn = 'font-family:inherit;font-size:13px;font-weight:800;border-radius:10px;padding:8px 14px;cursor:pointer;';
+  var h = '<div style="padding:14px 18px 70px"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">'
+    + '<b style="font-size:19px;color:#0d2240">📘 루멘 리포트</b>';
+  if (!isDesktop()) h += '<select onchange="lr3Pick(this.value)" style="font-family:inherit;font-size:14px;font-weight:800;border:1.5px solid #cbd5e1;border-radius:10px;padding:7px 10px">'
+    + lr3Groups().map(function(G){ return '<optgroup label="' + lrE(G.g) + '">' + G.list.map(function(s){ return '<option value="' + lrE(s.id) + '"' + (s.id === st.id ? ' selected' : '') + '>' + lrE(s.name) + '</option>'; }).join('') + '</optgroup>'; }).join('') + '</select>';
+  h += '<span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">';
+  if (LR.view === 'one') h += '<button type="button" onclick="lrPrint([\'' + lrE(st.id) + '\'])" style="' + btn + 'background:#0d2240;color:#fff;border:0">🖨 ' + lrE(st.name) + ' 인쇄·PDF</button>';
+  if (selN) h += '<button type="button" onclick="lr3PrintSel()" style="' + btn + 'background:#e0670b;color:#fff;border:0">🖨 고른 ' + selN + '명 인쇄·PDF</button>';
+  if (LR.view === 'one') h += '<button type="button" onclick="cnsOpen(\'' + lrE(st.id) + '\')" style="' + btn + 'background:#fff;color:#0d2240;border:1.5px solid #cbd5e1">📞 이 학생 상담 화면</button>';
+  h += '</span></div>';
+  var body = lrTabHtml(st);
+  if (isDesktop()) body = body.replace(/<button type="button" class="lr-chip[^"]*" onclick="lrSetView\('one'\)">[\s\S]*?<\/button><button type="button" class="lr-chip[^"]*" onclick="lrSetView\('all'\)">[\s\S]*?<\/button><span style="width:10px"><\/span>/, '');
+  if (LR.view === 'one') h += lr3AvgBar(st);
+  return h + body + '</div>';
+}
+/* 메뉴: «📈 진도·리포트» 묶음, 월간보고서 바로 뒤 */
+(function(){
+  try {
+    var g = (GROUPS || []).filter(function(x){ return x.key === 'score'; })[0]; if (!g) return;
+    if (g.subs.some(function(s){ return s.v === 'lumrep'; })) return;
+    var at = -1; g.subs.forEach(function(s, i){ if (s.v === 'mfrep') at = i; });
+    g.subs.splice(at < 0 ? g.subs.length : at + 1, 0, { v: 'lumrep', icon: '📘', label: '루멘 리포트', act: function(){ VIEW = 'lumrep'; } });
+  } catch(e){ try { console.error('[루멘 리포트 메뉴]', e); } catch(_){} }
+})();
+/* 📞 학부모 상담: 탭에서는 뺀다(숫자 띠에 건너가는 단추) */
+if (typeof cn2Brief === 'function'){ var _cn2Brief223 = cn2Brief; cn2Brief = function(st, X0){
+  var h = _cn2Brief223(st, X0);
+  if (h.indexOf('id="lr-brief"') < 0) return h;
+  var at = h.lastIndexOf('</div>');
+  return h.slice(0, at) + '<button type="button" onclick="lr3Go(\'' + lrE(st.id) + '\')" style="margin-left:auto;font-family:inherit;font-size:12.5px;font-weight:800;border:1.5px solid #e0670b;background:#fff;color:#e0670b;border-radius:999px;padding:4px 12px;cursor:pointer">📘 보고서 열기 ›</button>' + h.slice(at);
+}; }
+if (typeof rCounsel === 'function'){ var _rCounsel223 = rCounsel; rCounsel = function(){
+  if (CNS.tab === 'lum') CNS.tab = 'rep';
+  var h = _rCounsel223();
+  return h.replace(/<button type="button" role="tab" class="cn2-tab[^"]*" onclick="cn2Tab\('lum'\)">[\s\S]*?<\/button>/, '');
+}; }
+/* ── 평균 고르기: 학원 평균 · 같은 학년 평균 (원장 2026-12-23 「푼 문제 수는 학원 평균과 해당 학년 평균을 보여주자. 또는 내가 선택」) ──
+ *  레이스 결산 = 순위표(race_board)에 있는 학생 전원 · 월별/직접 = 📋 전체 표에서 센 숫자(아직 안 셌으면 «평균 세기») */
+LR.avgMode = 'both';
+try { var _lrAm = localStorage.getItem('lumrep_avgmode'); if (_lrAm && /^(both|acad|grade|off)$/.test(_lrAm)) LR.avgMode = _lrAm; } catch(e){}
+window.lr3AvgMode = function(v){ LR.avgMode = v; try { localStorage.setItem('lumrep_avgmode', v); } catch(e){} render(); };
+function lr3Pool(P){
+  var out = [], byCode = {}, byId = {}; cn2Roster().forEach(function(s){ if (lrCode(s)) byCode[lrCode(s)] = s; byId[s.id] = s; });
+  if (P.race){ var b = lrBoard(); if (!b) return null;
+    ['mid', 'elem', 'high'].forEach(function(k){ (b[k] || []).forEach(function(r){ var s = r && byCode[String(r.code)]; if (r && r.n > 0) out.push({ n: r.n, rate: r.rate, g: s ? lrGK(s) : '' }); }); });
+    return out; }
+  var A = LR.all[P.key]; if (!A || !A.rows) return null;
+  Object.keys(A.rows).forEach(function(id){ var r = A.rows[id], s = byId[id]; if (r && r.n > 0) out.push({ n: r.n, rate: r.rate, g: s ? lrGK(s) : '' }); });
+  return out.length ? out : null;
+}
+function lr3Avg(list){ if (!list.length) return null; var rs = list.filter(function(x){ return x.rate != null; });
+  return { c: list.length, n: Math.round(list.reduce(function(a, x){ return a + x.n; }, 0) / list.length), rate: rs.length ? Math.round(rs.reduce(function(a, x){ return a + x.rate; }, 0) / rs.length) : null }; }
+if (typeof lrCompute === 'function'){ var _lrCompute223 = lrCompute; lrCompute = function(st, d){
+  var P = d.P || lrPeriod(st), pool = null, g = lrGK(st), m = LR.avgMode, b = lrBoard(), keep = b ? b.compare : null;
+  try { pool = lr3Pool(P); } catch(e){}
+  var A = pool ? lr3Avg(pool) : null, G = pool && g ? lr3Avg(pool.filter(function(x){ return x.g === g; })) : null;
+  if (G && G.c < 2) G = null;                                   /* 같은 학년이 혼자면 학년 평균은 뜻이 없다 */
+  var useA = A && (m === 'both' || m === 'acad' || (m === 'grade' && !G)), useG = G && (m === 'both' || m === 'grade'), X;
+  var ref = m === 'off' ? null : (m === 'grade' && G ? G : A);
+  if (b) b.compare = { mid: { avgN: ref ? ref.n : null }, elem: { avgN: ref ? ref.n : null }, high: { avgN: ref ? ref.n : null } };   /* 문장에 쓰는 기준도 같은 평균으로 */
+  try { X = _lrCompute223(st, d); } finally { if (b) b.compare = keep; }
+  if (!X) return X;
+  var nm = ref === G && G ? g + ' 평균' : '학원 평균';
+  if (nm !== '학원 평균'){ var fx = function(t){ return typeof t === 'string' ? t.split('학원 평균').join(nm) : t; };
+    (X.good || []).forEach(function(x){ x[1] = fx(x[1]); }); X.opDef = fx(X.opDef); X.one = fx(X.one); }
+  var line = function(f, unit){ var a = [];
+    if (useA && A[f] != null) a.push('학원 평균 ' + (unit ? A[f] + unit : lrN(A[f])));
+    if (useG && G[f] != null) a.push(lrE(g) + ' 평균 ' + (unit ? G[f] + unit : lrN(G[f])));
+    return a.join('<br>'); };
+  var cls = function(v, f){ var r = useG ? G : (useA ? A : null); return r && r[f] != null && v != null ? (v >= r[f] ? 'up' : 'dn') : ''; };
+  X.avgCard = { n: [line('n') || ('채점한 날 ' + X.actDays + '일'), cls(X.n, 'n')], r: [line('rate', '%') || ('맞음 ' + lrN(X.ok)), cls(X.rate, 'rate')] };
+  X.avgInfo = { A: A, G: G, g: g, pool: !!pool };
+  return X;
+}; }
+function lr3AvgBar(st){
+  var P = lrPeriod(st), X = null; try { X = lrX(st); } catch(e){}
+  var I = X && X.avgInfo, opt = [['both', '학원 + 학년 평균'], ['acad', '학원 평균만'], ['grade', '학년 평균만'], ['off', '평균 안 보임']];
+  var h = '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px;font-size:12.5px;color:#5f6b80"><label for="LR3_AVG" style="font-weight:800;color:#15233b">푼 문제·정답률 옆 비교</label>'
+    + '<select id="LR3_AVG" onchange="lr3AvgMode(this.value)" style="font-family:inherit;font-size:12.5px;font-weight:800;border:1.5px solid #cbd5e1;border-radius:9px;padding:5px 8px">'
+    + opt.map(function(o){ return '<option value="' + o[0] + '"' + (LR.avgMode === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>';
+  if (I && I.pool){ h += '<span>학원 ' + I.A.c + '명' + (I.G ? ' · ' + lrE(I.g) + ' ' + I.G.c + '명' : (I.g ? ' · ' + lrE(I.g) + '은(는) 한 명뿐이라 학년 평균이 없어요' : '')) + ' 기준 (인쇄에도 그대로 나갑니다)</span>'; }
+  else if (X && !P.race && LR.avgMode !== 'off') h += '<span>이 기간 평균은 아직 세지 않았어요.</span><button type="button" class="lr-chip" onclick="lrAllLoad()"' + (LR.allBusy ? ' disabled' : '') + '>' + (LR.allBusy ? '세는 중… ' + lrE(LR.allProg || '') : '📊 평균 세기 (10초쯤)') + '</button>';
+  return h + '</div>';
+}
+
 /* ═══════════════════════════════════════════════════════════════════
- * v19-35~222: 📚 기출 분석 + 🎯 시험 대비 — 기준을 «수학비서 기출 DB»로 (docs/exam_prep_contract.md §8)
+ * v19-35~223: 📚 기출 분석 + 🎯 시험 대비 — 기준을 «수학비서 기출 DB»로 (docs/exam_prep_contract.md §8)
  * 원장 결정 2026-09-23: 「단원·유형 기준은 수학비서. 이미지 넣어도 된다. 매쓰플랫 접속은 새벽에만. 옥길중부터」
  *
  *  자료 세 겹
