@@ -51,6 +51,7 @@ function lr3Left(){
   h += '<button type="button" class="lr3-pr" onclick="lr3PrintSel()"' + (selN ? '' : ' disabled') + '>🖨 ' + (selN ? '고른 ' + selN + '명 인쇄·PDF' : '체크한 학생만 인쇄') + '</button>';
   h += '<div class="lr3-mini"><button type="button" onclick="lr3SelAll(true)">모두 고르기</button><button type="button" onclick="lr3SelAll(false)">모두 풀기</button></div>';
   h += '<div class="lr3-mini"><button type="button" class="' + (LR.view === 'one' ? 'on' : '') + '" onclick="lrSetView(\'one\')">👤 학생별</button><button type="button" class="' + (LR.view === 'all' ? 'on' : '') + '" onclick="lrSetView(\'all\')">📋 전체 표</button></div>';
+  if (typeof lr5View === 'function') h += '<div class="lr3-mini"><button type="button" class="' + (LR.view === 'rc' ? 'on' : '') + '" onclick="lrSetView(\'rc\')">🚑 리커버리 결산 (학원 전체)</button></div>';
   h += '<div class="l3-sec">반 · 학생 ' + tot + '명</div>';
   if (!Gs.length) h += '<div class="l3-sec" style="font-weight:700;letter-spacing:0">찾는 학생이 없어요</div>';
   Gs.forEach(function(G, i){
@@ -85,8 +86,11 @@ function rLumRep(){
   h += '<span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">';
   if (LR.view === 'one') h += '<button type="button" onclick="lrPrint([\'' + lrE(st.id) + '\'])" style="' + btn + 'background:#0d2240;color:#fff;border:0">🖨 ' + lrE(st.name) + ' 인쇄·PDF</button>';
   if (selN) h += '<button type="button" onclick="lr3PrintSel()" style="' + btn + 'background:#e0670b;color:#fff;border:0">🖨 고른 ' + selN + '명 인쇄·PDF</button>';
+  if (!isDesktop() && typeof lr5View === 'function') h += '<button type="button" onclick="lrSetView(\'' + (LR.view === 'rc' ? 'one' : 'rc') + '\')" style="' + btn + 'background:#e6f6f1;color:#0f766e;border:1.5px solid #0d9488">' + (LR.view === 'rc' ? '👤 학생별로' : '🚑 리커버리 결산') + '</button>';
   if (LR.view === 'one') h += '<button type="button" onclick="cnsOpen(\'' + lrE(st.id) + '\')" style="' + btn + 'background:#fff;color:#0d2240;border:1.5px solid #cbd5e1">📞 이 학생 상담 화면</button>';
   h += '</span></div>';
+  if (LR.view === 'rc' && typeof lr5View === 'function') return h + lr5View() + '</div>';
+  if (typeof lr5Kick === 'function') lr5Kick();
   var body = lrTabHtml(st);
   if (isDesktop()) body = body.replace(/<button type="button" class="lr-chip[^"]*" onclick="lrSetView\('one'\)">[\s\S]*?<\/button><button type="button" class="lr-chip[^"]*" onclick="lrSetView\('all'\)">[\s\S]*?<\/button><span style="width:10px"><\/span>/, '');
   if (LR.view === 'one') h += lr3AvgBar(st);

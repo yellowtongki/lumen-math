@@ -34,8 +34,9 @@ const t = (name, ok, info) => { ok ? pass++ : fail++; console.log((ok ? '✅' : 
     const recs = [];
     for (let i = 0; i < 40; i++) recs.push({ source: '교재', book_id: 11, result: i % 4 ? 'O' : 'X', level: (i % 4) + 1, score_datetime: '2026-10-' + String(10 + (i % 15)).padStart(2, '0') + 'T05:00:00Z' });
     for (let i = 0; i < 10; i++) recs.push({ source: '학습지', result: i < 8 ? 'O' : 'X', level: 2, score_datetime: '2026-10-17T06:00:00Z', worksheet_title: '리커버리 10/17 가나다', worksheet_id: 777, student_worksheet_id: 9001, school: 'MIDDLE' });
-    for (let i = 0; i < 10; i++) recs.push({ source: '학습지', result: i < 8 ? 'O' : 'X', level: 2, score_datetime: '2026-10-19T06:00:00Z', worksheet_title: '리커버리 10/17 가나다 다시', worksheet_id: 779, student_worksheet_id: 9003, school: 'MIDDLE' });
+    for (let i = 0; i < 10; i++) recs.push({ source: '학습지', result: i < 8 ? 'O' : 'X', level: 2, score_datetime: '2026-10-19T06:00:00Z', worksheet_title: '[오답 1] 리커버리 10/17 가나다', worksheet_id: 779, student_worksheet_id: 9003, school: 'MIDDLE' });
     for (let i = 0; i < 5; i++) recs.push({ source: '학습지', result: 'O', level: 2, score_datetime: '2026-11-10T06:00:00Z', worksheet_title: '리커버리 보충', worksheet_id: 780, student_worksheet_id: 9004, school: 'MIDDLE' });
+    for (let i = 0; i < 4; i++) recs.push({ source: '학습지', result: 'O', level: 2, score_datetime: '2026-11-06T06:00:00Z', worksheet_title: '[오답] 리커버리 11/7 가나다', worksheet_id: 781, student_worksheet_id: 9005, school: 'MIDDLE' });
     recs.push({ source: '학습지', result: '-', level: 2, score_datetime: '2026-10-18T06:00:00Z', worksheet_title: '미채점', student_worksheet_id: 9002 });
     const mkData = (st, P, extra) => Object.assign({ code: st.lumen_rec_code, P, recs: [], aha: [], subs: [], sungong: null, stuck: null, saved: [], tests: [], vod: [] }, extra || {});
     CNS.id = 'a'; LR.pk = 'race'; LR.view = 'one';
@@ -67,6 +68,16 @@ const t = (name, ok, info) => { ok ? pass++ : fail++; console.log((ok ? '✅' : 
     out.chips0 = chips(); out.cardsTxt = [...document.querySelectorAll('.lr-sum > div')].map((d) => d.innerText.replace(/\n/g, ' / ')).join(' || ');
     out.rcGreen = /background:\s*rgb\(230, 246, 241\)|#e6f6f1/.test(document.querySelectorAll('.lr-sum > div')[2].getAttribute('style'));
     out.noRes = !/건 해결/.test(T()); out.printChip = /양호|보통|부족/.test(lrReport(X, 'print')) && /#e6f6f1/.test(lrReport(X, 'print'));
+    /* 🚑 리커버리 상자 · 결산 (v19-225) */
+    const boxEl = () => document.querySelector('.lr5-box'); out.box = boxEl() ? boxEl().innerText.replace(/\n+/g, ' / ') : '';
+    const pr5 = lrReport(lrX(students[0]), 'print'); out.boxPrint = /학원이 따로 챙긴 보충/.test(pr5) && !/🔒 주간테스트/.test(pr5) && !/결석\(병원\)/.test(pr5) && /결석/.test(pr5);
+    const P0 = lrPeriod(null); LR.rcAll[P0.key] = lr5Build(P0, recs.map((r) => Object.assign({ lumen_rec_code: 'A1' }, r)));
+    const T5 = LR.rcAll[P0.key].T; out.rcT = [T5.days, T5.callStu, T5.dayN, T5.part, T5.sheets, T5.retry, T5.q, T5.first, T5.scAvg, T5.maxRetry, T5.rd.join('')].join('/');
+    render(); out.boxAcad = /루멘수학 전체로는 1명에게 3번, 맞춤 학습지 4장/.test(T());
+    lrSetView('rc'); await wait(100); out.rcView = T(); out.rcRows = document.querySelectorAll('.lr5-tb tr.row').length; out.rcSvg = !!document.querySelector('#CONTENT svg rect');
+    out.rcLeft = /리커버리 결산/.test(perViewLeftNav('lumrep'));
+    document.querySelector('.lr5-tb tr.row').click(); await wait(100); out.rcPick = LR.view + '/' + CNS.id;
+    CNS.id = 'b'; LR.data[lrKey(students[1], lrPeriod(students[1]))] = mkData(students[1], lrPeriod(students[1]), {}); render(); out.noCall = /이번 기간에는 따로 부를 일이 없었습니다/.test(T()); CNS.id = 'a'; render();
     /* 평균 고르기 */
     const card = () => [...document.querySelectorAll('.lr-sum > div')].slice(0, 2).map((d) => d.querySelector('small').innerText.replace(/\n/g, ' / ')).join(' || ');
     students.push({ id: 'd', name: '차카타', grade: '중학교 3학년', group: 'T7', school: '옥길중학교', lumen_rec_code: 'D1', lumen_planner: {} });
@@ -125,9 +136,9 @@ const t = (name, ok, info) => { ok ? pass++ : fail++; console.log((ok ? '✅' : 
   t('레이스 기간 = 학생 자기 시작일(10/2)~12/17', o.period === '2026-10-02~2026-12-17/race_S1', o.period);
   t('학교마다 시작일이 다르다(10/1 · 10/14)', o.periodB === '2026-10-01' && o.periodC === '2026-10-14', o.periodB + ' ' + o.periodC);
   t('푼 문제·정답률·채점한 날은 레이스 순위표 숫자', o.n === '300/70/30', o.n);
-  t('교재 40 · 학습지 25문제 · 3장(미채점은 안 셈)', o.bookN === '40/25/3', o.bookN);
+  t('교재 40 · 학습지 29문제 · 4장(미채점은 안 셈)', o.bookN === '40/29/4', o.bookN);
   t('리커버리는 날짜로: 3일 불림 · 2일 참여 · 1일 결석', o.rc === '3/2/done80,absent,done100', o.rc);
-  t('같은 날 학습지 2장은 하루로(10/17) · 날짜 없는 학습지는 앞 토요일(11/7) · 시도는 3번', o.rcD === '2026-10-17:2,2026-10-24:0,2026-11-07:1/3', o.rcD);
+  t('같은 날 학습지 2장은 하루로(10/17) · 날짜 없는 학습지는 앞 토요일(11/7) · 예정일 하루 전에 푼 것도 11/7 · 시도는 4번', o.rcD === '2026-10-17:2,2026-10-24:0,2026-11-07:2/4', o.rcD);
   t('아하노트 2건 · 1건 해결 · 가장 많은 이유', o.aha === '2/1/문제를 잘못 읽음2', o.aha);
   t('녹음은 기간 안 2회만', o.rec === 2, o.rec);
   t('플래너 4일 평균 8', o.pl === '4/8', o.pl);
@@ -139,9 +150,17 @@ const t = (name, ok, info) => { ok ? pass++ : fail++; console.log((ok ? '✅' : 
   t('원장 메모에 순위 · 결석한 리커버리', /3명 중 <b>2위/.test(o.memo) && /리커버리 10\/24 결석\(병원\)/.test(o.memo), o.memo);
   t('메뉴: 📈 진도·리포트 ▸ 월간보고서 바로 뒤에 📘 루멘 리포트', o.menu === 1, o.menu);
   t('칸마다 딱지: 푼 문제·정답률 양호 · 리커버리 참여 보통 · 아하 보통 · 녹음 부족 · 플래너 부족', o.chips0 === '푼 문제:양호|정답률:양호|🚑 리커버:참여 보통|아하노트:보통|하브루타 녹:부족|플래너:부족', o.chips0);
-  t('리커버리 칸은 녹색 · «2일 참여 / 불린 3일 · 학습지 시도 3번 · 25문제»', o.rcGreen && /2일 참여 \/ 불린 3일/.test(o.cardsTxt) && /학원이 따로 챙긴 보충/.test(o.cardsTxt) && /학습지 시도 3번 · 25문제/.test(o.cardsTxt), o.cardsTxt);
+  t('리커버리 칸은 녹색 · «2일 참여 / 불린 3일 · 학습지 시도 4번 · 29문제»', o.rcGreen && /2일 참여 \/ 불린 3일/.test(o.cardsTxt) && /학원이 따로 챙긴 보충/.test(o.cardsTxt) && /학습지 시도 4번 · 29문제/.test(o.cardsTxt), o.cardsTxt);
   t('플래너 «4일 / 77일 중 · 5% 제출 · 평균 8점»', /4일 \/ 77일 중/.test(o.cardsTxt) && /5% 제출 · 평균 8점/.test(o.cardsTxt), o.cardsTxt);
   t('아하노트 «해결» 건수는 안 나온다 · 색은 인쇄에도', o.noRes && o.printChip && /한 주에 0.2건꼴/.test(o.cardsTxt), o.cardsTxt);
+  t('🚑 상자: 따로 부른 날 3일 · 참여 2일 · 맞춤 학습지 2장 15문제 · 다시 풀기 2번 14문제', /따로 부른 날 \/ 3일/.test(o.box) && /참여한 날 \/ 2일/.test(o.box) && /2장 · 15문제/.test(o.box) && /다시 풀기 \/ 2번 · 14문제/.test(o.box), o.box);
+  t('🚑 날짜 칸: 10/17 맞춤 10문제 80% · 1번 더 · 10/24 결석(병원 — 화면만) · 11/7 1번 더', /10\/17.*맞춤 학습지 10문제 · 80%.*틀린 문제 1번 더 풀기/.test(o.box) && /10\/24.*결석\(병원\).*학습지는 만들어 두었습니다/.test(o.box) && /11\/7.*틀린 문제 1번 더 풀기/.test(o.box), o.box);
+  t('🚑 화면에만 날짜별 점수 · 평균 한 줄은 «55점 → 처음 정답률 87%»', /🔒 주간테스트 55점/.test(o.box) && /부를 때 주간테스트 평균 53점 → 리커버리 학습지 처음 정답률 87%/.test(o.box), o.box);
+  t('🚑 인쇄본엔 날짜별 점수·결석 사유가 없다', o.boxPrint, '');
+  t('🚑 결산 셈: 3일 · 1명 · 3번 · 참여 2 · 4장 · 다시 2 · 29문제', o.rcT === '3/1/3/2/4/2/29/87/53/1/02000', o.rcT);
+  t('🚑 학생 상자에 학원 전체 한 줄', o.boxAcad, '');
+  t('🚑 리커버리 결산 화면: 문장 · 여덟 칸 · 그래프 · 학생 표 · 왼쪽 단추', /3일 동안 학생 1명을 모두 3번/.test(o.rcView) && /틀린 문제 다시 풀기/.test(o.rcView) && /단원 처방/.test(o.rcView) && o.rcRows === 1 && o.rcSvg && o.rcLeft, o.rcView.slice(0, 200));
+  t('🚑 표의 줄을 누르면 그 학생 보고서 · 안 불린 학생은 한 줄', o.rcPick === 'one/a' && o.noCall, o.rcPick);
   t('평균: 학원 + 학년 둘 다(기본)', o.avBoth === '학원 평균 400 ▼ / 중3 평균 500 ▼ || 학원 평균 73% ▼ / 중3 평균 80% ▼' && o.avBar, o.avBoth);
   t('평균: 학원만 · 학년만(인쇄에도) · 안 보임', o.avAcad === '학원 평균 400 ▼ || 학원 평균 73% ▼' && o.avGrade === '중3 평균 500 ▼ || 중3 평균 80% ▼' && o.avGradePrint && o.avOff === '채점한 날 30일 || 맞음 210', [o.avAcad, o.avGrade, o.avOff]);
   t('같은 학년이 혼자면 학원 평균만', /^학원 평균 400 ▲ \|\| 학원 평균 73% ▲ ## true$/.test(o.avSolo), o.avSolo);

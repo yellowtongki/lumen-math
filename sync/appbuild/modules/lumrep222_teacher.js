@@ -179,16 +179,16 @@ function lrCompute(st, d){
    *   짝 없는 학습지는 제목의 «리커버리 M/D» 날짜로, 없으면 채점한 날 바로 앞 토요일로 보내고 같은 날은 하나로 합친다 */
   var rcSat = function(day){ var t = crT(day), w = new Date(t).getUTCDay(); return crAdd(day, -((w + 1) % 7)); };
   var rcDay = function(c){ if (!c.extra) return c.date; var m = /리커버리\s*(\d{1,2})\/(\d{1,2})/.exec(c.sheet.t || '');
-    if (m){ var y = +String(c.date).slice(0, 4), dd = y + '-' + ('0' + m[1]).slice(-2) + '-' + ('0' + m[2]).slice(-2); if (dd > c.date) dd = (y - 1) + dd.slice(4); if (lrDays(dd, c.date) <= 15) return dd; }
+    if (m){ var y = +String(c.date).slice(0, 4), dd = y + '-' + ('0' + m[1]).slice(-2) + '-' + ('0' + m[2]).slice(-2); if (dd > crAdd(c.date, 30)) dd = (y - 1) + dd.slice(4); if (lrDays(dd, c.date) <= 60) return dd; }
     return rcSat(c.date); };
   var rcBy = {}, rcOrd = { done: 6, low: 5, mark: 4, absent: 3, noshow: 2, none: 1 };
   calls.forEach(function(c){ var k = rcDay(c), g = rcBy[k];
-    if (!g){ g = rcBy[k] = { date: k, score: null, wsN: null, slot: '', st: 'none', why: '', sn: 0, sok: 0, shN: 0 }; }
+    if (!g){ g = rcBy[k] = { date: k, score: null, wsN: null, slot: '', st: 'none', why: '', sn: 0, sok: 0, shN: 0, retry: 0, fn: 0, fok: 0 }; }
     if (c.score != null && g.score == null) g.score = c.score; if (c.wsN && !c.sheet) g.wsN = (g.wsN || 0) + c.wsN; if (c.slot) g.slot = c.slot; if (c.why) g.why = c.why;
-    if (c.sheet && c.sheet.n > 0){ g.sn += c.sheet.n; g.sok += c.sheet.ok; g.shN++; }
+    if (c.sheet && c.sheet.n > 0){ g.sn += c.sheet.n; g.sok += c.sheet.ok; g.shN++; if (/오답/.test(c.sheet.t || '')) g.retry++; else { g.fn += c.sheet.n; g.fok += c.sheet.ok; } }   /* 제목에 [오답] = 틀린 문제 다시 풀기 */
     if (rcOrd[c.st] > rcOrd[g.st]) g.st = c.st; });
   calls = Object.keys(rcBy).sort().map(function(k){ var g = rcBy[k];
-    if (g.sn > 0){ g.sheet = { n: g.sn, ok: g.sok }; g.rate = lrPct(g.sok, g.sn); g.st = g.rate >= 50 ? 'done' : 'low'; }
+    if (g.sn > 0){ g.sheet = { n: g.sn, ok: g.sok }; g.rate = g.fn ? lrPct(g.fok, g.fn) : lrPct(g.sok, g.sn); g.st = g.rate >= 50 ? 'done' : 'low'; }
     return g; });
   X.rcSheetN = calls.reduce(function(a, c){ return a + (c.shN || 0); }, 0);
   X.rc = calls; X.rcCall = calls.length; X.rcDone = calls.filter(function(c){ return c.st === 'done' || c.st === 'low' || c.st === 'mark'; }).length;
@@ -386,7 +386,8 @@ function lrReport(X, mode){
     + lrHb([['채점한 날', lrPct(X.actDays, X.days), X.actDays + '일', '#15233b'], ['플래너 쓴 날', lrPct(X.pl.days, X.days), X.pl.days + '일', '#0d9488']]) + '</div>';
   h += '</div>';
   /* 리커버리 */
-  if (X.rc.length){ h += '<div class="lr-card"><h3>리커버리 참여</h3><p class="lr-take">리커버리에 <b>' + X.rcCall + '일</b> 불렸고 그중 <b>' + X.rcDone + '일</b> 참여했습니다. 보충 학습지는 모두 <b>' + (X.rcSheetN || 0) + '번 시도 · ' + lrN(X.rcQ) + '문제</b>입니다.</p><div class="lr-rc">'
+  if (X.rcBox) h += X.rcBox(scr);   /* v19-225: 학원이 따로 챙긴 보충 상자 */
+  else if (X.rc.length){ h += '<div class="lr-card"><h3>리커버리 참여</h3><p class="lr-take">리커버리에 <b>' + X.rcCall + '일</b> 불렸고 그중 <b>' + X.rcDone + '일</b> 참여했습니다. 보충 학습지는 모두 <b>' + (X.rcSheetN || 0) + '번 시도 · ' + lrN(X.rcQ) + '문제</b>입니다.</p><div class="lr-rc">'
     + X.rc.slice(-8).map(function(c){ var lab = { done: ['ok', '완료'], low: ['wa', '완료 · 다시 볼 것'], mark: ['ok', '참여'], absent: ['no', '결석' + (scr && c.why ? '(' + lrE(c.why) + ')' : '')], noshow: ['no', '불참'], none: ['no', '학습지 채점 없음'] }[c.st];
       return '<div class="' + (c.st === 'done' || c.st === 'mark' ? 'done' : c.st === 'low' ? 'low' : 'miss') + '"><span class="lr-pill ' + lab[0] + '">' + lab[1] + '</span><b>' + crMD(c.date) + '</b>' + (c.score != null ? '주간테스트 ' + c.score + '점 →<br>' : '')
         + (c.sheet && c.sheet.n ? '학습지 ' + (c.shN > 1 ? c.shN + '번 시도 · ' : '') + c.sheet.n + '문제 · ' + c.rate + '%' : (c.wsN ? '학습지 ' + c.wsN + '문제 · 채점 없음' : '학습지 없음')) + '</div>'; }).join('') + '</div></div>'; }
