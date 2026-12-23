@@ -16,7 +16,7 @@ function lr4Card(o){
   var box = 'position:relative;border-radius:10px;padding:9px 11px;min-width:0;'
     + (rc ? 'background:#e6f6f1;border:2px solid #0d9488;' : 'background:#fff;border:1px solid #e3e7ee;' + (c ? 'border-top:4px solid ' + c[0] + ';' : ''));
   var chip = c ? '<i style="position:absolute;top:8px;right:9px;font-style:normal;font-size:11px;font-weight:900;line-height:1;padding:4px 8px;border-radius:999px;color:' + (rc ? '#fff' : c[0]) + ';background:' + (rc ? c[0] : c[1]) + '">' + (o.word || c[2]) + '</i>' : '';
-  return '<div style="' + box + '"><span' + (rc ? ' style="color:#0f766e;font-weight:800"' : '') + '>' + o.t + '</span>' + chip + '<b' + (rc ? ' style="color:#0f766e"' : '') + '>' + o.v + '</b><small' + (rc ? ' style="color:#0f766e;font-weight:700"' : '') + '>' + (o.sub || '&nbsp;') + '</small></div>';
+  return '<div style="' + box + '"><span' + (rc ? ' style="color:#0f766e;font-weight:800"' : '') + '>' + o.t + '</span>' + chip + '<b' + (rc ? ' style="color:#0f766e;display:block;margin-top:7px"' : '') + '>' + o.v + '</b><small' + (rc ? ' style="color:#0f766e;font-weight:700"' : '') + '>' + (o.sub || '&nbsp;') + '</small></div>';
 }
 function lr4Cards(X){
   var I = X.avgInfo || {}, m = LR.avgMode, A = I.A, G = I.G, g = I.g || '';
