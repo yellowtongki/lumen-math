@@ -442,7 +442,7 @@ let _syncTimer = null;
 let _lastSyncAt = null;
 let _pendingKeys = new Set();
 // v18-36: 진단 팝업 등에서 쓰는 버전 표기 — 한 곳만 고치면 되도록 상수화
-var APP_VER = 'v19-225';
+var APP_VER = 'v19-226';
 window.APP_VER = APP_VER;
 /* ★ v18-90: 화면에 보이는 버전 글자를 APP_VER 하나에서만 가져온다.
  * 예전에는 <title>과 왼쪽 사이드바에 버전을 손으로 적어 두었는데, 새 버전 파일을
@@ -9099,6 +9099,7 @@ function rWsGradeDetail(sh){
 function getDefaultVersionMemo(){
   return {
     lumen:[
+      {ver:'v19-226',date:'2026-12-23',stability:'ok',memo:'📘 <b>루멘 리포트 — 학생마다 PDF 파일 하나씩</b> (원장 2026-12-23 「학생별 보고서 파일이 체크하면 통합되어서 나와서 개별로 보내기가 힘들다」). 왼쪽 칸에 초록 단추 <b>«📄 고른 n명 PDF 따로 저장»</b> — 체크한 학생마다 «루멘리포트_이름_레이스결산.pdf» 가 하나씩 내려받기 폴더에 생긴다(인쇄 창을 거치지 않음 · 한 명에 3~5초). 처음 누르면 브라우저가 «여러 파일 내려받기 허용»을 한 번 묻는다 → 허용. 보고서 위에도 «📄 PDF 파일로 저장»(지금 보는 학생 한 명). 주황 «🖨 인쇄·PDF»는 그대로 — 한 파일로 묶어 종이로 뽑을 때. 내용은 인쇄본과 같고(원장 메모·순위·결석 사유 없음) 상자가 쪽 사이에서 잘리지 않게 나눈다. PDF 는 그림으로 만들어져 글자를 긁어 복사할 수는 없다.'},
       {ver:'v19-225',date:'2026-12-23',stability:'ok',memo:'📘 <b>루멘 리포트 — 리커버리는 «날짜»로 센다</b> (원장 2026-12-23 「리커버리는 학습지 횟수로 세면 안 된다. 날짜로 세야 한다. 토요일만 진행했다 · 시도 횟수와 참여 날짜를 따로 구분하는 것도 좋다」). 앞 판은 리커버리 학습지 한 장을 한 번으로 세어, 같은 토요일에 두 장을 풀거나 다시 푼 학생은 횟수가 부풀었다. 이제 <b>같은 날은 하루</b>로 합친다(대부분 토요일 · 원장 「가끔 금요일이나 다른 요일에 진행한 학생이 있을 수 있다」 → 제목에 적힌 날짜는 요일과 상관없이 그대로 둔다)(짝 없는 학습지는 제목의 «리커버리 M/D» 날짜로, 날짜가 없으면 채점한 날 바로 앞 토요일로). <b>[칸]</b> «8일 참여 / 불린 9일 · 학습지 시도 14번 · 210문제» — 참여 날짜와 시도 횟수를 따로. <b>[리커버리 참여 상자]</b> 날짜마다 한 칸, 그날 여러 번 풀었으면 «학습지 2번 시도 · 30문제 · 75%». 양호·보통·부족도 날짜 기준(불린 날 모두 참여 = 양호). <b>[🚑 리커버리 통계]</b> 원장 「리커버리를 위한 통계도 만들어줘. 학원에서 얼마나 신경 썼나를 보여주는 거다」 → ① <b>🚑 리커버리 결산(학원 전체)</b> — 왼쪽 칸의 세 번째 보기. «이번 기간 루멘수학은 n일 동안 학생 n명을 모두 n번 따로 불렀고 맞춤 학습지 n장 n문제를 풀렸습니다»(📋 문장 복사) · 여덟 칸(연 날·부른 학생·참여·맞춤 학습지·틀린 문제 다시 풀기·푼 문제·부를 때 주간테스트·단원 처방) · 날짜별 부른 학생/참여한 학생 그래프 · 다시 풀기 분포 · 학생별 표(줄을 누르면 보고서). ② 학생 보고서의 «리커버리 참여» 상자를 <b>«🚑 리커버리 — 학원이 따로 챙긴 보충»</b>으로: 따로 부른 날·참여한 날·맞춤 학습지·다시 풀기 + 날짜별 칸 + 학원 전체 한 줄. 불참한 날은 «학습지는 만들어 두었습니다»로 남고, 결석 사유·날짜별 점수는 원장 화면에만. 안 불린 학생은 «따로 부를 일이 없었습니다» 한 줄. «다시 풀기»는 매쓰플랫 학습지 제목에 [오답]이 붙은 것을 센다.'},
       {ver:'v19-224',date:'2026-12-23',stability:'ok',memo:'📘 <b>루멘 리포트 여섯 칸 — 칸마다 «양호 · 보통 · 부족»</b> (원장 2026-12-23 「각 칸마다 양호 부족 평균 등을 바로 알 수 있게 색깔로 · 아하노트 해결 건수는 우선 삭제 · 플래너는 총 몇 번 중에 제출인지 · 리커버리는 녹색 칸으로 강조, 학원에서 그만큼 신경 써 준 것」). <b>[색]</b> 칸 위 띠와 오른쪽 위 딱지가 초록(양호)·회색(보통)·주황(부족). 인쇄에도 그대로. <b>[기준]</b> 푼 문제 = 보이는 평균(학원·학년)을 모두 넘으면 양호, 모두의 80% 아래면 부족 · 정답률 = 평균을 모두 넘으면 양호, 5%p 넘게 낮으면 부족 · 아하노트 = 한 주 1건 이상 양호, 0건 부족 · 녹음 = 매주 냈거나 한 주 2회 이상 양호 · 플래너 = 기간 날수의 70% 이상 양호, 40% 아래 부족. 평균 줄은 줄마다 ▲초록/▼주황. <b>[리커버리]</b> 불린 학생은 칸 전체가 녹색 — «🚑 리커버리 · 학원이 따로 챙긴 보충 n번 · 그중 학습지 n번 완료». <b>[플래너]</b> «26일 / 77일 중 · 34% 제출 · 평균 6점»(아직 안 끝난 달은 오늘까지 날수). <b>[아하노트]</b> «n건 해결»을 빼고 «한 주에 n건꼴».'},
       {ver:'v19-223',date:'2026-12-23',stability:'ok',memo:'📘 <b>루멘 리포트를 «📈 진도·리포트» 안 독립 화면으로</b> (원장 2026-12-23 「진도리포트 탭으로 이전하거나 독립된 리포트탭 운영 필요 · 학생과 반 선택은 왼쪽 빈 칸을 쓰자 · 체크한 학생만 출력」). <b>[들어가는 곳]</b> 📈 진도·리포트 ▸ 📘 루멘 리포트(월간보고서 바로 옆). <b>[왼쪽 칸]</b> 이름 검색 · 반별로 접고 펴기 · 반 앞 네모를 누르면 그 반 전체 체크 · 학생 앞 네모로 한 명씩 체크 → «🖨 고른 n명 인쇄·PDF»(주황 단추) · 모두 고르기/풀기 · 👤 학생별/📋 전체 표. 이름을 누르면 그 학생 보고서. <b>[학부모 상담과]</b> 상담 화면 탭은 예전 세 개(상담 리포트·통화 대본·상담 기록)로 돌아가고, 30초 브리핑 아래 숫자 띠에 «📘 보고서 열기» 단추, 보고서 화면에 «📞 이 학생 상담 화면» 단추로 서로 오간다. 통화 대본의 칭찬할 것/짚을 것, 상담 기록 저장 때 숫자 남기기는 그대로. <b>[평균 고르기]</b> 원장 「푼 문제 수는 학원 평균과 해당 학년 평균을 보여주자. 또는 내가 선택」 → 푼 문제·정답률 칸 아래에 «학원 평균»과 «같은 학년 평균(예: 중3 평균)»을 함께. 보고서 위 «옆 비교» 칸에서 학원+학년 / 학원만 / 학년만 / 안 보임을 고르면 화면과 인쇄에 그대로(이 기기에 기억). 레이스 결산은 순위표에 있는 학생 전원으로 계산하고(앞 판의 «학원 평균»은 사실 같은 리그 평균이었다 — 이제 진짜 학원 전체 평균), 같은 학년이 한 명뿐이면 학년 평균은 안 나온다. 월별은 «📊 평균 세기»를 한 번 눌러야 나온다(10초쯤). 그 밖의 보고서 내용·저장 칸은 v19-222 와 같다.'},
@@ -108824,6 +108825,7 @@ function lr3Left(){
   var h = LR3_CSS + l3LeftHead('lumrep');
   h += '<input id="LR3_Q" class="lr3-q" type="search" placeholder="🔎 이름 검색" value="' + lrE(LR.q) + '" oninput="lr3Q(this.value)">';
   h += '<button type="button" class="lr3-pr" onclick="lr3PrintSel()"' + (selN ? '' : ' disabled') + '>🖨 ' + (selN ? '고른 ' + selN + '명 인쇄·PDF' : '체크한 학생만 인쇄') + '</button>';
+  if (typeof lr6LeftBtn === 'function') h += lr6LeftBtn(selN);
   h += '<div class="lr3-mini"><button type="button" onclick="lr3SelAll(true)">모두 고르기</button><button type="button" onclick="lr3SelAll(false)">모두 풀기</button></div>';
   h += '<div class="lr3-mini"><button type="button" class="' + (LR.view === 'one' ? 'on' : '') + '" onclick="lrSetView(\'one\')">👤 학생별</button><button type="button" class="' + (LR.view === 'all' ? 'on' : '') + '" onclick="lrSetView(\'all\')">📋 전체 표</button></div>';
   if (typeof lr5View === 'function') h += '<div class="lr3-mini"><button type="button" class="' + (LR.view === 'rc' ? 'on' : '') + '" onclick="lrSetView(\'rc\')">🚑 리커버리 결산 (학원 전체)</button></div>';
@@ -108860,6 +108862,7 @@ function rLumRep(){
     + lr3Groups().map(function(G){ return '<optgroup label="' + lrE(G.g) + '">' + G.list.map(function(s){ return '<option value="' + lrE(s.id) + '"' + (s.id === st.id ? ' selected' : '') + '>' + lrE(s.name) + '</option>'; }).join('') + '</optgroup>'; }).join('') + '</select>';
   h += '<span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">';
   if (LR.view === 'one') h += '<button type="button" onclick="lrPrint([\'' + lrE(st.id) + '\'])" style="' + btn + 'background:#0d2240;color:#fff;border:0">🖨 ' + lrE(st.name) + ' 인쇄·PDF</button>';
+  if (LR.view === 'one' && typeof lr6Files === 'function') h += '<button type="button" onclick="lr6Files([\'' + lrE(st.id) + '\'])" style="' + btn + 'background:#0d9488;color:#fff;border:0"' + (LR6.busy ? ' disabled' : '') + '>' + (LR6.busy ? '📄 만드는 중…' : '📄 PDF 파일로 저장') + '</button>';
   if (selN) h += '<button type="button" onclick="lr3PrintSel()" style="' + btn + 'background:#e0670b;color:#fff;border:0">🖨 고른 ' + selN + '명 인쇄·PDF</button>';
   if (!isDesktop() && typeof lr5View === 'function') h += '<button type="button" onclick="lrSetView(\'' + (LR.view === 'rc' ? 'one' : 'rc') + '\')" style="' + btn + 'background:#e6f6f1;color:#0f766e;border:1.5px solid #0d9488">' + (LR.view === 'rc' ? '👤 학생별로' : '🚑 리커버리 결산') + '</button>';
   if (LR.view === 'one') h += '<button type="button" onclick="cnsOpen(\'' + lrE(st.id) + '\')" style="' + btn + 'background:#fff;color:#0d2240;border:1.5px solid #cbd5e1">📞 이 학생 상담 화면</button>';
@@ -108959,7 +108962,7 @@ function lr4Card(o){
   var box = 'position:relative;border-radius:10px;padding:9px 11px;min-width:0;'
     + (rc ? 'background:#e6f6f1;border:2px solid #0d9488;' : 'background:#fff;border:1px solid #e3e7ee;' + (c ? 'border-top:4px solid ' + c[0] + ';' : ''));
   var chip = c ? '<i style="position:absolute;top:8px;right:9px;font-style:normal;font-size:11px;font-weight:900;line-height:1;padding:4px 8px;border-radius:999px;color:' + (rc ? '#fff' : c[0]) + ';background:' + (rc ? c[0] : c[1]) + '">' + (o.word || c[2]) + '</i>' : '';
-  return '<div style="' + box + '"><span' + (rc ? ' style="color:#0f766e;font-weight:800"' : '') + '>' + o.t + '</span>' + chip + '<b' + (rc ? ' style="color:#0f766e"' : '') + '>' + o.v + '</b><small' + (rc ? ' style="color:#0f766e;font-weight:700"' : '') + '>' + (o.sub || '&nbsp;') + '</small></div>';
+  return '<div style="' + box + '"><span' + (rc ? ' style="color:#0f766e;font-weight:800"' : '') + '>' + o.t + '</span>' + chip + '<b' + (rc ? ' style="color:#0f766e;display:block;margin-top:7px"' : '') + '>' + o.v + '</b><small' + (rc ? ' style="color:#0f766e;font-weight:700"' : '') + '>' + (o.sub || '&nbsp;') + '</small></div>';
 }
 function lr4Cards(X){
   var I = X.avgInfo || {}, m = LR.avgMode, A = I.A, G = I.G, g = I.g || '';
@@ -109143,8 +109146,90 @@ if (typeof lrCompute === 'function'){ var _lrCompute225 = lrCompute; lrCompute =
   return X;
 }; }
 
+/* ═══ v19-226 · 📘 루멘 리포트 — 학생마다 PDF 파일 하나씩 (원장 2026-12-23) ═══
+ * 원장 「학생별 보고서 파일이 체크하면 통합되어서 나와서 개별로 보내기가 힘들다」
+ *  · «📄 학생별 PDF 따로 저장» — 체크한 학생마다 «루멘리포트_이름_기간.pdf» 를 하나씩 내려받는다(인쇄 창 없이)
+ *  · 만드는 법: 인쇄용 보고서를 화면 뒤 작은 창(iframe)에 A4 폭으로 그림 → 그림으로 찍기(브라우저가 그린 그대로 · 안 되면 html2canvas) → 상자가 잘리지 않게 쪽을 나눠 PDF(jsPDF)
+ *  · 기존 «🖨 인쇄·PDF»(한 파일로 묶음)는 그대로 — 종이로 한꺼번에 뽑을 때 쓴다
+ *  문자열 연결로만(템플릿 리터럴 금지) · 서버 쓰기는 «인쇄함» 기록(lumrep_log)뿐 */
+var LR6 = { font: '"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕","Noto Sans KR","Noto Sans CJK KR",sans-serif', busy: false, prog: '', last: [], W: 734, PW: 194, PM: 8, PH: 280 };   /* 그림 폭(px) · 종이 안쪽 폭·여백·높이(mm) */
+function lr6Name(st, X){ return ('루멘리포트_' + st.name + '_' + (X.P.pk === 'race' ? '레이스결산' : X.P.label)).replace(/[\\/:*?"<>|\s]+/g, '_') + '.pdf'; }
+function lr6Breaks(host, total){   /* 상자(보고서의 맨 위 자식)가 쪽 사이에서 잘리지 않게 끊는 자리 */
+  var root = host.querySelector('.lr'), Hp = Math.floor(LR6.W * LR6.PH / LR6.PW), base = host.getBoundingClientRect().top, cuts = [0], y0 = 0;
+  var kids = root ? Array.prototype.slice.call(root.children) : [];
+  kids.forEach(function(el){ var r = el.getBoundingClientRect(); if (!r.height) return; var top = Math.floor(r.top - base), bot = Math.ceil(r.bottom - base);
+    while (bot - y0 > Hp){ if (top > y0 + 4){ y0 = top; cuts.push(y0); } else { y0 += Hp; cuts.push(y0); } } });
+  while (total - y0 > Hp){ y0 += Hp; cuts.push(y0); }
+  cuts.push(total); return cuts;
+}
+function lr6Svg(idoc, host, total, sc){   /* 브라우저가 그린 그대로 그림으로 — 보고서를 SVG 안에 넣어 한 번에 찍는다(글자 간격·줄바꿈이 화면과 같다) */
+  var css = Array.prototype.map.call(idoc.querySelectorAll('style'), function(e){ return e.textContent; }).join('\n');
+  var xml = new XMLSerializer().serializeToString(host);
+  var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + LR6.W + '" height="' + total + '"><foreignObject x="0" y="0" width="' + LR6.W + '" height="' + total + '">'
+    + '<div xmlns="http://www.w3.org/1999/xhtml" style="width:' + LR6.W + 'px;background:#fff"><style>' + css.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</style>' + xml + '</div></foreignObject></svg>';
+  return new Promise(function(res, rej){ var im = new Image();
+    im.onload = function(){ try { var c = document.createElement('canvas'); c.width = Math.round(LR6.W * sc); c.height = Math.round(total * sc); var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); res(c); } catch(e){ rej(e); } };
+    im.onerror = function(){ rej(new Error('svg')); };
+    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
+}
+async function lr6One(st, X){
+  /* 화면 뒤 작은 창(iframe)에 인쇄용 보고서를 따로 그린다 — 학원앱 화면의 모양·배율에 섞이지 않고, 인쇄 규칙을 그대로 쓴다.
+     글꼴은 컴퓨터에 깔린 것만(받아 쓰는 글꼴은 그림으로 찍을 때 빠져서 줄바꿈이 달라진다) */
+  var fr = document.createElement('iframe'); fr.id = 'lr6-host'; fr.setAttribute('aria-hidden', 'true');
+  fr.style.cssText = 'position:absolute;left:0;top:0;z-index:-9999;pointer-events:none;border:0;background:#fff;width:' + LR6.W + 'px;height:1200px';
+  document.body.appendChild(fr);
+  var idoc = fr.contentDocument;
+  idoc.open(); idoc.write('<!doctype html><html><head><meta charset="utf-8"><style>' + LR_CSS + LR_PRINT_CSS
+    + 'html,body{margin:0;padding:0;background:#fff;width:' + LR6.W + 'px}.lr{margin:0;max-width:none;break-after:auto}.lr,.lr *{font-family:' + LR6.font + '!important}'
+    + '</style></head><body><div id="lr6-box">' + lrReport(X, 'print') + '</div></body></html>'); idoc.close();
+  var host = idoc.getElementById('lr6-box');
+  try {
+    await new Promise(function(r){ setTimeout(r, 200); });
+    fr.style.height = (Math.ceil(host.getBoundingClientRect().height) + 20) + 'px';
+    await new Promise(function(r){ setTimeout(r, 80); });
+    var total = Math.ceil(host.getBoundingClientRect().height), cuts = lr6Breaks(host, total), sc = 2, canvas = null;
+    try { if (LR6.nofo) throw new Error('nofo'); canvas = await lr6Svg(idoc, host, total, sc); if (typeof crBlank === 'function' && crBlank(canvas)) throw new Error('blank'); canvas.toDataURL('image/jpeg', 0.1); LR6.how = 'svg'; }
+    catch(e){ if (typeof html2canvas === 'undefined') await _mrLoadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+      canvas = await html2canvas(host, { scale: sc, useCORS: true, backgroundColor: '#ffffff', logging: false, width: LR6.W, windowWidth: LR6.W }); LR6.how = 'draw'; }
+    var pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true }), pages = 0;
+    for (var i = 0; i < cuts.length - 1; i++){ var y = cuts[i], hh = cuts[i + 1] - y; if (hh < 2) continue;
+      var c = document.createElement('canvas'); c.width = canvas.width; c.height = Math.round(hh * sc);
+      var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(canvas, 0, Math.round(y * sc), canvas.width, c.height, 0, 0, c.width, c.height);
+      if (pages) pdf.addPage(); pages++;
+      pdf.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', LR6.PM, LR6.PM, LR6.PW, hh * LR6.PW / LR6.W); }
+    var name = lr6Name(st, X), url = URL.createObjectURL(pdf.output('blob')), a = document.createElement('a');   /* 파일 이름이 꼭 붙도록 직접 내려받는다 */
+    a.href = url; a.download = name; a.style.display = 'none'; document.body.appendChild(a); a.click();
+    setTimeout(function(){ try { document.body.removeChild(a); URL.revokeObjectURL(url); } catch(e){} }, 4000);
+    return { name: name, pages: pages };
+  } finally { try { document.body.removeChild(fr); } catch(e){} }
+}
+window.lr6Files = async function(ids){
+  if (LR6.busy) return;
+  var list = cn2Roster().filter(function(s){ return ids && ids.indexOf(s.id) >= 0; }); if (!list.length) return;
+  LR6.busy = true; LR6.prog = '준비 중…'; LR6.last = []; render();
+  try {
+    try { if (typeof window.jspdf === 'undefined') await _mrLoadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'); }
+    catch(e){ alert('PDF 도구를 불러오지 못했습니다 — 인터넷 연결을 확인해 주세요.'); return; }
+    try { if (typeof lr5Load === 'function') await Promise.race([lr5Load(), new Promise(function(r){ setTimeout(r, 8000); })]); } catch(e){}   /* 학원 전체 한 줄이 빠지지 않게 */
+    var fail = [];
+    for (var i = 0; i < list.length; i++){ var st = list[i]; LR6.prog = (i + 1) + ' / ' + list.length + ' · ' + st.name; render();
+      try { await lrLoad(st); var X = lrX(st); if (!X) throw new Error('기록 없음'); var r = await lr6One(st, X); LR6.last.push(r);
+        var C = LR.common; if (C){ C.log.p = C.log.p || {}; var a = C.log.p[X.P.key] = C.log.p[X.P.key] || {}; (a[lrCode(st)] = a[lrCode(st)] || {}).print = new Date().toISOString(); }
+        if (i === list.length - 1 || i === 0) { try { await lrLogSet(X.P, lrCode(st), 'print'); } catch(e){} }
+      } catch(e){ try { console.error('[학생별 PDF]', st.name, e); } catch(_){} fail.push(st.name); }
+      await new Promise(function(r2){ setTimeout(r2, 450); }); }      /* 브라우저가 내려받기를 하나씩 받도록 잠깐 쉰다 */
+    try { plToast('📄 PDF ' + LR6.last.length + '개를 내려받았습니다' + (fail.length ? ' · 못 만든 학생: ' + fail.join(', ') : '') + ' — 내려받기 폴더를 확인하세요'); } catch(e){}
+  } finally { LR6.busy = false; LR6.prog = ''; try { render(); } catch(e){} }
+};
+window.lr6FilesSel = function(){ var ok = {}; lr3Roster().forEach(function(s){ ok[s.id] = 1; }); var ids = Object.keys(LR.sel).filter(function(id){ return ok[id]; }); if (ids.length) return lr6Files(ids); };
+function lr6LeftBtn(selN){
+  return '<button type="button" class="lr3-pr" style="background:' + (selN && !LR6.busy ? '#0d9488' : '') + '" onclick="lr6FilesSel()"' + (selN && !LR6.busy ? '' : ' disabled') + '>'
+    + (LR6.busy ? '📄 만드는 중… ' + lrE(LR6.prog) : (selN ? '📄 고른 ' + selN + '명 PDF 따로 저장' : '📄 학생별 PDF 따로 저장')) + '</button>'
+    + '<div style="font-size:11.5px;color:rgba(232,238,246,.6);padding:0 14px 8px;line-height:1.45">주황 = 한 파일로 묶어 인쇄 · 초록 = 학생마다 파일 하나씩(카톡으로 보낼 때)</div>';
+}
+
 /* ═══════════════════════════════════════════════════════════════════
- * v19-35~225: 📚 기출 분석 + 🎯 시험 대비 — 기준을 «수학비서 기출 DB»로 (docs/exam_prep_contract.md §8)
+ * v19-35~226: 📚 기출 분석 + 🎯 시험 대비 — 기준을 «수학비서 기출 DB»로 (docs/exam_prep_contract.md §8)
  * 원장 결정 2026-09-23: 「단원·유형 기준은 수학비서. 이미지 넣어도 된다. 매쓰플랫 접속은 새벽에만. 옥길중부터」
  *
  *  자료 세 겹
