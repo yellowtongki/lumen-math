@@ -342,7 +342,7 @@ function lrReport(X, mode){
   h += '<div class="lr-top"><div><div class="br">LUMEN MATH · 루멘 리포트</div><h1>' + lrE(st.name) + ' 학생</h1></div><div class="wh">' + lrE(st.school || '') + ' ' + lrE(lrGK(st)) + (st.group ? ' · ' + lrE(st.group) + '반' : '') + '<br>' + lrE(P.label) + ' · ' + crMD(P.from) + ' ~ ' + crMD(P.to) + ' (' + X.days + '일)</div></div>';
   h += '<div class="lr-one">' + X.one + '</div>';
   var R = X.race, sm = function(t, v, sub, cls){ return '<div><span>' + t + '</span><b>' + v + '</b><small' + (cls ? ' class="' + cls + '"' : '') + '>' + (sub || '&nbsp;') + '</small></div>'; };
-  h += '<div class="lr-sum">'
+  h += X.cardsHtml ? X.cardsHtml : '<div class="lr-sum">'   /* v19-224: 칸마다 양호·보통·부족 */
     + (X.avgCard ? sm('푼 문제', lrN(X.n), X.avgCard.n[0], X.avgCard.n[1]) + sm('정답률', X.rate == null ? '—' : X.rate + '%', X.avgCard.r[0], X.avgCard.r[1]) :   /* v19-223: 평균 고르기 */
     sm('푼 문제', lrN(X.n), R && R.avgN ? '학원 평균 ' + lrN(R.avgN) : '채점한 날 ' + X.actDays + '일', R && R.avgN ? (X.n >= R.avgN ? 'up' : 'dn') : '')
       + sm('정답률', X.rate == null ? '—' : X.rate + '%', R && R.avgRate != null ? '학원 평균 ' + R.avgRate + '%' : '맞음 ' + lrN(X.ok), R && R.avgRate != null && X.rate != null ? (X.rate >= R.avgRate ? 'up' : 'dn') : ''))
