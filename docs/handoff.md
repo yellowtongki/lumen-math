@@ -90,6 +90,7 @@
   - 원장께 낸 다른 안(안 만듦): 1 목표 점수 · 3 성적표 이름 가린 이미지/인쇄 · 4 학부모 축하 문자 초안.
 - **🎯 적중 분석 «매쓰플랫 로그인 실패 MF_PAUSED» (12/19 아침)** — 원인: 12/18 08:13 `wrongtwin_make`(오답 쌍둥이 숙제 금·토)가 `/derivation/problem/911456` 에서 또 `PROBLEM_RECOMMENDATION_BLOCKED` → 안전장치가 `pacedBlocked` 를 **scope 없이** 다시 써서 12/13 원장이 허락한 «derivation 만 잠금 → 적중 분석·교재 통과»가 사라짐.
   - 고침: ① 서버 `mf_login_guard.pacedBlocked.scope='derivation'` 되돌림(쌍둥이 조회는 그대로 잠김 · `--paced-clear` 아님) ② `sync/mf_login_guard.js` — `/derivation/` 에서 막히면 scope 'derivation' 을 남김(검사 `sync/test_mf_login_guard.js` 36/36) · main 반영 ③ 멈춘 요청(`exam_hit_req` 소사고 고1 2026 2학기 기말)을 그대로 다시 넣음 → 01:20Z 시작·로그인 통과·판정 중(01:38Z 아직 running).
+  - 경위 보충(12/24 적음 · 자체 DB 세션): **12/13 저녁에 쌍둥이 조회 잠금을 한 번 풀었다.** ① 원장 「풀고 반영해라」 → 잠금 범위가 'derivation' 뿐이면 교재 쪽(MF_ALLOW_BOOK)·적중 분석(MF_ALLOW_EXAM) 묶음은 통과하게 고쳐 main 반영(`a631937` · 적중 분석 일꾼은 `/derivation` 을 부르지 않는다). ② 이어서 원장 「쌍둥이조회 잠금 풀어라」 → 프리윌린 확인 여부를 여쭘 → 원장 「확인했다, 풀어라」 → `node sync/mf_login_guard.js --paced-clear` 실행, `pacedBlocked = null` 확인(«정오답만» 모드·속도 규칙은 그대로). 즉 12/11 잠금(`/derivation/problem/759532`)은 12/13 에 풀렸고, 위 12/18 차단은 **푼 뒤 5일 만에 같은 기능에서 다시 막힌 것**이다. 다음에 풀 때도 원장이 프리윌린에 확인한 뒤에만 `--paced-clear`.
   - ⚠️ 구글 클라우드 상자(`cloud/`)가 옛 안전장치 코드로 돌면 다음 쌍둥이 차단 때 또 scope 를 지울 수 있다 — 상자 다시 배포 때 함께 나간다. 그 전에 또 멈추면 같은 방법(scope 되돌리기)으로.
   - 발견(따로 할 일): 안전장치가 매쓰플랫 access·refresh 열쇠를 `lumen_store.mf_login_guard.body` 에 그대로 둔다 — lumen_store 를 누가 읽을 수 있는지(`sync/check_rls_lock.js`) 점검 필요. 원장께 말함, 답 없음.
 - **다음 할 일**: ① 소사고 고1 기말 적중 분석이 `done` 인지 확인(실패면 error 문구 보고 원장께) ② 원장이 v19-220 써 보고 말하는 것 고치기 ③ 0-E 남은 일.
