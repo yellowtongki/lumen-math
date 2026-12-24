@@ -44,6 +44,7 @@ const ANSWER_PATHS = [
   /^\/student-workbook\/student\/[\w-]+(\/[\w-]+\/[\w-]+(\/[\w-]+)?)?$/,  // 학생별 교재·회차·쪽 · 교재 채점 결과
   /^\/student-workbook\/scoring$/,                                      // 학생앱 교재 채점 반영
   /^\/report\/worksheet\/download$/, /^\/report\/[\w-]+$/,             // 학습지 보고서(역량·등수) · 월간보고서 점수
+  /^\/created-handwritten-note\/[\w-]+\/\d+\/\d+\/\d+\/handwrittenNote\.json$/,   // ✍️ 학생 태블릿 필기(획 자료 · 우리 학생이 쓴 것) — 2026-12-24 원장 전달 「프리윌린에서 허락」
   /^\/exam\/schedule$/, /^\/exam\/by-year-month$/,                      // KMM 경시 성적
   /* 월간보고서 — 우리 학생 보고서 만들기 · 읽기 · 선생님 의견 고치기 · 학부모앱 공개/취소.
    * 2026-12-05 프리윌린 답 「월간보고서는 상관없다」. */
@@ -184,7 +185,8 @@ function make(realFetch, opts) {
          *   적중 분석(MF_ALLOW_EXAM) 작업만, 그림 서버(…contents….mathflat.com)의 그림 파일 GET 만 통과시킨다 — 후보 그림을 못 받으면 대조가 0건이 된다(12/8 실측).
          *   그림 사이 IMG_GAP_MS(1초). 그림 서버의 403·404 는 «그 그림이 없음»이라 잠그지 않는다. 429 만 이 작업을 멈춘다. */
         if (IMG_RE.test(String((url && url.url) || url || ''))) {
-          if (allow.indexOf('MF_ALLOW_EXAM') < 0 || String(meth || 'GET').toUpperCase() !== 'GET') { log('⛔ 그림 주소 막음(적중 분석 작업이 아님)'); return await rej(mp, 403, { code: 'MF_CONTENT_BLOCKED', message: '정오답만 모드에서 부를 수 없는 그림 주소' }); }
+          /* ✍️ 2026-12-24 원장 전달 「프리윌린에서 허락 · 문제 그림과 해설 그림도 허락받았다」 — 학생 태블릿 필기(서술형)가 달린 문항의 문제·해설 그림. MF_ALLOW_ESSAY=1 로 띄운 작업만. */
+          if ((allow.indexOf('MF_ALLOW_EXAM') < 0 && process.env.MF_ALLOW_ESSAY !== '1') || String(meth || 'GET').toUpperCase() !== 'GET') { log('⛔ 그림 주소 막음(적중 분석·서술형 필기 작업이 아님)'); return await rej(mp, 403, { code: 'MF_CONTENT_BLOCKED', message: '정오답만 모드에서 부를 수 없는 그림 주소' }); }
           const wi = IMG_GAP_MS - (now() - lastImgAt); if (lastImgAt && wi > 0) await sleep(wi);
           lastImgAt = now();
           const ri = await realFetch(url, init);
