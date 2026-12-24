@@ -11,8 +11,10 @@ h1{font-size:22px;margin:0 0 6px}h2{font-size:16px;margin:22px 0 6px}ol{padding-
 .note{background:#fff7ed;border:1.5px solid #fed7aa;border-radius:12px;padding:10px 14px;font-size:14px}
 </style></head><body><div class="box">
 <h1>💳 루멘 수납 보내기</h1>
-<p>결제선생에 <b>원장님이 로그인한 화면</b>에서 이 즐겨찾기를 누르면, 최근 4개월 결제 내역과 등록 청구서를 읽어 <b>학원앱 수강료 화면</b>으로 보내요.</p>
+<p>결제선생에 <b>원장님이 로그인한 화면</b>에서 이 즐겨찾기를 누르면, 최근 4개월 결제 내역과 보낸 청구서를 읽어 <b>학원앱 수강료 화면</b>으로 보내요.</p>
 <div class="ok">✅ 비밀번호는 쓰지 않아요 — 이미 로그인된 화면의 권한만 빌려 «읽기»만 해요. 결제선생 자료를 바꾸거나 청구서를 보내지 않아요.</div>
+
+<div class="note" style="margin-top:10px">🔁 <b>2026-12-24 고침</b> — 전에 담아 둔 «💳 루멘 수납 보내기»는 <b>지우고</b> 아래 단추를 새로 끌어다 놓아 주세요. 옛것은 자료를 못 읽어요.</div>
 
 <h2>① 즐겨찾기에 담기 (처음 한 번)</h2>
 <ol><li>즐겨찾기 막대가 안 보이면 <b>⌘ + Shift + B</b>(윈도우 Ctrl + Shift + B).</li>
@@ -22,7 +24,7 @@ h1{font-size:22px;margin:0 0 6px}h2{font-size:16px;margin:22px 0 6px}ol{padding-
 <h2>② 쓰기</h2>
 <ol>
 <li>학원앱 <b>운영 › 💳 수강료</b>에서 <b>«💳 결제선생 자료 가져오기»</b> → <b>«결제선생 열기»</b>를 눌러요. (새 창으로 결제선생이 열려요)</li>
-<li>결제선생에 로그인해요(휴대폰 보안문자 포함). <b>«결제 내역»</b> 화면으로 가요.</li>
+<li>결제선생에 로그인해요(휴대폰 보안문자 포함). <b>«결제 내역»</b> 화면으로 가요. (사업장 고르는 화면이 나오면 «루멘수학교습소»를 먼저 눌러요)</li>
 <li>즐겨찾기 <b>«💳 루멘 수납 보내기»</b>를 누르고, 안내가 나오면 화면의 <b>날짜(기간)를 한 번 바꿔요.</b> (열쇠를 빌리는 단계)</li>
 <li>«✅ 학원앱으로 보냈어요»가 뜨면 끝 — 학원앱 수강료 화면이 저절로 새로 고쳐져요.</li>
 </ol>
@@ -41,28 +43,36 @@ var SEND = function(PSV4){
   var X = window.__lumenOrigXHR || XMLHttpRequest; window.__lumenOrigXHR = X;
   function call(path, body){ return new Promise(function(res, rej){ var x = new X(); x.open('POST', 'https://gateway.payssam.kr' + path);
     x.setRequestHeader('accept', 'application/json'); x.setRequestHeader('content-type', 'application/json'); x.setRequestHeader('authorization', window.__lumenPayAuth.a);
-    x.onload = function(){ if (x.status >= 200 && x.status < 300) { try { res(JSON.parse(x.responseText)); } catch (e) { rej(new Error('응답 읽기 실패')); } } else rej(new Error('결제선생 응답 ' + x.status)); };
+    x.onload = function(){ if (x.status >= 200 && x.status < 300) { var j; try { j = JSON.parse(x.responseText); } catch (e) { rej(new Error('응답 읽기 실패')); return; }
+      /* 결제선생은 요청이 틀려도 200 을 준다 — code 가 0000 이 아니면 실패 */
+      if (String(j.code) !== '0000') rej(new Error('결제선생 오류 ' + j.code + ' ' + (j.msg || ''))); else res(j); } else rej(new Error('결제선생 응답 ' + x.status)); };
     x.onerror = function(){ rej(new Error('연결 실패')); }; x.send(JSON.stringify(body)); }); }
   function kst(){ return new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10); }
   async function run(){
     try {
       var mc = window.__lumenPayAuth.m, nowIso = new Date().toISOString(), months = PSV4.monthsBack(nowIso, 4), from = months[0] + '-01', to = kst();
-      var rows = [], page = 1, total = 1;
-      do {
-        say('결제 내역 읽는 중… (' + page + '/' + total + '쪽)');
-        var j = await call('/manager/api/v4/payments/list', { merchantCode: mc, paymentSearchStatus: 'ALL', billSearchType: 'ALL', paymentSearchType: 'ALL', billSearchStatus: 'ALL', taxType: 'ALL', search: '', approvedFrom: from, approvedTo: to, rowNumber: 'number', currentPage: page });
-        rows = rows.concat(j.info || []); total = (j.pageInfo && j.pageInfo.totalPage) || 1; page++;
-      } while (page <= total && page <= 60);
-      say('등록 청구서 읽는 중…');
-      var bj = await call('/manager/api/bill/management/v2/bills', { keyword: 'string', merchantCode: mc, orderType: 'REGISTER_DATE_DESCENDING' });
-      var payload = PSV4.transform(rows, bj.info || [], nowIso, 4), mm = payload.pay_monthly.byMonth;
+      async function all(label, path, body){
+        var rows = [], page = 1, total = 1, want = 0;
+        do {
+          say(label + ' 읽는 중… (' + page + '/' + total + '쪽)');
+          body.merchantCode = mc; body.rowNumber = 100; body.currentPage = page;
+          var j = await call(path, body); if (!Array.isArray(j.info) || !j.pageInfo) throw new Error(label + ' 모양이 바뀌었어요');
+          rows = rows.concat(j.info); total = j.pageInfo.totalPage || 1; want = j.pageInfo.totalCount || 0; page++;
+        } while (page <= total && page <= 60);
+        if (rows.length < want) throw new Error(label + ' 일부만 읽혔어요 (' + rows.length + '/' + want + ')');
+        return rows;
+      }
+      var rows = await all('결제 내역', '/manager/api/v4/payments/list', { paymentSearchStatus: 'ALL', billSearchType: 'ALL', paymentSearchType: 'ALL', billSearchStatus: 'ALL', taxType: 'ALL', search: '', approvedFrom: from, approvedTo: to });
+      var bills = await all('보낸 청구서', '/manager/api/v4/bills/list', { billSearchStatus: 'ALL', createdFrom: from, createdTo: to, search: '', taxType: 'ALL' });
+      if (!rows.length && !bills.length) throw new Error('자료가 0건이라 보내지 않았어요');
+      var payload = PSV4.transform(rows, [], nowIso, 4, bills), mm = payload.pay_monthly.byMonth;
       var sum = months.map(function(m){ var x = mm[m]; return m + ' · 결제 ' + x.paid.count + '건 ' + x.paid.amount.toLocaleString() + '원 · 미납 ' + x.unpaid.count + '건'; }).join('\n');
       var msg = { type: 'lumen-payssam-v4', payload: payload };
       var sent = false; try { if (window.opener && !window.opener.closed) { window.opener.postMessage(msg, APP_ORIGIN); sent = true; } } catch (e) {}
       var copied = false; try { await navigator.clipboard.writeText(JSON.stringify(msg)); copied = true; } catch (e) {}
       say((sent ? '✅ 학원앱으로 보냈어요!\n' : (copied ? '📋 복사됐어요 — 학원앱 «결제선생 자료 가져오기» 창의 붙여넣기 칸에 붙여 넣으세요.\n' : '⚠ 학원앱 창을 못 찾았어요. 학원앱 단추로 결제선생을 다시 열어 주세요.\n'))
-        + '\n결제 ' + rows.length + '줄 · 등록 청구서 ' + (bj.info || []).length + '장\n\n' + sum);
-    } catch (e) { say('⚠ 실패: ' + (e && e.message || e) + '\n결제선생에 다시 로그인한 뒤 한 번 더 눌러 주세요.'); }
+        + '\n결제 ' + rows.length + '줄 · 보낸 청구서 ' + bills.length + '장\n\n' + sum);
+    } catch (e) { window.__lumenPayAuth = null; say('⚠ 실패: ' + (e && e.message || e) + '\n결제선생에 다시 로그인한 뒤 한 번 더 눌러 주세요.'); }
   }
   if (window.__lumenPayAuth && window.__lumenPayAuth.a) { run(); return; }
   say('열쇠를 빌리는 중이에요.\n\n화면의 날짜(기간)를 한 번 바꾸거나 «조회»를 눌러 주세요.\n(결제 내역 화면에서)');
