@@ -42,7 +42,7 @@ const pay2 = [
   { paymentId: 'P4', billId: 'OLD', paymentSearchStatus: 'DONE', approvedAt: '2026-11-02 10:00:00', paymentTotalAmount: 50000, hissamStudentName: '이민수' },
 ];
 const S = P.transform(pay2, [], now, 4, sent), s11 = S.pay_monthly.byMonth['2026-11'], sb = S.pay_bills.items;
-t('보낸 청구서: 청구 4 · 미납 2 · 파기 1 · 수납 60만', s11.billed.count === 4 && s11.unpaid.count === 2 && s11.unpaid.amount === 620000 && s11.destroyed.count === 1 && s11.paid.amount === 600000, JSON.stringify(s11));
+t('보낸 청구서: 청구 3(파기 뺌) · 미납 2 · 파기 1 · 수납 60만', s11.billed.count === 3 && s11.unpaid.count === 2 && s11.unpaid.amount === 620000 && s11.destroyed.count === 1 && s11.paid.amount === 600000, JSON.stringify(s11));
 t('나눠 낸 결제 두 줄은 청구서와 같은 번호(두 번 안 셈)', sb[0].txID === 'B1' && S.pay_payments.items.slice(0, 2).every((x) => x.txID === 'B1'), '');
 t('일부만 낸 청구서는 미납 · 낸 결제는 따로', sb[3].paidAt === null && sb[3].txID === null && S.pay_payments.items[2].txID === 'P3', '');
 t('범위 밖 청구서의 결제는 결제번호 그대로', S.pay_payments.items[3].txID === 'P4', '');

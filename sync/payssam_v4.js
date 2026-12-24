@@ -117,7 +117,8 @@
       var paidB = mb.filter(function (b) { return b.paidAt; }), deadB = mb.filter(function (b) { return b.destroyedAt && !b.paidAt && b.approvalState !== 'CANCEL'; });
       var unpaidB = mb.filter(function (b) { return !b.paidAt && !b.destroyedAt && b.approvalState !== 'CANCEL'; });
       var okP = mp.filter(function (p) { return !p.cancelledAt; }), cxP = mp.filter(function (p) { return p.cancelledAt; });
-      var billed = { count: mb.length, amount: sum(mb) }, paid = { count: okP.length, amount: sum(okP), pct: 0 };
+      var liveB = mb.filter(function (b) { return (b.paidAt || !b.destroyedAt) && b.approvalState !== 'CANCEL'; });   /* 파기·취소는 청구 합계에서 뺀다 — 학원앱이 «재발송 안 된 파기»를 따로 얹는다 */
+      var billed = { count: liveB.length, amount: sum(liveB) }, paid = { count: okP.length, amount: sum(okP), pct: 0 };
       paid.pct = billed.amount ? Math.min(100, round1(sum(paidB) / billed.amount * 100)) : 0;
       byMonth[m] = { billed: billed, paid: paid, unpaid: { count: unpaidB.length, amount: sum(unpaidB) }, cancelled: { count: cxP.length, amount: sum(cxP) },
         destroyed: { count: deadB.length, amount: sum(deadB) }, sales: { approval: sum(okP) + sum(cxP), cancel: sum(cxP), total: sum(okP), count: mp.length, byMethod: [] } };
