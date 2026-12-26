@@ -442,7 +442,7 @@ let _syncTimer = null;
 let _lastSyncAt = null;
 let _pendingKeys = new Set();
 // v18-36: 진단 팝업 등에서 쓰는 버전 표기 — 한 곳만 고치면 되도록 상수화
-var APP_VER = 'v19-228';
+var APP_VER = 'v19-229';
 window.APP_VER = APP_VER;
 /* ★ v18-90: 화면에 보이는 버전 글자를 APP_VER 하나에서만 가져온다.
  * 예전에는 <title>과 왼쪽 사이드바에 버전을 손으로 적어 두었는데, 새 버전 파일을
@@ -9099,6 +9099,7 @@ function rWsGradeDetail(sh){
 function getDefaultVersionMemo(){
   return {
     lumen:[
+      {ver:'v19-229',date:'2026-12-26',stability:'ok',memo:'🔐 <b>자동 잠금 손보기</b> (원장 2026-12-26 「맥미니로 연동해서 작업해야하는데 자꾸 잠겨서 불편하다」). ① 설정의 «🔐 앱 비밀번호 변경» 위에 <b>«🖥 이 기기 자동 잠금»</b> 칸 — «🔓 이 기기는 자동 잠금 끄기»를 누르면 그 컴퓨터에서는 시간이 지나도 · 새로고침해도 · 새 탭으로 열어도 비밀번호를 다시 묻지 않는다. 이 브라우저에만 저장되므로 다른 컴퓨터·태블릿·폰은 지금처럼 30분에 잠긴다. «로그아웃»을 누르면 그 기기도 다시 묻는다. 원장님만 쓰는 컴퓨터에서만 켤 것. ② <b>쓰는 동안은 잠기지 않는다</b> — 예전에는 로그인한 지 30분이 지나면 계속 쓰고 있었어도 새로고침(새 판 받기) 때 비밀번호를 다시 물었다. 이제 30분 «가만히 둔 때»만 잠긴다.'},
       {ver:'v19-228',date:'2026-12-24',stability:'ok',memo:'💳 <b>수강료 기준 = 결제선생</b> (원장 2026-12-24 「결제선생을 기준으로 한다」). 학생별 수강료를 앱에 적은 규칙(학년대 기본 · 형제 10% · 예외)이 아니라 <b>결제선생에서 가장 최근에 보낸 정규 청구서 금액</b>으로 본다(특강 · 교재비 · 파기된 청구서는 뺌). 다음 달 예상과 시뮬레이션도 이 금액으로 센다. 점검의 «금액 다름»은 <b>«금액 바뀜»</b>으로 — 바로 앞 청구서와 달라진 학생만 참고로 보여 주고 점검 건수에는 넣지 않는다. «⚙ 수강료 규칙» 칸은 <b>«⚙ 학생별 수강료»</b>(보기만)로 바뀌었다.'},
       {ver:'v19-227',date:'2026-12-24',stability:'ok',memo:'💳 <b>수강료 화면 고침</b> (원장 2026-12-24 「모두 고쳐서 올리기」). ① <b>미납</b> — 파기된 청구서를 다음 달에 다시 보내 납부한 것이 계속 미납으로 남던 것을 고쳤다(같은 학생 · 같은 금액을 14일 안에 다시 보내면 재발송으로 본다). 특강 청구서와 정규 수강료는 서로 섞지 않는다. ② <b>지난 기록 보존</b> — 자료를 새로 가져와도 최근 4개월보다 앞 달은 지우지 않고 쌓아 둔다. ③ <b>청구 합계 · 수납률</b> — 파기 청구서를 두 번 세던 것을 고쳤다. ④ <b>시각</b> — 9시간 이르게 나오던 것을 한국 시각으로. 매달 1일 아침 9시 전 결제가 전달 매출로 가던 것도 바로잡았다. ⑤ «새벽 04:40 자동 수집» 문구를 지금 방식(「💳 결제선생 자료 가져오기」)으로 바꿨다.'},
       {ver:'v19-226',date:'2026-12-23',stability:'ok',memo:'📘 <b>루멘 리포트 — 학생마다 PDF 파일 하나씩</b> (원장 2026-12-23 「학생별 보고서 파일이 체크하면 통합되어서 나와서 개별로 보내기가 힘들다」). 왼쪽 칸에 초록 단추 <b>«📄 고른 n명 PDF 따로 저장»</b> — 체크한 학생마다 «루멘리포트_이름_레이스결산.pdf» 가 하나씩 내려받기 폴더에 생긴다(인쇄 창을 거치지 않음 · 한 명에 3~5초). 처음 누르면 브라우저가 «여러 파일 내려받기 허용»을 한 번 묻는다 → 허용. 보고서 위에도 «📄 PDF 파일로 저장»(지금 보는 학생 한 명). 주황 «🖨 인쇄·PDF»는 그대로 — 한 파일로 묶어 종이로 뽑을 때. 내용은 인쇄본과 같고(원장 메모·순위·결석 사유 없음) 상자가 쪽 사이에서 잘리지 않게 나눈다. PDF 는 그림으로 만들어져 글자를 긁어 복사할 수는 없다.'},
@@ -109368,8 +109369,67 @@ function ps8BandAvg(band){
   return a.length ? Math.round(a.reduce(function(s, x){ return s + x; }, 0) / a.length / 1000) * 1000 : (Number((finRule().base || {})[band]) || 0);
 }
 
+/* ═══ v19-229 · 🔐 자동 잠금 손보기 (원장 2026-12-26) ═══
+ * 원장 「맥미니로 연동해서 작업해야하는데 자꾸 잠겨서 불편하다」
+ *  ① «이 기기는 자동 잠금 끄기» — 기기마다 따로 정한다(브라우저에만 저장 · 서버로 안 감). 켠 기기는 한 번 로그인하면
+ *     30분이 지나도 · 새로고침해도 · 새 탭으로 열어도 비밀번호를 다시 묻지 않는다. «로그아웃»을 누르면 다시 묻는다.
+ *  ② 쓰는 동안은 유지 — 예전엔 로그인한 지 30분이 지나면 계속 쓰고 있었어도 새로고침(새 판 받기) 때 다시 물었다.
+ *     이제 마우스·키보드·터치가 있을 때마다 만료 시각을 뒤로 민다(30분 «가만히 둔 때»만 잠김 — 다른 기기는 그대로).
+ *  문자열 연결로만(템플릿 리터럴 금지) · 서버 쓰기 없음 */
+var LK7 = { KEY: 'lumen_nolock_device', KEEP: 'lumen_login_keep', last: 0 };
+function lk7NoLock(){ try { return localStorage.getItem(LK7.KEY) === '1'; } catch (e) { return false; } }
+function lk7Kept(){ try { return localStorage.getItem(LK7.KEEP) === '1'; } catch (e) { return false; } }
+var lk7BaseIsLoggedIn = isLoggedIn, lk7BaseSet = setLoginSession, lk7BaseReset = resetActivityTimer, lk7BaseLogout = logout;
+isLoggedIn = function(){
+  if (lk7NoLock() && lk7Kept()) return true;
+  return lk7BaseIsLoggedIn();
+};
+setLoginSession = function(){
+  lk7BaseSet();
+  if (lk7NoLock()) { try { localStorage.setItem(LK7.KEEP, '1'); } catch (e) {} }
+};
+resetActivityTimer = function(){
+  if (lk7NoLock()) { if (_loginActivityTimer) { clearTimeout(_loginActivityTimer); _loginActivityTimer = null; } return; }
+  var now = Date.now();
+  if (now - LK7.last > 20000) {   /* 마우스가 움직일 때마다 쓰지 않게 20초에 한 번만 */
+    LK7.last = now;
+    try { if (sessionStorage.getItem(LOGIN_SESSION_KEY)) sessionStorage.setItem(LOGIN_SESSION_KEY, JSON.stringify({ expires: now + LOGIN_TIMEOUT_MS })); } catch (e) {}
+  }
+  lk7BaseReset();
+};
+logout = function(){
+  try { localStorage.removeItem(LK7.KEEP); } catch (e) {}
+  lk7BaseLogout();
+};
+function lk7Set(on){
+  try {
+    if (on) { localStorage.setItem(LK7.KEY, '1'); if (lk7BaseIsLoggedIn() || lk7Kept()) localStorage.setItem(LK7.KEEP, '1'); }
+    else { localStorage.removeItem(LK7.KEY); localStorage.removeItem(LK7.KEEP); LK7.last = 0; lk7BaseSet(); }
+  } catch (e) {}
+  resetActivityTimer();
+  var el = document.getElementById('lk7-card'); if (el) el.outerHTML = lk7Card();
+}
+function lk7Card(){
+  var on = lk7NoLock();
+  var h = '<div id="lk7-card" style="background:white;border-radius:14px;border:1.5px solid ' + (on ? '#99f6e4' : '#e2e8f0') + ';padding:18px;margin-bottom:12px">';
+  h += '<div style="font-size:13px;font-weight:800;color:#0d2240;margin-bottom:6px">🖥 이 기기 자동 잠금</div>';
+  h += '<div style="font-size:12px;color:#475569;line-height:1.6;margin-bottom:10px">' + (on
+    ? '<b style="color:#0f766e">꺼짐</b> — 이 기기에서는 시간이 지나도 · 새로고침해도 비밀번호를 다시 묻지 않습니다. 원장님만 쓰는 컴퓨터에서만 켜 두세요.'
+    : '<b>켜짐</b> — 30분 동안 손대지 않으면 잠깁니다(쓰는 동안에는 잠기지 않습니다).') + '</div>';
+  h += '<button onclick="lk7Set(' + (on ? 'false' : 'true') + ')" style="width:100%;padding:11px;background:' + (on ? 'white' : '#0f766e') + ';color:' + (on ? '#0f766e' : 'white') + ';border:1.5px solid #0f766e;border-radius:10px;font-size:13px;font-weight:800;cursor:pointer;font-family:inherit">' + (on ? '🔒 다시 30분 뒤 잠기게 하기' : '🔓 이 기기는 자동 잠금 끄기') + '</button>';
+  h += '<div style="font-size:11px;color:#94a3b8;margin-top:8px;line-height:1.5">이 설정은 이 브라우저에만 저장됩니다. 다른 컴퓨터·태블릿·폰은 바뀌지 않습니다. «로그아웃»을 누르면 이 기기도 다시 비밀번호를 묻습니다.</div>';
+  return h + '</div>';
+}
+var lk7BaseLevelMgr = rLevelMgr;
+rLevelMgr = function(){
+  var h = lk7BaseLevelMgr.apply(this, arguments), mark = '🔐 앱 비밀번호 변경';
+  if (typeof h !== 'string') return h;
+  var i = h.indexOf(mark), j = i < 0 ? -1 : h.lastIndexOf('<div style="background:white;border-radius:14px', i);
+  return j < 0 ? h + lk7Card() : h.slice(0, j) + lk7Card() + h.slice(j);
+};
+
 /* ═══════════════════════════════════════════════════════════════════
- * v19-35~228: 📚 기출 분석 + 🎯 시험 대비 — 기준을 «수학비서 기출 DB»로 (docs/exam_prep_contract.md §8)
+ * v19-35~229: 📚 기출 분석 + 🎯 시험 대비 — 기준을 «수학비서 기출 DB»로 (docs/exam_prep_contract.md §8)
  * 원장 결정 2026-09-23: 「단원·유형 기준은 수학비서. 이미지 넣어도 된다. 매쓰플랫 접속은 새벽에만. 옥길중부터」
  *
  *  자료 세 겹

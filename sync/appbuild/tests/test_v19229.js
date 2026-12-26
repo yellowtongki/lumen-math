@@ -1,0 +1,62 @@
+#!/usr/bin/env node
+/* 학원앱 v19-229 검사 — 🔐 이 기기 자동 잠금 끄기 · 쓰는 동안은 유지 · 외부망 차단
+ *   실행: NODE_PATH=/opt/node-tools/node_modules node sync/appbuild/tests/test_v19229.js lumen_v19-229.html */
+const { chromium } = require('playwright'); const path = require('path'); const fs = require('fs');
+const FILE = path.resolve(process.argv[2] || 'lumen_v19-229.html');
+let pass = 0, fail = 0;
+const t = (name, ok, info) => { ok ? pass++ : fail++; console.log((ok ? '✅' : '❌') + ' ' + name + (ok ? '' : ('  ← ' + (info === undefined ? '' : String(info).slice(0, 300))))); };
+(async () => {
+  const br = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+  const ctx = await br.newContext({ viewport: { width: 1400, height: 900 } });
+  await ctx.route(/^https?:\/\//, (r) => r.request().url() === 'http://lumen.test/app.html' ? r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: fs.readFileSync(FILE) }) : r.abort());
+  const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', (e) => errs.push(String(e.message)));
+  const open = async (p) => { await p.goto('http://lumen.test/app.html', { waitUntil: 'load' }); await p.waitForTimeout(2500); };
+  const shown = (p) => p.evaluate(() => getComputedStyle(document.getElementById('login-overlay')).display !== 'none');
+  await pg.addInitScript(() => { try { if (!localStorage.getItem('lumen_pw_hash')) localStorage.setItem('lumen_pw_hash', (function (pw) { let h = 0; for (let i = 0; i < pw.length; i++) { h = ((h << 5) - h) + pw.charCodeAt(i); h |= 0; } return 'lumen_' + Math.abs(h).toString(36) + '_' + pw.length; })('test1234')); } catch (e) {} });
+  await open(pg);
+  t('처음 열면 비밀번호를 묻는다', await shown(pg));
+  await pg.fill('#login-pw', 'test1234'); await pg.click('#login-btn'); await pg.waitForTimeout(1500);
+  t('비밀번호를 넣으면 열린다', !(await shown(pg)));
+  let o = await pg.evaluate(() => {
+    const out = {};
+    sessionStorage.setItem(LOGIN_SESSION_KEY, JSON.stringify({ expires: Date.now() + 1000 })); LK7.last = 0;
+    document.dispatchEvent(new Event('keydown'));
+    out.left = JSON.parse(sessionStorage.getItem(LOGIN_SESSION_KEY)).expires - Date.now();
+    out.timer = !!_loginActivityTimer; out.keep = localStorage.getItem('lumen_login_keep');
+    out.card = rLevelMgr(); return out; });
+  t('쓰는 동안 만료 시각이 30분 뒤로 밀린다', o.left > 29 * 60000, o.left);
+  t('보통 기기는 30분 타이머가 돈다', o.timer);
+  t('보통 기기는 «계속 로그인» 표시를 남기지 않는다', o.keep === null, o.keep);
+  t('설정에 «이 기기 자동 잠금» 칸이 비밀번호 칸 앞에 있다', o.card.indexOf('lk7-card') > 0 && o.card.indexOf('lk7-card') < o.card.indexOf('🔐 앱 비밀번호 변경'));
+  t('보통 기기 칸에는 «끄기» 단추', /이 기기는 자동 잠금 끄기/.test(o.card));
+  await pg.reload({ waitUntil: 'load' }); await pg.waitForTimeout(2500);
+  t('쓰던 중 새로고침해도 다시 묻지 않는다', !(await shown(pg)));
+  o = await pg.evaluate(() => { sessionStorage.setItem(LOGIN_SESSION_KEY, JSON.stringify({ expires: Date.now() - 1000 })); return isLoggedIn(); });
+  await pg.reload({ waitUntil: 'load' }); await pg.waitForTimeout(2500);
+  t('보통 기기: 30분 넘게 둔 뒤에는 다시 묻는다', o === false && (await shown(pg)));
+  await pg.fill('#login-pw', 'test1234'); await pg.click('#login-btn'); await pg.waitForTimeout(1200);
+  o = await pg.evaluate(() => { const d = document.createElement('div'); d.innerHTML = lk7Card(); document.body.appendChild(d); lk7Set(true);
+    return { key: localStorage.getItem('lumen_nolock_device'), keep: localStorage.getItem('lumen_login_keep'), timer: !!_loginActivityTimer, txt: document.getElementById('lk7-card').innerText }; });
+  t('«끄기»를 누르면 이 기기 표시가 남는다', o.key === '1' && o.keep === '1', JSON.stringify(o));
+  t('끈 기기는 30분 타이머가 돌지 않는다', o.timer === false);
+  t('칸이 «꺼짐»으로 바뀌고 되돌리는 단추가 나온다', /꺼짐/.test(o.txt) && /다시 30분 뒤 잠기게 하기/.test(o.txt), o.txt);
+  await pg.evaluate(() => sessionStorage.setItem(LOGIN_SESSION_KEY, JSON.stringify({ expires: Date.now() - 1000 })));
+  await pg.reload({ waitUntil: 'load' }); await pg.waitForTimeout(2500);
+  t('끈 기기: 30분이 지나 새로고침해도 묻지 않는다', !(await shown(pg)));
+  const pg2 = await ctx.newPage(); await open(pg2);
+  t('끈 기기: 새 탭으로 열어도 묻지 않는다', !(await shown(pg2))); await pg2.close();
+  await pg.evaluate(() => logout()); await pg.waitForTimeout(300);
+  t('끈 기기도 «로그아웃»하면 잠긴다', await shown(pg));
+  await pg.reload({ waitUntil: 'load' }); await pg.waitForTimeout(2500);
+  t('로그아웃 뒤 새로고침해도 잠겨 있다', await shown(pg));
+  await pg.fill('#login-pw', 'wrong'); await pg.click('#login-btn'); await pg.waitForTimeout(800);
+  t('틀린 비밀번호로는 열리지 않는다', await shown(pg));
+  await pg.fill('#login-pw', 'test1234'); await pg.click('#login-btn'); await pg.waitForTimeout(1200);
+  o = await pg.evaluate(() => { lk7Set(false); return { key: localStorage.getItem('lumen_nolock_device'), keep: localStorage.getItem('lumen_login_keep'), timer: !!_loginActivityTimer, ok: isLoggedIn() }; });
+  t('«다시 잠기게»로 되돌리면 표시가 지워지고 타이머가 다시 돈다', o.key === null && o.keep === null && o.timer && o.ok, JSON.stringify(o));
+  const other = await br.newContext(); await other.route(/^https?:\/\//, (r) => r.request().url() === 'http://lumen.test/app.html' ? r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: fs.readFileSync(FILE) }) : r.abort());
+  const pg3 = await other.newPage(); await pg3.addInitScript(() => { try { localStorage.setItem('lumen_pw_hash', 'lumen_x_8'); } catch (e) {} }); await open(pg3);
+  t('다른 기기(다른 브라우저)는 영향 없이 비밀번호를 묻는다', await shown(pg3));
+  t('오류 없음', errs.length === 0, errs.join(' | '));
+  console.log('\n' + pass + ' 통과 / ' + fail + ' 실패'); await br.close(); process.exit(fail ? 1 : 0);
+})();
