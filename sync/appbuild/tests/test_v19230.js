@@ -1,0 +1,75 @@
+#!/usr/bin/env node
+/* 학원앱 v19-230 검사 — ⚙️ 설정 왼쪽 탭 · 자동 잠금·비밀번호를 설정 → 보안으로 · 칸이 하나도 빠지지 않는지 · 외부망 차단
+ *   실행: NODE_PATH=/opt/node-tools/node_modules node sync/appbuild/tests/test_v19230.js lumen_v19-230.html   (SHOT=폴더 이면 화면 그림) */
+const { chromium } = require('playwright'); const path = require('path'); const fs = require('fs');
+const FILE = path.resolve(process.argv[2] || 'lumen_v19-230.html');
+let pass = 0, fail = 0;
+const t = (name, ok, info) => { ok ? pass++ : fail++; console.log((ok ? '✅' : '❌') + ' ' + name + (ok ? '' : ('  ← ' + (info === undefined ? '' : String(info).slice(0, 400))))); };
+(async () => {
+  const br = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+  const ctx = await br.newContext({ viewport: { width: 1400, height: 900 } });
+  await ctx.route(/^https?:\/\//, (r) => r.request().url() === 'http://lumen.test/app.html' ? r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: fs.readFileSync(FILE) }) : r.abort());
+  const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', (e) => errs.push(String(e.message)));
+  await pg.goto('http://lumen.test/app.html', { waitUntil: 'load' }); await pg.waitForTimeout(2500);
+  await pg.evaluate(() => { document.getElementById('login-overlay').style.display = 'none'; localStorage.removeItem('lumen_settings_tab'); ST30.tab = ''; go('settings'); });
+  await pg.waitForTimeout(600);
+  const o = await pg.evaluate(() => {
+    const out = {}; const mk = (html) => { const d = document.createElement('div'); d.innerHTML = html; return d; };
+    const ids = (d) => [...d.querySelectorAll('[id]')].map((e) => e.id).sort();
+    const ctl = (d) => d.querySelectorAll('input,textarea,select,button').length;
+    const base = mk(st30BaseSettings()), now = mk(rSettings());
+    const bi = ids(base), ni = ids(now);
+    out.missing = bi.filter((x) => ni.indexOf(x) < 0); out.dup = ni.filter((x, i) => ni.indexOf(x) !== i);
+    out.baseCtl = ctl(base); out.nowCtl = ctl(now) - now.querySelectorAll('.st30-tab').length;
+    out.baseTxt = base.textContent.replace(/\s+/g, '').length; out.nowTxt = [...now.querySelectorAll('.st30-sec')].map((e) => e.textContent.replace(/\s+/g, '').length).reduce((a, b) => a + b, 0);
+    out.tabs = [...document.querySelectorAll('.st30-tab')].map((b) => b.innerText.replace(/\s+/g, ' ').trim());
+    out.panes = {}; document.querySelectorAll('[data-st30-pane]').forEach((p) => { out.panes[p.getAttribute('data-st30-pane')] = [...p.querySelectorAll('.st30-sec')].map((s) => s.textContent.replace(/\s+/g, ' ').trim().slice(0, 14)); });
+    out.visible = [...document.querySelectorAll('[data-st30-pane]')].filter((p) => getComputedStyle(p).display !== 'none').map((p) => p.getAttribute('data-st30-pane'));
+    const nav = document.querySelector('.st30-nav').getBoundingClientRect(), body = document.querySelector('.st30-body').getBoundingClientRect();
+    out.left = nav.right <= body.left + 1 && nav.width < 220; return out; });
+  t('탭 여섯 개(기타 없음)', o.tabs.length === 6 && !o.panes.etc, JSON.stringify(o.tabs) + JSON.stringify(o.panes.etc));
+  t('탭이 왼쪽 세로 줄에 있다', o.left);
+  t('처음에는 «백업·파일»이 열려 있다', o.visible.join() === 'backup', o.visible);
+  t('원래 있던 칸의 id 가 하나도 빠지지 않았다', o.missing.length === 0, o.missing);
+  t('id 가 겹치지 않는다', o.dup.length === 0, o.dup);
+  t('입력 칸·단추 수가 원래 + 보안 칸만큼', o.nowCtl >= o.baseCtl + 5 && o.nowCtl <= o.baseCtl + 8, o.baseCtl + ' → ' + o.nowCtl);
+  t('글이 사라지지 않았다(원래 글자 수 이상)', o.nowTxt >= o.baseTxt, o.baseTxt + ' → ' + o.nowTxt);
+  const P = o.panes, has = (k, w) => (P[k] || []).some((x) => x.indexOf(w) >= 0);
+  t('백업·파일: 데이터 백업 · 버전 메모장 · 다운로드 폴더 · 월간 리포트', has('backup', '데이터 백업') && has('backup', '버전 메모장') && has('backup', '다운로드 폴더') && has('backup', '월간 리포트 생성') && P.backup.length === 4, JSON.stringify(P.backup));
+  t('학원 기본: 학원 정보 · 반 관리 · 학교 목록 · 시험 종류', has('school', '학원 정보') && has('school', '반(그룹)') && has('school', '학교 목록') && has('school', '시험 종류') && P.school.length === 4, JSON.stringify(P.school));
+  t('플래너·숙제: 채점 기준 · 코멘트 · 숙제 체크 · 녹음 그리드', has('plan', '플래너 채점') && has('plan', '플래너 선생님') && has('plan', '숙제 체크') && has('plan', '녹음 그리드') && P.plan.length === 4, JSON.stringify(P.plan));
+  t('AI 문장: 프롬프트 3종', (P.prompt || []).length === 3, JSON.stringify(P.prompt));
+  t('열쇠·연결: 서버 열쇠 · API 키 · GitHub 토큰', has('keys', '서버 열쇠') && has('keys', 'API 키') && has('keys', 'GitHub 토큰') && P.keys.length === 3, JSON.stringify(P.keys));
+  t('보안: 자동 잠금 · 비밀번호 변경', has('sec', '이 기기 자동 잠금') && has('sec', '앱 비밀번호') && P.sec.length === 2, JSON.stringify(P.sec));
+  if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT + '/set_backup.png' });
+  await pg.click('[data-st30-tab="sec"]'); await pg.waitForTimeout(200);
+  let s = await pg.evaluate(() => ({ vis: [...document.querySelectorAll('[data-st30-pane]')].filter((p) => getComputedStyle(p).display !== 'none').map((p) => p.getAttribute('data-st30-pane')).join(), on: document.querySelector('.st30-tab.on').getAttribute('data-st30-tab'), saved: localStorage.getItem('lumen_settings_tab'),
+    lock: !!document.querySelector('#lk7-card') && document.querySelector('#lk7-card').offsetHeight > 0, pw: !!document.getElementById('pw-old') && document.getElementById('pw-old').offsetHeight > 0, logout: /로그아웃/.test(document.querySelector('[data-st30-pane="sec"]').innerText) }));
+  t('«보안»을 누르면 그 묶음만 보인다', s.vis === 'sec' && s.on === 'sec', JSON.stringify(s));
+  t('보안 탭에 자동 잠금 · 비밀번호 칸 · 로그아웃이 보인다', s.lock && s.pw && s.logout, JSON.stringify(s));
+  t('고른 탭을 기억한다', s.saved === 'sec');
+  if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT + '/set_sec.png' });
+  await pg.click('#lk7-card button'); await pg.waitForTimeout(200);
+  s = await pg.evaluate(() => ({ key: localStorage.getItem('lumen_nolock_device'), txt: document.getElementById('lk7-card').innerText, vis: getComputedStyle(document.querySelector('[data-st30-pane="sec"]')).display }));
+  t('설정에서 «자동 잠금 끄기»가 동작한다', s.key === '1' && /꺼짐/.test(s.txt) && s.vis !== 'none', JSON.stringify(s));
+  await pg.click('#lk7-card button'); await pg.waitForTimeout(200);
+  t('다시 켜기도 동작한다', (await pg.evaluate(() => localStorage.getItem('lumen_nolock_device'))) === null);
+  await pg.evaluate(() => { go('home'); }); await pg.waitForTimeout(300); await pg.evaluate(() => { go('settings'); }); await pg.waitForTimeout(400);
+  t('다른 화면에 다녀와도 보던 탭(보안)이 열린다', (await pg.evaluate(() => document.querySelector('.st30-tab.on').getAttribute('data-st30-tab'))) === 'sec');
+  await pg.click('[data-st30-tab="school"]'); await pg.waitForTimeout(200);
+  s = await pg.evaluate(() => { const before = document.querySelectorAll('.st30-tab').length; const inp = [...document.querySelectorAll('[data-st30-pane="school"] input')].filter((e) => e.offsetHeight > 0).length; return { before, inp }; });
+  t('학원 기본 탭의 입력 칸이 보인다', s.inp >= 2, JSON.stringify(s));
+  if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT + '/set_school.png' });
+  s = await pg.evaluate(() => { const h = rLevelMgr(); return { lock: h.indexOf('lk7-card') >= 0, pw: h.indexOf('id="pw-old"') >= 0, note: h.indexOf('설정 → 🔐 보안') >= 0, len: h.length, base: lk7BaseLevelMgr().length }; });
+  t('레벨관리에서 자동 잠금·비밀번호 칸이 빠지고 안내 한 줄이 남는다', !s.lock && !s.pw && s.note, JSON.stringify(s));
+  t('레벨관리의 나머지는 그대로(비밀번호 칸만큼만 줄어듦)', s.base - s.len > 500 && s.base - s.len < 3500, s.base + ' → ' + s.len);
+  await pg.evaluate(() => { go('leveldb'); }); await pg.waitForTimeout(400);
+  await pg.click('text=설정 열기'); await pg.waitForTimeout(500);
+  t('레벨관리의 «설정 열기» → 설정의 보안 탭', (await pg.evaluate(() => VIEW + '/' + (document.querySelector('.st30-tab.on') || {getAttribute(){}}).getAttribute('data-st30-tab'))) === 'settings/sec');
+  await pg.setViewportSize({ width: 420, height: 800 }); await pg.evaluate(() => { go('settings'); }); await pg.waitForTimeout(500);
+  s = await pg.evaluate(() => { const nav = document.querySelector('.st30-nav'); if (!nav) return { none: true }; const a = nav.children[0].getBoundingClientRect(), b = nav.children[1].getBoundingClientRect(); return { row: Math.abs(a.top - b.top) < 4, over: document.documentElement.scrollWidth > window.innerWidth + 2 }; });
+  t('폰 폭에서는 탭이 가로 한 줄(화면이 옆으로 넘치지 않음)', s.row && !s.over, JSON.stringify(s));
+  if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT + '/set_phone.png' });
+  t('오류 없음', errs.length === 0, errs.join(' | '));
+  console.log('\n' + pass + ' 통과 / ' + fail + ' 실패'); await br.close(); process.exit(fail ? 1 : 0);
+})();
