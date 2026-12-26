@@ -53,3 +53,39 @@ POST /student-worksheet  { worksheetIdList: [87729474, ...], studentIdList: ['I2
 배열이 아니라 최상위 노드 하나이고, 그 `children` 만 훑고 있었다.
 그래서 `--folder "작업공간"` 이 「폴더가 없습니다」로 죽었다. 노드 하나면 그 자신부터
 보도록 고쳤다.
+
+## 2026-12-26 — 수학비서 «기출 DB» 에서 바로 문제지를 만들어 올리기
+
+「내 문제지」에 없는 학교 기출은 **나만의 DB(기출)에서 문제지를 새로 만들어** 올린다.
+
+```bash
+# ① 기출 찾기 — 학교 이름으로 DB 검색
+GET /bms/api/v1/mydbs/search-tree?keyword=소래        → dbId
+GET /bms/api/v1/mydbs/<dbId>                          → 제목·문항수 확인
+
+# ② 그 DB 의 문항(cell) 목록  ★ curriculumId 와 groupBy 를 꼭 준다 (없으면 400)
+GET /bms/api/v1/mydbs/<dbId>/cells?curriculumId=2&groupBy=page&minDifficulty=1&maxDifficulty=9&limit=100
+
+# ③ 빈 문제지 만들기 (작업공간 폴더 = 53047)
+POST /bms/api/v1/my-papers  { "title":"...", "folderId":53047, "category":"paper" }
+
+# ④ 문항 담기 — ★ 몸통은 이 모양만 받는다. 번호 순서대로 «한 개씩» 보낸다
+POST /bms/api/v1/my-papers/cells  { "paperIds":[<paperId>], "cellIds":[<cellId>] }
+```
+
+- `/mydbs/<dbId>/select` · `/select-all` 은 **직접 올린 PDF(acquisitionType=UPLOAD) 전용**이다.
+  구매한 기출(PURCHASE)은 늘 빈 목록을 주니 ②번 `cells` 를 쓴다.
+- 이렇게 만든 문제지는 **교육과정이 아직 비어 있어** `GET /my-papers/<id>/cells?limit=48` 가 400 이 난다.
+  `sync/mypaper_to_mathflat.js` 와 `sync/mf_answerkey.js` 둘 다 **400 이면 `&curriculumId=2`(2022개정) →
+  `1`(2015개정) 순으로 한 번씩 더 물어보도록** 고쳐 두었다.
+- 학습지 디자인의 **개념명(단원명) 표기는 끈다** — 2026-12-03 원장 지시에 맞춰 도구 기본값을 바꿨다.
+
+### 이날 만든 것
+
+| 수학비서 기출 DB | 수학비서 문제지 | 매쓰플랫 학습지 | 문항 |
+|---|---|---|---|
+| 761328 「내신 2025년 경기 시흥시 소래고 고1 공통 1학기 중간 공통수학1」 | 2388896 | **88432696** | 21 |
+
+- 번호 1~21 순서 일치 · 정답 21개 전부 들어감 · 매쓰플랫 자동채점 20 (객관식 아닌 1문항 때문에
+  「자동채점 학습지」 배지는 안 붙는다) · 나머지는 정답 대장 `mf_wsans_88432696` 으로 학생앱이 채점
+- 중3 한 명에게 배정

@@ -235,8 +235,18 @@ function findFolder(nodes, name) {
 /* cells 응답의 Set-Cookie(Cloud-CDN-Cookie)가 문항 이미지를 여는 열쇠 */
 async function msCells(id) {
   const cells = []; let cursor = '';
+  /* 교육과정이 아직 정해지지 않은 문제지(기출 DB 에서 방금 담은 것)는 curriculumId 를
+   * 주지 않으면 400 이 난다 → 2(2022개정) → 1(2015개정) 순으로 한 번씩 더 물어본다 */
+  let curr = '';
   for (let i = 0; i < 40; i++) {
-    const r = await msFetch(`${MS_API}/bms/api/v1/my-papers/${id}/cells?limit=48${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`);
+    const url = (c) => `${MS_API}/bms/api/v1/my-papers/${id}/cells?limit=48${c ? `&curriculumId=${c}` : ''}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`;
+    let r = await msFetch(url(curr));
+    if (!r.ok && !curr) {
+      for (const c of [2, 1]) {
+        r = await msFetch(url(c));
+        if (r.ok) { curr = c; log(`  교육과정을 ${c === 2 ? '2022' : '2015'}개정으로 보고 문항을 읽습니다`); break; }
+      }
+    }
     const sc = r.headers.getSetCookie ? r.headers.getSetCookie() : [r.headers.get('set-cookie')].filter(Boolean);
     const hit = (sc || []).find((c) => c && c.includes('Cloud-CDN-Cookie'));
     if (hit) MS_CDN_COOKIE = hit.split(';')[0];
@@ -826,7 +836,7 @@ async function runPart(part, cur, title, workDir, made) {
         conceptIdList: [], littleChapterConceptIdList: [],
         assignStudentIdList: [], shareScope: 'ACADEMY', writer: '루멘수학',
         layoutType: 0, layoutColor: 'BLUE', partitionType: 0,
-        wrongAnswerNoteFlag: false, conceptNameFlag: true, answerRateFlag: false,
+        wrongAnswerNoteFlag: false, conceptNameFlag: false, answerRateFlag: false,  /* 단원명 줄은 끈다 (2026-12-03 원장 지시) */
         relationWorkbookFlag: false, includeProblemFlag: false, conceptSortType: 'CHAPTER',
         schoolType: cur.schoolType, revision: cur.rev, grade: cur.grade,
         problemPadding: 60, pdfDateType: 'TODAY', pdfDate: null,
@@ -915,7 +925,7 @@ async function makeOneWorksheet(preps, cur, title, made) {
         conceptIdList: [], littleChapterConceptIdList: [],
         assignStudentIdList: [], shareScope: 'ACADEMY', writer: '루멘수학',
         layoutType: 0, layoutColor: 'BLUE', partitionType: 0,
-        wrongAnswerNoteFlag: false, conceptNameFlag: true, answerRateFlag: false,
+        wrongAnswerNoteFlag: false, conceptNameFlag: false, answerRateFlag: false,  /* 단원명 줄은 끈다 (2026-12-03 원장 지시) */
         relationWorkbookFlag: false, includeProblemFlag: false, conceptSortType: 'CHAPTER',
         schoolType: cur.schoolType, revision: cur.rev, grade: cur.grade,
         problemPadding: 60, pdfDateType: 'TODAY', pdfDate: null,

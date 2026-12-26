@@ -92,8 +92,18 @@ async function kvSet(key, value) {
 /* ── 수학비서 문항 ── */
 async function msCells(paperId) {
   const cells = []; let cursor = '';
+  /* 교육과정이 아직 정해지지 않은 문제지(기출 DB 에서 방금 담은 것)는 curriculumId 를
+   * 주지 않으면 400 이 난다 → 2(2022개정) → 1(2015개정) 순으로 한 번씩 더 물어본다 */
+  let curr = '';
   for (let i = 0; i < 40; i++) {
-    const j = await msGet(`/bms/api/v1/my-papers/${paperId}/cells?limit=48${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`);
+    const path = (c) => `/bms/api/v1/my-papers/${paperId}/cells?limit=48${c ? `&curriculumId=${c}` : ''}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`;
+    let j = null;
+    try { j = await msGet(path(curr)); }
+    catch (e) {
+      if (curr) throw e;
+      for (const c of [2, 1]) { try { j = await msGet(path(c)); curr = c; break; } catch (e2) {} }
+      if (!j) throw e;
+    }
     const d = j.data || {};
     (d.cells || []).forEach((c) => cells.push(c));
     (d.pages || []).forEach((pg) => (pg.cells || []).forEach((c) => cells.push(c)));
