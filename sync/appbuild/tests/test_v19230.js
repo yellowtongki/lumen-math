@@ -25,10 +25,15 @@ const t = (name, ok, info) => { ok ? pass++ : fail++; console.log((ok ? '✅' : 
     out.tabs = [...document.querySelectorAll('.st30-tab')].map((b) => b.innerText.replace(/\s+/g, ' ').trim());
     out.panes = {}; document.querySelectorAll('[data-st30-pane]').forEach((p) => { out.panes[p.getAttribute('data-st30-pane')] = [...p.querySelectorAll('.st30-sec')].map((s) => s.textContent.replace(/\s+/g, ' ').trim().slice(0, 14)); });
     out.visible = [...document.querySelectorAll('[data-st30-pane]')].filter((p) => getComputedStyle(p).display !== 'none').map((p) => p.getAttribute('data-st30-pane'));
-    const nav = document.querySelector('.st30-nav').getBoundingClientRect(), body = document.querySelector('.st30-body').getBoundingClientRect();
-    out.left = nav.right <= body.left + 1 && nav.width < 220; return out; });
+    const navEl = document.querySelector('.st30-left'), nav = navEl ? navEl.getBoundingClientRect() : null, body = document.querySelector('.st30-body').getBoundingClientRect();
+    const bg = (() => { let e = navEl; while (e) { const c = getComputedStyle(e).backgroundColor, m = c.match(/\d+/g); if (m && (m.length < 4 || +m[3] > 0.5)) return m.slice(0, 3).map(Number); e = e.parentElement; } return null; })();
+    out.left = !!nav && nav.right <= body.left + 1 && nav.height > 200; out.dark = !!bg && bg[0] + bg[1] + bg[2] < 200; out.bg = bg;
+    out.noInner = !document.querySelector('.st30-nav'); out.head = navEl ? /설정/.test(navEl.parentElement.innerText.split('\n').slice(0, 4).join(' ')) : false;
+    out.common = navEl ? /공용 메뉴/.test(navEl.parentElement.innerText) : false; return out; });
   t('탭 여섯 개(기타 없음)', o.tabs.length === 6 && !o.panes.etc, JSON.stringify(o.tabs) + JSON.stringify(o.panes.etc));
-  t('탭이 왼쪽 세로 줄에 있다', o.left);
+  t('탭이 왼쪽 남색 칸에 있다(내용의 왼쪽 · 어두운 바탕)', o.left && o.dark, JSON.stringify(o.bg));
+  t('내용 쪽에는 탭 줄이 따로 없다', o.noInner);
+  t('왼쪽 칸에 «설정» 이름과 «공용 메뉴»가 그대로 있다', o.head && o.common);
   t('처음에는 «백업·파일»이 열려 있다', o.visible.join() === 'backup', o.visible);
   t('원래 있던 칸의 id 가 하나도 빠지지 않았다', o.missing.length === 0, o.missing);
   t('id 가 겹치지 않는다', o.dup.length === 0, o.dup);
@@ -68,7 +73,7 @@ const t = (name, ok, info) => { ok ? pass++ : fail++; console.log((ok ? '✅' : 
   t('레벨관리의 «설정 열기» → 설정의 보안 탭', (await pg.evaluate(() => VIEW + '/' + (document.querySelector('.st30-tab.on') || {getAttribute(){}}).getAttribute('data-st30-tab'))) === 'settings/sec');
   await pg.setViewportSize({ width: 420, height: 800 }); await pg.evaluate(() => { go('settings'); }); await pg.waitForTimeout(500);
   s = await pg.evaluate(() => { const nav = document.querySelector('.st30-nav'); if (!nav) return { none: true }; const a = nav.children[0].getBoundingClientRect(), b = nav.children[1].getBoundingClientRect(); return { row: Math.abs(a.top - b.top) < 4, over: document.documentElement.scrollWidth > window.innerWidth + 2 }; });
-  t('폰 폭에서는 탭이 가로 한 줄(화면이 옆으로 넘치지 않음)', s.row && !s.over, JSON.stringify(s));
+  t('폰 폭에서는 탭이 내용 위 가로 한 줄(화면이 옆으로 넘치지 않음)', s.row && !s.over, JSON.stringify(s));
   if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT + '/set_phone.png' });
   t('오류 없음', errs.length === 0, errs.join(' | '));
   console.log('\n' + pass + ' 통과 / ' + fail + ' 실패'); await br.close(); process.exit(fail ? 1 : 0);

@@ -58,28 +58,54 @@ rLevelMgr = function(){
   return p.rest + '<div style="background:#f8fafc;border-radius:14px;border:1.5px dashed #cbd5e1;padding:14px 16px;margin-bottom:12px;font-size:12px;color:#475569;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:200px">🔐 <b>비밀번호 변경 · 자동 잠금 · 로그아웃</b>은 <b>⚙️ 설정 → 🔐 보안</b>으로 옮겼습니다.</span><button onclick="st30Tab(\'sec\');go(\'settings\')" style="padding:8px 14px;background:#0d2240;color:#fff;border:none;border-radius:10px;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit">설정 열기</button></div>';
 };
 var st30BaseSettings = rSettings;
+function st30Model(h){   /* 설정 화면 글 → { cats:[보이는 묶음], by:{묶음:글}, n:{묶음:칸 수}, cur:열린 묶음 } */
+  var secs = st30Split(h), by = {}, n = {}, i, k, pw = null, list = {};
+  try { pw = st30PwCard(String(lk7BaseLevelMgr())); } catch (e) {}
+  var extra = document.createElement('div'); extra.innerHTML = lk7Card() + (pw ? pw.card : '');
+  for (i = 0; i < extra.children.length; i++) secs.push([extra.children[i]]);
+  if (!secs.length) return null;
+  /* 묶음 안에서는 탭에 적은 순서대로(학원 정보 → 반 → 학교 → 시험 종류 …) */
+  for (i = 0; i < secs.length; i++) { var tx = st30Txt(secs[i][0]); k = st30Cat(tx);
+    (list[k] = list[k] || []).push({ r: st30Rank(k, tx), i: i, h: '<div class="st30-sec">' + secs[i].map(function(e){ return e.outerHTML; }).join('') + '</div>' }); }
+  for (k in list) { list[k].sort(function(a, b){ return a.r - b.r || a.i - b.i; }); by[k] = list[k].map(function(x){ return x.h; }).join(''); n[k] = list[k].length; }
+  var cats = ST30.cats.filter(function(c){ return by[c.k]; });
+  return { cats: cats, by: by, n: n, cur: by[ST30.tab] ? ST30.tab : cats[0].k };
+}
+function st30Tabs(M){
+  var o = '';
+  M.cats.forEach(function(c){ o += '<button type="button" role="tab" class="st30-tab' + (c.k === M.cur ? ' on' : '') + '" aria-selected="' + (c.k === M.cur) + '" data-st30-tab="' + c.k + '" onclick="st30Tab(\'' + c.k + '\')"><span>' + c.i + '</span><span>' + c.t + '</span><span class="c">' + M.n[c.k] + '</span></button>'; });
+  return o;
+}
+function st30LeftOn(){ try { return typeof perViewLeftNav === 'function' && typeof l3LeftHead === 'function' && isDesktop(); } catch (e) { return false; } }
+function st30Left(){   /* 컴퓨터 화면: 탭을 왼쪽 남색 칸(화면 이름 아래)에 둔다 — 원장 「왼쪽 파란색 빈공간 탭에 넣어라」 */
+  var M = st30Model(String(st30BaseSettings()));
+  var h = '<style>.st30-left{display:flex;flex-direction:column;gap:6px;margin:4px 10px 12px}'
+    + '.st30-left .st30-tab{display:flex;align-items:center;gap:9px;width:100%;padding:11px 12px;background:rgba(255,255,255,.06);color:#e8eef6;border:1.5px solid rgba(255,255,255,.14);border-radius:12px;font-size:14px;font-weight:800;cursor:pointer;font-family:inherit;text-align:left}'
+    + '.st30-left .st30-tab:hover{background:rgba(255,255,255,.12)}.st30-left .st30-tab .c{margin-left:auto;font-size:11.5px;font-weight:700;color:rgba(232,238,246,.6)}'
+    + '.st30-left .st30-tab.on{background:#1d6fe8;border-color:#1d6fe8;color:#fff}.st30-left .st30-tab.on .c{color:rgba(255,255,255,.85)}'
+    + '.st30-left .st30-tab:focus-visible{outline:3px solid #fdc108;outline-offset:2px}</style>';
+  h += l3LeftHead('settings');
+  if (M) h += '<div class="l3-sec">설정 묶음</div><div class="st30-left" role="tablist" aria-label="설정 묶음">' + st30Tabs(M) + '</div>';
+  return h + (typeof l3CommonFold === 'function' ? l3CommonFold() : '');
+}
+if (typeof perViewLeftNav === 'function'){
+  perViewLeftNav = (function(o){ return function(v){
+    if (v === 'settings' && st30LeftOn()) { try { return st30Left(); } catch (e) {} }
+    return o.apply(this, arguments);
+  }; })(perViewLeftNav);
+}
 rSettings = function(){
   var h = st30BaseSettings.apply(this, arguments); if (typeof h !== 'string') return h;
   try {
-    var secs = st30Split(h), by = {}, n = {}, i, k, pw = null;
-    try { pw = st30PwCard(String(lk7BaseLevelMgr())); } catch (e) {}
-    var extra = document.createElement('div'); extra.innerHTML = lk7Card() + (pw ? pw.card : '');
-    for (i = 0; i < extra.children.length; i++) secs.push([extra.children[i]]);
-    if (!secs.length) return h;
-    var list = {};   /* 묶음 안에서는 탭에 적은 순서대로(학원 정보 → 반 → 학교 → 시험 종류 …) */
-    for (i = 0; i < secs.length; i++) { var tx = st30Txt(secs[i][0]); k = st30Cat(tx);
-      (list[k] = list[k] || []).push({ r: st30Rank(k, tx), i: i, h: '<div class="st30-sec">' + secs[i].map(function(e){ return e.outerHTML; }).join('') + '</div>' }); }
-    for (k in list) { list[k].sort(function(a, b){ return a.r - b.r || a.i - b.i; }); by[k] = list[k].map(function(x){ return x.h; }).join(''); n[k] = list[k].length; }
-    var cats = ST30.cats.filter(function(c){ return by[c.k]; }), cur = by[ST30.tab] ? ST30.tab : cats[0].k;
+    var M = st30Model(h); if (!M) return h;
+    var left = st30LeftOn();
     var o = '<style>.st30{display:flex;gap:16px;align-items:flex-start}.st30-nav{flex:0 0 168px;position:sticky;top:8px;display:flex;flex-direction:column;gap:6px}'
-      + '.st30-tab{display:flex;align-items:center;gap:8px;width:100%;padding:11px 12px;background:#fff;color:#334155;border:1.5px solid #e2e8f0;border-radius:12px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;text-align:left}'
-      + '.st30-tab .c{margin-left:auto;font-size:11px;font-weight:700;color:#94a3b8}.st30-tab.on{background:#0d2240;color:#fff;border-color:#0d2240}.st30-tab.on .c{color:#cbd5e1}'
+      + '.st30-nav .st30-tab{display:flex;align-items:center;gap:8px;width:100%;padding:11px 12px;background:#fff;color:#334155;border:1.5px solid #e2e8f0;border-radius:12px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;text-align:left}'
+      + '.st30-nav .st30-tab .c{margin-left:auto;font-size:11px;font-weight:700;color:#94a3b8}.st30-nav .st30-tab.on{background:#0d2240;color:#fff;border-color:#0d2240}.st30-nav .st30-tab.on .c{color:#cbd5e1}'
       + '.st30-body{flex:1;min-width:0}.st30-sec{margin-bottom:18px}.st30-h{font-size:15px;font-weight:900;color:#0d2240;margin:2px 0 12px}'
-      + '@media(max-width:760px){.st30{display:block}.st30-nav{position:static;flex-direction:row;overflow-x:auto;margin-bottom:12px;padding-bottom:4px}.st30-tab{width:auto;white-space:nowrap;flex:0 0 auto}.st30-tab .c{margin-left:4px}}</style>';
-    o += '<div class="st30"><div class="st30-nav" role="tablist" aria-label="설정 묶음">';
-    cats.forEach(function(c){ o += '<button type="button" role="tab" class="st30-tab' + (c.k === cur ? ' on' : '') + '" aria-selected="' + (c.k === cur) + '" data-st30-tab="' + c.k + '" onclick="st30Tab(\'' + c.k + '\')"><span>' + c.i + '</span><span>' + c.t + '</span><span class="c">' + n[c.k] + '</span></button>'; });
-    o += '</div><div class="st30-body">';
-    cats.forEach(function(c){ o += '<div data-st30-pane="' + c.k + '"' + (c.k === cur ? '' : ' style="display:none"') + '><div class="st30-h">' + c.i + ' ' + c.t + '</div>' + by[c.k] + '</div>'; });
+      + '@media(max-width:760px){.st30{display:block}.st30-nav{position:static;flex-direction:row;overflow-x:auto;margin-bottom:12px;padding-bottom:4px}.st30-nav .st30-tab{width:auto;white-space:nowrap;flex:0 0 auto}.st30-nav .st30-tab .c{margin-left:4px}}</style>';
+    o += '<div class="st30">' + (left ? '' : '<div class="st30-nav" role="tablist" aria-label="설정 묶음">' + st30Tabs(M) + '</div>') + '<div class="st30-body">';
+    M.cats.forEach(function(c){ o += '<div data-st30-pane="' + c.k + '"' + (c.k === M.cur ? '' : ' style="display:none"') + '><div class="st30-h">' + c.i + ' ' + c.t + '</div>' + M.by[c.k] + '</div>'; });
     return o + '</div></div>';
   } catch (e) { return h; }   /* 나누다 문제가 생기면 예전 화면 그대로 */
 };
