@@ -442,7 +442,7 @@ let _syncTimer = null;
 let _lastSyncAt = null;
 let _pendingKeys = new Set();
 // v18-36: 진단 팝업 등에서 쓰는 버전 표기 — 한 곳만 고치면 되도록 상수화
-var APP_VER = 'v19-226';
+var APP_VER = 'v19-228';
 window.APP_VER = APP_VER;
 /* ★ v18-90: 화면에 보이는 버전 글자를 APP_VER 하나에서만 가져온다.
  * 예전에는 <title>과 왼쪽 사이드바에 버전을 손으로 적어 두었는데, 새 버전 파일을
@@ -9099,6 +9099,8 @@ function rWsGradeDetail(sh){
 function getDefaultVersionMemo(){
   return {
     lumen:[
+      {ver:'v19-228',date:'2026-12-24',stability:'ok',memo:'💳 <b>수강료 기준 = 결제선생</b> (원장 2026-12-24 「결제선생을 기준으로 한다」). 학생별 수강료를 앱에 적은 규칙(학년대 기본 · 형제 10% · 예외)이 아니라 <b>결제선생에서 가장 최근에 보낸 정규 청구서 금액</b>으로 본다(특강 · 교재비 · 파기된 청구서는 뺌). 다음 달 예상과 시뮬레이션도 이 금액으로 센다. 점검의 «금액 다름»은 <b>«금액 바뀜»</b>으로 — 바로 앞 청구서와 달라진 학생만 참고로 보여 주고 점검 건수에는 넣지 않는다. «⚙ 수강료 규칙» 칸은 <b>«⚙ 학생별 수강료»</b>(보기만)로 바뀌었다.'},
+      {ver:'v19-227',date:'2026-12-24',stability:'ok',memo:'💳 <b>수강료 화면 고침</b> (원장 2026-12-24 「모두 고쳐서 올리기」). ① <b>미납</b> — 파기된 청구서를 다음 달에 다시 보내 납부한 것이 계속 미납으로 남던 것을 고쳤다(같은 학생 · 같은 금액을 14일 안에 다시 보내면 재발송으로 본다). 특강 청구서와 정규 수강료는 서로 섞지 않는다. ② <b>지난 기록 보존</b> — 자료를 새로 가져와도 최근 4개월보다 앞 달은 지우지 않고 쌓아 둔다. ③ <b>청구 합계 · 수납률</b> — 파기 청구서를 두 번 세던 것을 고쳤다. ④ <b>시각</b> — 9시간 이르게 나오던 것을 한국 시각으로. 매달 1일 아침 9시 전 결제가 전달 매출로 가던 것도 바로잡았다. ⑤ «새벽 04:40 자동 수집» 문구를 지금 방식(「💳 결제선생 자료 가져오기」)으로 바꿨다.'},
       {ver:'v19-226',date:'2026-12-23',stability:'ok',memo:'📘 <b>루멘 리포트 — 학생마다 PDF 파일 하나씩</b> (원장 2026-12-23 「학생별 보고서 파일이 체크하면 통합되어서 나와서 개별로 보내기가 힘들다」). 왼쪽 칸에 초록 단추 <b>«📄 고른 n명 PDF 따로 저장»</b> — 체크한 학생마다 «루멘리포트_이름_레이스결산.pdf» 가 하나씩 내려받기 폴더에 생긴다(인쇄 창을 거치지 않음 · 한 명에 3~5초). 처음 누르면 브라우저가 «여러 파일 내려받기 허용»을 한 번 묻는다 → 허용. 보고서 위에도 «📄 PDF 파일로 저장»(지금 보는 학생 한 명). 주황 «🖨 인쇄·PDF»는 그대로 — 한 파일로 묶어 종이로 뽑을 때. 내용은 인쇄본과 같고(원장 메모·순위·결석 사유 없음) 상자가 쪽 사이에서 잘리지 않게 나눈다. PDF 는 그림으로 만들어져 글자를 긁어 복사할 수는 없다.'},
       {ver:'v19-225',date:'2026-12-23',stability:'ok',memo:'📘 <b>루멘 리포트 — 리커버리는 «날짜»로 센다</b> (원장 2026-12-23 「리커버리는 학습지 횟수로 세면 안 된다. 날짜로 세야 한다. 토요일만 진행했다 · 시도 횟수와 참여 날짜를 따로 구분하는 것도 좋다」). 앞 판은 리커버리 학습지 한 장을 한 번으로 세어, 같은 토요일에 두 장을 풀거나 다시 푼 학생은 횟수가 부풀었다. 이제 <b>같은 날은 하루</b>로 합친다(대부분 토요일 · 원장 「가끔 금요일이나 다른 요일에 진행한 학생이 있을 수 있다」 → 제목에 적힌 날짜는 요일과 상관없이 그대로 둔다)(짝 없는 학습지는 제목의 «리커버리 M/D» 날짜로, 날짜가 없으면 채점한 날 바로 앞 토요일로). <b>[칸]</b> «8일 참여 / 불린 9일 · 학습지 시도 14번 · 210문제» — 참여 날짜와 시도 횟수를 따로. <b>[리커버리 참여 상자]</b> 날짜마다 한 칸, 그날 여러 번 풀었으면 «학습지 2번 시도 · 30문제 · 75%». 양호·보통·부족도 날짜 기준(불린 날 모두 참여 = 양호). <b>[🚑 리커버리 통계]</b> 원장 「리커버리를 위한 통계도 만들어줘. 학원에서 얼마나 신경 썼나를 보여주는 거다」 → ① <b>🚑 리커버리 결산(학원 전체)</b> — 왼쪽 칸의 세 번째 보기. «이번 기간 루멘수학은 n일 동안 학생 n명을 모두 n번 따로 불렀고 맞춤 학습지 n장 n문제를 풀렸습니다»(📋 문장 복사) · 여덟 칸(연 날·부른 학생·참여·맞춤 학습지·틀린 문제 다시 풀기·푼 문제·부를 때 주간테스트·단원 처방) · 날짜별 부른 학생/참여한 학생 그래프 · 다시 풀기 분포 · 학생별 표(줄을 누르면 보고서). ② 학생 보고서의 «리커버리 참여» 상자를 <b>«🚑 리커버리 — 학원이 따로 챙긴 보충»</b>으로: 따로 부른 날·참여한 날·맞춤 학습지·다시 풀기 + 날짜별 칸 + 학원 전체 한 줄. 불참한 날은 «학습지는 만들어 두었습니다»로 남고, 결석 사유·날짜별 점수는 원장 화면에만. 안 불린 학생은 «따로 부를 일이 없었습니다» 한 줄. «다시 풀기»는 매쓰플랫 학습지 제목에 [오답]이 붙은 것을 센다.'},
       {ver:'v19-224',date:'2026-12-23',stability:'ok',memo:'📘 <b>루멘 리포트 여섯 칸 — 칸마다 «양호 · 보통 · 부족»</b> (원장 2026-12-23 「각 칸마다 양호 부족 평균 등을 바로 알 수 있게 색깔로 · 아하노트 해결 건수는 우선 삭제 · 플래너는 총 몇 번 중에 제출인지 · 리커버리는 녹색 칸으로 강조, 학원에서 그만큼 신경 써 준 것」). <b>[색]</b> 칸 위 띠와 오른쪽 위 딱지가 초록(양호)·회색(보통)·주황(부족). 인쇄에도 그대로. <b>[기준]</b> 푼 문제 = 보이는 평균(학원·학년)을 모두 넘으면 양호, 모두의 80% 아래면 부족 · 정답률 = 평균을 모두 넘으면 양호, 5%p 넘게 낮으면 부족 · 아하노트 = 한 주 1건 이상 양호, 0건 부족 · 녹음 = 매주 냈거나 한 주 2회 이상 양호 · 플래너 = 기간 날수의 70% 이상 양호, 40% 아래 부족. 평균 줄은 줄마다 ▲초록/▼주황. <b>[리커버리]</b> 불린 학생은 칸 전체가 녹색 — «🚑 리커버리 · 학원이 따로 챙긴 보충 n번 · 그중 학습지 n번 완료». <b>[플래너]</b> «26일 / 77일 중 · 34% 제출 · 평균 6점»(아직 안 끝난 달은 오늘까지 날수). <b>[아하노트]</b> «n건 해결»을 빼고 «한 주에 n건꼴».'},
@@ -9446,10 +9448,10 @@ function getDefaultVersionMemo(){
         +'맨 아래 <b>📅 수납 흐름</b>에는 <b>납부 소요일</b>(1일 안 / 2~5일 / 6일 넘게 / 미납·파기)과 <b>납부일 달력</b>(진할수록 많이 들어온 날 · 칸에 손을 올리면 날짜와 금액), '
         +'<b>결제수단</b> 비율, <b>학년별 매출 구성</b>(초·중·고 금액과 인원·1인 평균)이 나옵니다. '
         +'<b>③ ⚠ 점검 칸 — 다섯 가지를 대신 세어 드립니다</b>. ① <b>청구 누락</b>(재원인데 그 달 청구서가 없는 학생) ② <b>이중 청구 의심</b>(같은 학생에게 두 번 간 청구서 — 수강료와 교재비처럼 일부러 나누신 것이면 그냥 두셔도 됩니다) '
-        +'③ <b>금액 다름</b>(규칙 금액과 청구액이 1,000원 넘게 다름 — 두 금액을 함께 적어 드립니다) ④ <b>파기 · 재발송 필요</b>(「📋 카톡 문구 복사」 단추가 함께 있습니다) '
+        +'③ <b>금액 바뀜</b>(참고 — 바로 앞 정규 청구서와 금액이 달라진 학생. 점검 건수에는 안 넣습니다) ④ <b>파기 · 재발송 필요</b>(「📋 카톡 문구 복사」 단추가 함께 있습니다) '
         +'⑤ <b>연체 습관</b>(최근 3달 중 2달 이상 청구에서 납부까지 6일이 넘은 학생). 줄마다 <b>학생 이름</b>과 <b>「↗ 결제선생 열기」</b>가 붙어 있습니다. 칩 줄의 「⚠ 점검」에 <b>건수 배지</b>도 나옵니다. '
-        +'<b>④ ⚙ 수강료 규칙 칸</b> — 예상 매출과 「금액 다름」 점검에 쓰는 금액입니다. <b>초 280,000 · 중 320,000 · 고 450,000 · 형제 10% 할인</b>으로 미리 놓여 있으니 원장님 금액으로 고쳐 주세요. '
-        +'형제는 학생 정보의 <b>👨‍👩‍👧 형제 연결</b>을 보고 자동으로 할인합니다. 한 명만 다른 금액이면 <b>「학생별 예외」</b>에서 학생을 고르고 금액을 적으시면 됩니다. '
+        +'<b>④ ⚙ 학생별 수강료 칸</b> — 예상 매출에 쓰는 금액입니다. <b>결제선생에서 가장 최근에 보낸 정규 청구서</b>를 그대로 따릅니다(특강·교재비는 뺌). '
+        +'형제 할인도 청구 금액에 이미 들어 있어 따로 적으실 것이 없습니다. '
         +'맨 아래에 <b>「명단 n명 규칙 합계 = n원」</b>이 나옵니다. '
         +'<b>알아 두실 것</b> — <b>퇴원한 학생은 어떤 표·계산에도 들어가지 않습니다.</b> 적으신 고정비·규칙은 클라우드(<code>fin_cfg</code>·<code>fin_rule</code>)에 저장되어 기기를 바꾸셔도 그대로입니다. '
         +'글자를 적는 동안에는 화면을 다시 그리지 않으니 <b>커서가 튀지 않습니다</b> — 다 적으신 뒤 <b>💾 저장</b>을 눌러 주세요(항목 추가·삭제는 바로 저장됩니다). '
@@ -9464,7 +9466,7 @@ function getDefaultVersionMemo(){
         +'<b>📋 미납 목록 복사</b>를 누르시면 「이름 · 금액 · 청구일」이 줄마다 적힌 글이 복사됩니다 — 카톡에 그대로 붙여넣으시면 됩니다(복사가 막힌 기기에서는 창이 떠서 직접 복사하실 수 있습니다). '
         +'<b>이름은 이렇게 맞춥니다</b> — 결제선생에는 학생 코드가 없고 이름뿐입니다. ① 이름이 똑같은 학생이 한 명이면 그 학생, ② <b>같은 이름이 둘 이상이면 학부모 전화 뒤 4자리</b>로 가릅니다, '
         +'③ 그래도 못 찾으면 화면 아래 <b>「🔗 미매칭」</b> 묶음에 따로 모아 둡니다. 거기에서 <b>학생을 한 번만 골라 주시면</b> 그 학생 정보에 결제선생 이름이 적혀(<code>payssamName</code>) 다음부터는 저절로 이어집니다. 잘못 고르셨으면 표에서 「풀기」를 누르시면 됩니다. '
-        +'<b>자료는 언제 들어오나</b> — 깃허브가 <b>매일 새벽 04:40</b>에 결제선생에 들어가 최근 청구서·결제를 받아 옵니다. 그래서 <b>오늘 낮에 들어온 결제는 내일 새벽에</b> 보입니다. '
+        +'<b>자료는 언제 들어오나</b> — 저절로 들어오지 않습니다. <b>「💳 결제선생 자료 가져오기」</b>를 누르고 결제선생에서 즐겨찾기 <b>「💳 루멘 수납 보내기」</b>를 눌러야 최근 4개월이 새로 들어옵니다(그 앞 달 기록은 그대로 남습니다). '
         +'화면 오른쪽 위에 <b>「마지막 수집」 시각</b>이 적혀 있으니, 날짜가 오래됐으면 수집이 멈춘 것입니다. 「🔄 다시 불러오기」는 <b>저장된 자료를 다시 읽는</b> 것이지 결제선생에 새로 들어가는 것은 아닙니다. '
         +'<b>이 화면은 보기만 합니다</b> — 청구서를 새로 보내거나 다시 보내는 일은 <b>「↗ 결제선생 열기」</b>로 결제선생에서 하십니다. 비밀번호는 앱에 들어 있지 않습니다. '
         +'<b>⚙ 리그 설정의 새 줄</b> — 「시즌 상금 합계」 바로 아래에 <b>이번 달 수납 n원 · 월 환산 상금 n원 · 비율 n%</b>가 나옵니다. '
@@ -59582,9 +59584,9 @@ async function payLoad(force){
       if(typeof v==='string'){ try{ v=JSON.parse(v); }catch(e){ v=null; } }
       m[row.key]=v;
     });
-    PAY.bills=m.pay_bills||null;
-    PAY.pays=m.pay_payments||null;
-    PAY.monthly=m.pay_monthly||null;
+    PAY.bills=ps7Kst(m.pay_bills);
+    PAY.pays=ps7Kst(m.pay_payments);
+    PAY.monthly=ps7Kst(m.pay_monthly);   /* ★ v19-227 */
     PAY.stus=m.pay_students||null;
     /* v19-9 경영 현황판 — 없으면 씨앗(고정비 5줄 0원 · 초280,000 중320,000 고450,000 · 형제 10%)을 깐다 */
     PAY.cfg=m.fin_cfg||finDefaultCfg();
@@ -59724,6 +59726,7 @@ function payData(ym){
       for(var i=0;i<live.length;i++){
         if(used[i]) continue;
         if(String(live[i].billedAt)<=String(d.billedAt)) continue;
+        if(ps7Kind(live[i])!==ps7Kind(d)) continue;   /* ★ v19-227 */
         if(Number(live[i].amount)===Number(d.amount)){ pick=i; break; }
         if(pick<0) pick=i;
       }
@@ -60215,7 +60218,7 @@ function finForecast(){
     var s=paySummary(m);
     if(s && s.billed && s.billed.amount>0){ sum+=s.paid.amount/s.billed.amount; cnt++; }
   });
-  var rate=cnt?(sum/cnt):0;
+  var rate=cnt?Math.min(1,sum/cnt):0;   /* ★ v19-228 */
   var expect=Math.round(bill*rate);
   var cost=finFixedSum(next)+finVarSum(now);     /* 다음 달 고정비 + 이번 달 변동비 */
   return { next:next, months:ms, bill:bill, rate:Math.round(rate*1000)/10, expect:expect, cost:cost, net:expect-cost };
@@ -60597,7 +60600,7 @@ function finInput(oninput, val, ph, width, right){
 
 /* ── 가로 칩 줄 (왼쪽 세로 메뉴 대신 — 앱 관행) ── */
 var PAY_TABS=[ { k:'pl', label:'📈 손익' }, { k:'stu', label:'👨‍👩‍👧 학생별 납부' }, { k:'chk', label:'⚠ 점검' },
-               { k:'cost', label:'🧾 고정비·변동비' }, { k:'rule', label:'⚙ 수강료 규칙' },
+               { k:'cost', label:'🧾 고정비·변동비' }, { k:'rule', label:'⚙ 학생별 수강료' },
                /* v19-10 — 자료가 2년치 쌓여 새로 생긴 두 칸 (계약서 §10~§13) */
                { k:'eco', label:'👥 학생 경제' }, { k:'tax', label:'🧮 세금·시뮬레이션' } ];
 window.payTab=function(k){ PAY.tab=String(k||'pl'); try{ render(); }catch(e){} };
@@ -60696,12 +60699,12 @@ function payPanelPl(){
   var fc=finForecast();
   h+=finBox('다음 달 예상 <span style="font-size:11px;font-weight:700;color:#94a3b8">'+esc2(fc.next)+'</span>','',
       '<table id="fin-forecast-table" style="width:100%;border-collapse:collapse;font-size:12px">'
-      +'<tr><td style="padding:5px 2px;color:#475569">예상 청구 (명단 '+activeStudents().length+'명 × 규칙)</td><td style="padding:5px 2px;text-align:right;font-weight:800">'+Number(fc.bill).toLocaleString()+'원</td></tr>'
+      +'<tr><td style="padding:5px 2px;color:#475569">예상 청구 ('+ps8Count()+'명 · 결제선생 최근 금액)</td><td style="padding:5px 2px;text-align:right;font-weight:800">'+Number(fc.bill).toLocaleString()+'원</td></tr>'
       +'<tr><td style="padding:5px 2px;color:#475569;border-top:1px solid #eef2f7">최근 3개월 평균 수납률 '+fc.rate+'% 적용</td><td style="padding:5px 2px;text-align:right;font-weight:800;border-top:1px solid #eef2f7">'+Number(fc.expect).toLocaleString()+'원</td></tr>'
       +'<tr><td style="padding:5px 2px;color:#475569;border-top:1px solid #eef2f7">고정비 + 변동비</td><td style="padding:5px 2px;text-align:right;font-weight:800;color:'+FIN_C.cost+';border-top:1px solid #eef2f7">−'+Number(fc.cost).toLocaleString()+'원</td></tr>'
       +'<tr><td style="padding:6px 2px;color:#0d2240;font-weight:900;border-top:2px solid #e6eaf1">예상 순이익</td><td id="fin-forecast-net" style="padding:6px 2px;text-align:right;font-weight:900;color:'+FIN_C.net+';border-top:2px solid #e6eaf1">'+Number(fc.net).toLocaleString()+'원</td></tr>'
       +'</table>'
-      +'<div style="font-size:10.5px;color:#94a3b8;font-weight:700;margin-top:5px">규칙 금액은 「⚙ 수강료 규칙」 칸에서 고치십니다 · 비용은 다음 달 고정비 + 이번 달 변동비로 셉니다</div>',
+      +'<div style="font-size:10.5px;color:#94a3b8;font-weight:700;margin-top:5px">금액은 결제선생에서 가장 최근에 보낸 정규 청구서 기준입니다 · 비용은 다음 달 고정비 + 이번 달 변동비로 셉니다</div>',
       'fin-forecast');
   h+='</div>';
 
@@ -60783,10 +60786,10 @@ function payPanelChk(ym){
   /* ③ 금액 다름 */
   h+='<div class="fin-check" data-check="diff">';
   h+=c.diff.length
-    ? finAlert('warn','금액 다름 '+c.diff.length+'명', c.diff.map(function(x){
-        return '<b style="color:#0d2240">'+esc2(x.st.name||'')+'</b> 규칙 '+Number(x.want).toLocaleString()+'원 vs 청구 '+Number(x.billed).toLocaleString()+'원';
-      }).join(' · '), true)
-    : finAlert('ok','금액 다름 없음','청구액이 모두 규칙 금액과 같습니다(±1,000원 안)', false);
+    ? finAlert('info','금액 바뀜 '+c.diff.length+'명 (참고)', c.diff.map(function(x){
+        return '<b style="color:#0d2240">'+esc2(x.st.name||'')+'</b> '+Number(x.want).toLocaleString()+' → '+Number(x.billed).toLocaleString()+'원';
+      }).join(' · ')+' — 바로 앞 정규 청구서와 견준 것입니다', false)
+    : finAlert('ok','금액 바뀐 학생 없음','모두 지난 청구서와 같은 금액입니다', false);
   h+='</div>';
   /* ④ 파기 재발송 필요 */
   h+='<div class="fin-check" data-check="dead">';
@@ -61395,7 +61398,7 @@ function finSimClamp(k, v){
 function finSimCalc(){
   var s=finSim(), now=payRecentMonths(1)[0];
   var base=finRuleTotal();
-  var one=Number((finRule().base||{})[s.band])||0;      /* 학생 한 명이 더 오거나 나갈 때의 금액 */
+  var one=ps8BandAvg(s.band);   /* ★ v19-228 */      /* 학생 한 명이 더 오거나 나갈 때의 금액 */
   var dn=Number(s.dn)||0;
   var bill=Math.max(0, Math.round((base+one*dn)*(1+(Number(s.up)||0)/100)));
   var rate=Math.max(0, Math.min(100, Number(s.rate)||0));
@@ -61597,7 +61600,7 @@ function payPanelTax(){
     inner+='<option value="'+b+'"'+((finSim().band===b)?' selected':'')+'>'+b+'등부</option>';
   });
   inner+='</select>'
-    +'<span style="font-size:11px;color:#94a3b8;font-weight:700">한 명 '+Number((finRule().base||{})[finSim().band]||0).toLocaleString()+'원 기준</span>'
+    +'<span style="font-size:11px;color:#94a3b8;font-weight:700">한 명 '+Number(ps8BandAvg(finSim().band)).toLocaleString()+'원 기준(지금 평균)</span>'
     +'</div></div>';
   inner+=finSimRow('dn','　↳ 몇 명','−5명 ~ +10명 · 고른 학년대의 기본 금액으로 셉니다');
   inner+=finSimRow('fix','고정비 증감','임대료 인상·구독 해지처럼 매달 바뀌는 돈 (1만원 단위)');
@@ -61739,7 +61742,7 @@ function rTuition(){
   /* 머리 */
   h+='<div style="background:linear-gradient(135deg,#0d2240,#1d3a60);border-radius:14px;padding:14px 20px;margin-bottom:12px;display:flex;align-items:center;gap:14px;flex-wrap:wrap">'
     +'<div><div style="font-size:18px;font-weight:900;color:#fff">💳 수강료 · 📈 경영</div>'
-    +'<div style="font-size:11.5px;color:#aebfd8;margin-top:2px">결제선생 청구·수납은 새벽 04:40 에 저절로 받아 옵니다 — 여기에 고정비·변동비를 적으시면 <b>순이익</b>까지 나옵니다</div></div>'
+    +'<div style="font-size:11.5px;color:#aebfd8;margin-top:2px">결제선생 청구·수납은 <b>「💳 결제선생 자료 가져오기」를 누를 때</b> 들어옵니다 — 여기에 고정비·변동비를 적으시면 <b>순이익</b>까지 나옵니다</div></div>'
     +'<div style="margin-left:auto;display:flex;gap:7px;flex-wrap:wrap;align-items:center">'
     +'<a href="https://manager.payssam.kr" target="_blank" rel="noopener" id="pay-open-payssam" style="text-decoration:none;padding:7px 13px;border-radius:9px;background:#f59e0b;color:#1f2937;font-size:11.5px;font-weight:800">↗ 결제선생 열기</a>'
     +'<button onclick="payReload()" style="padding:7px 13px;border:none;border-radius:9px;background:rgba(255,255,255,.16);color:#fff;font-size:11.5px;font-weight:800;cursor:pointer;font-family:inherit">🔄 다시 불러오기</button>'
@@ -97039,7 +97042,7 @@ function tuLeft(){
   var cur=PAY.tab||'pl', chk=PAY.loaded?tuSafe(function(){ return finChecks(payYm()).total; }, 0):0;
   var upd=(PAY.monthly&&PAY.monthly.updated)?tuSafe(function(){ return payStampLabel(PAY.monthly.updated); }, ''):'';
   var h=l3LeftHead('tuition')
-    +'<div class="tu-lsub">결제선생 · 새벽 04:40 자동 수집'+(upd?(' · 마지막 '+l3Esc(upd)):'')+'</div>'
+    +'<div class="tu-lsub">결제선생 · 「자료 가져오기」로 반영'+(upd?(' · 마지막 '+l3Esc(upd)):'')+'</div>'
     +'<div class="l3-sec">수강료</div>';
   PAY_TABS.forEach(function(t){
     var on=t.k===cur;
@@ -97106,7 +97109,7 @@ function tuTodo(){
   var s=tuSafe(function(){ return paySummary(ym); }, null);
   if(s && s.unpaid.count) out.push([ym+' 미납 '+s.unpaid.count+'건 · '+tuMan(s.unpaid.amount), 'stu', true]);
   var ck=tuSafe(function(){ return finChecks(ym); }, null);
-  if(ck && ck.total) out.push(['점검 '+ck.total+'건 (청구 누락 '+ck.miss.length+' · 금액 다름 '+ck.diff.length+' · 연체 습관 '+ck.late.length+')', 'chk', true]);
+  if(ck && ck.total) out.push(['점검 '+ck.total+'건 (청구 누락 '+ck.miss.length+' · 연체 습관 '+ck.late.length+')', 'chk', true]);
   var cfg=tuSafe(finCfg, {}), fixed=tuSafe(function(){ return finFixedSum(ym); }, 0);
   if(!(fixed>0)) out.push(['고정비가 0원입니다 — 월세·관리비 등을 적어 주세요', 'cost', false]);
   if(!(Number(cfg.ownerPay)>0)) out.push(['원장님 인건비 미입력', 'cost', false]);
@@ -109229,7 +109232,144 @@ function lr6LeftBtn(selN){
 }
 
 /* ═══════════════════════════════════════════════════════════════════
- * v19-35~226: 📚 기출 분석 + 🎯 시험 대비 — 기준을 «수학비서 기출 DB»로 (docs/exam_prep_contract.md §8)
+ * v19-227: 💳 수강료 고침 (원장 2026-12-24 「모두 고쳐서 올리기 · 미납 표시, 7·8월 기록 보존, 문구와 시각」)
+ *  ① 미납: 파기된 청구서를 «다음 달에» 다시 보낸 것도 알아본다 — 같은 학생·같은 금액을 14일 안에 다시 보냈으면 재발송(ps7Fold).
+ *     특강 청구서와 정규 수강료는 서로의 재발송으로 치지 않는다(ps7Kind · payData 의 짝짓기에도 build_app 이 끼움).
+ *  ② 보존: 즐겨찾기는 최근 4개월만 보낸다 → 그보다 앞 달은 서버에 있던 것을 남기고 합친다(ps7Merge). 못 읽으면 저장하지 않는다.
+ *     청구 합계에서 파기·취소 청구서를 뺀다(paySummary 가 재발송 안 된 파기를 따로 얹으므로 두 번 세던 것).
+ *  ③ 시각: 서버의 시각은 표준시(Z) → 읽을 때 한국시로 바꾼다(ps7Kst). 매달 1일 아침 9시 전 결제가 전달로 가던 것도 고쳐짐.
+ *  ④ 문구 «새벽 04:40 자동 수집» → 지금 방식(build_app.py >=227).
+ *  ※ 문자열 연결로만. 저장 자료는 표준시 그대로 둔다.
+ * ═══════════════════════════════════════════════════════════════════ */
+var PS7 = { DAYS: 14, KEYS: ['pay_payments', 'pay_bills', 'pay_monthly', 'pay_students'] };
+function ps7KstStr(v){
+  if (typeof v !== 'string' || !/^\d{4}-\d\d-\d\dT.*Z$/.test(v)) return v;
+  var t = Date.parse(v); return isNaN(t) ? v : new Date(t + 9 * 3600000).toISOString().replace('Z', '+09:00');
+}
+function ps7Kst(o){
+  if (!o || typeof o !== 'object') return o || null;
+  var r = Object.assign({}, o); if (r.updated) r.updated = ps7KstStr(r.updated);
+  if (Array.isArray(r.items)) r.items = r.items.map(function(x){ if (!x) return x; var y = Object.assign({}, x);
+    ['approvedAt', 'cancelledAt', 'billedAt', 'paidAt', 'destroyedAt'].forEach(function(k){ if (y[k]) y[k] = ps7KstStr(y[k]); }); return y; });
+  return r;
+}
+function ps7Ym(v){ return String(ps7KstStr(v) || '').slice(0, 7); }
+function ps7Kind(b){ return /특강|방학/.test(String((b && b.reason) || '')) ? 'sp' : 'reg'; }
+/* 다시 보낸 파기 청구서 고르기 — 뒤에 보낸 것이 또 파기됐으면 그 마지막 것만 남는다 */
+function ps7Fold(bills){
+  var out = [], who = function(b){ return String(b.name || '').trim() + '#' + String(b.phone4 || ''); };
+  (bills || []).forEach(function(d){
+    if (!d || !d.destroyedAt || d.paidAt) return;
+    var t = Date.parse(d.billedAt);
+    if ((bills || []).some(function(b){ if (!b || b === d || who(b) !== who(d) || Number(b.amount) !== Number(d.amount) || ps7Kind(b) !== ps7Kind(d)) return false;
+      var gap = Date.parse(b.billedAt) - t; return gap > 0 && gap <= PS7.DAYS * 86400000; })) out.push(d);
+  });
+  return out;
+}
+payData = (function(o){ return function(ym){
+  var src = PAY.bills, all = (src && src.items) || [], fold = ps7Fold(all); if (!fold.length) return o.apply(this, arguments);
+  PAY.bills = Object.assign({}, src, { items: all.filter(function(b){ return fold.indexOf(b) < 0; }) });
+  try { var r = o.apply(this, arguments); r.resent = (Number(r.resent) || 0) + fold.filter(function(b){ return payYmOf(b.billedAt) === ym; }).length; return r; }
+  finally { PAY.bills = src; }
+}; })(payData);
+/* 새로 온 자료(p) + 서버에 있던 자료(old) → 저장할 자료 */
+function ps7Merge(old, p){
+  old = old || {}; var cut = ps7Ym(p.pay_payments.from); if (!/^\d{4}-\d\d$/.test(cut)) throw new Error('자료의 기간을 읽지 못했어요');
+  var keep = function(k, f){ return (((old[k] || {}).items) || []).filter(function(x){ var m = x && ps7Ym(f(x)); return m && m < cut; }); };
+  var oldP = keep('pay_payments', function(x){ return x.approvedAt || x.cancelledAt; }), oldB = keep('pay_bills', function(x){ return x.billedAt; });
+  var newB = (p.pay_bills.items || []), by = {}, was = (old.pay_monthly || {}).byMonth || {}, now = p.pay_monthly.byMonth;
+  Object.keys(was).forEach(function(m){ if (m < cut) by[m] = was[m]; });
+  Object.keys(now).forEach(function(m){
+    var live = newB.filter(function(b){ return ps7Ym(b.billedAt) === m && (b.paidAt || !b.destroyedAt) && b.approvalState !== 'CANCEL'; });
+    var sum = function(a){ return a.reduce(function(s, b){ return s + (Number(b.amount) || 0); }, 0); }, amt = sum(live), x = Object.assign({}, now[m]);
+    x.billed = { count: live.length, amount: amt };
+    x.paid = Object.assign({}, x.paid, { pct: amt ? Math.min(100, Math.round(sum(live.filter(function(b){ return b.paidAt; })) / amt * 1000) / 10) : 0 });
+    by[m] = x;
+  });
+  var from = function(k, had){ return had.length && (old[k] || {}).from ? old[k].from : p[k].from; };
+  return {
+    pay_payments: Object.assign({}, p.pay_payments, { from: from('pay_payments', oldP), items: (p.pay_payments.items || []).concat(oldP) }),
+    pay_bills: Object.assign({}, p.pay_bills, { from: from('pay_bills', oldB), items: newB.concat(oldB) }),
+    pay_monthly: Object.assign({}, p.pay_monthly, { byMonth: by }),
+    pay_students: Object.assign({}, p.pay_students, { byName: Object.assign({}, (old.pay_students || {}).byName || {}, p.pay_students.byName || {}) })
+  };
+}
+ps5Save = (function(o){ return async function(msg){
+  var p = msg && msg.payload;
+  if (!p || !PS7.KEYS.every(function(k){ return p[k] && typeof p[k] === 'object'; }) || !Array.isArray(p.pay_payments.items) || !Array.isArray(p.pay_bills.items) || !p.pay_monthly.byMonth) return o.apply(this, arguments);
+  var sb = getSupaClient(); if (!sb) throw new Error('서버에 연결하지 못했어요 — 앱을 새로 고친 뒤 다시 해 주세요');
+  var r = await sb.from('lumen_store').select('key,value').in('key', PS7.KEYS), old = {};
+  if (!r || r.error || !Array.isArray(r.data)) throw new Error('지난 기록을 읽지 못해 저장하지 않았어요 — 잠시 뒤 다시 해 주세요');
+  r.data.forEach(function(x){ var v = x.value; if (typeof v === 'string') v = JSON.parse(v); old[x.key] = v; });
+  if (!old.pay_payments && PAY.pays) throw new Error('지난 기록을 읽지 못해 저장하지 않았어요 — 앱에 다시 로그인해 주세요');
+  return o.call(this, Object.assign({}, msg, { payload: ps7Merge(old, p) }));
+}; })(ps5Save);
+/* 지난달에 보낸 청구서를 이달에 내면 수납이 청구보다 많아질 수 있다 — 수납률은 100%까지만 */
+paySummary = (function(o){ return function(){ var s = o.apply(this, arguments); if (s && s.paid && s.paid.pct > 100) s.paid.pct = 100; return s; }; })(paySummary);
+window.paySummary = paySummary;
+
+/* ═══════════════════════════════════════════════════════════════════
+ * v19-228: 💳 수강료 기준 = 결제선생 (원장 2026-12-24 「결제선생을 기준으로 한다」)
+ *  ① 학생별 수강료 = 결제선생에서 가장 최근에 보낸 정규 청구서 금액(ps8Last). 특강·방학·교재비는 빼고, 파기(안 낸) 청구서도 뺀다.
+ *     학년대 기본·형제 할인·학생별 예외는 더 쓰지 않는다(할인은 청구 금액에 이미 들어 있다). 45일 넘게 청구가 없으면 0원.
+ *  ② 점검 «금액 다름» → «금액 바뀜»: 그달 마지막 정규 청구서가 바로 앞 정규 청구서와 다를 때. 참고용이라 점검 건수에는 안 넣는다.
+ *  ③ «⚙ 수강료 규칙» 칸 → «⚙ 학생별 수강료»: 적는 칸 없이 보기만.
+ *  ※ 저장하는 것 없음. 문자열 연결로만.
+ * ═══════════════════════════════════════════════════════════════════ */
+var PS8 = { DAYS: 45, src: null, map: null };
+/* 학생 키 → 정규 청구서(보낸 순서) */
+function ps8Map(){
+  var items = (PAY.bills && PAY.bills.items) || null; if (!items) return {};
+  if (PS8.src === items && PS8.n === students.length) return PS8.map;
+  var m = {};
+  items.forEach(function(b){
+    if (!b || !b.billedAt || !(Number(b.amount) > 0) || (b.destroyedAt && !b.paidAt) || b.approvalState === 'CANCEL') return;
+    if (ps7Kind(b) !== 'reg' || /교재|책값/.test(String(b.reason || ''))) return;
+    var st = payFindStudent(b.name, b.phone4); if (!st) return;
+    var k = payStuKey(st); (m[k] = m[k] || []).push(b);
+  });
+  Object.keys(m).forEach(function(k){ m[k].sort(function(a, b){ return Date.parse(a.billedAt) - Date.parse(b.billedAt); }); });
+  PS8.src = items; PS8.n = students.length; PS8.map = m; return m;
+}
+function ps8Last(st){ var a = ps8Map()[payStuKey(st)] || [], b = a[a.length - 1]; return (b && Date.now() - Date.parse(b.billedAt) <= PS8.DAYS * 86400000) ? b : null; }
+finRuleAmount = function(st){ var b = st ? ps8Last(st) : null; return b ? Number(b.amount) || 0 : 0; };
+window.finRuleAmount = finRuleAmount;
+function ps8Count(){ return activeStudents().filter(function(s){ return finRuleAmount(s) > 0; }).length; }
+/* 그달에 금액이 바뀐 학생 */
+function ps8Changed(ym){
+  var m = ps8Map(), out = [];
+  paySortedStudents().forEach(function(st){
+    var a = m[payStuKey(st)] || [], i = -1; a.forEach(function(b, j){ if (payYmOf(b.billedAt) === ym) i = j; });
+    if (i > 0 && Number(a[i].amount) !== Number(a[i - 1].amount)) out.push({ st: st, want: Number(a[i - 1].amount), billed: Number(a[i].amount) });
+  });
+  return out;
+}
+finChecks = (function(o){ return function(ym){ var c = o.apply(this, arguments); c.total -= c.diff.length; c.diff = ps8Changed(ym); return c; }; })(finChecks);
+window.finChecks = finChecks;
+payPanelRule = function(){
+  var list = paySortedStudents(), th = '<th style="padding:8px 11px', td = '<td style="padding:7px 11px;';
+  var h = '<div style="font-size:14px;font-weight:900;color:#0d2240;margin-bottom:4px">⚙ 학생별 수강료 <span style="font-size:11.5px;font-weight:700;color:#94a3b8">결제선생 기준</span></div>'
+    + '<div style="font-size:12px;color:#64748b;font-weight:700;line-height:1.7;margin-bottom:9px">결제선생에서 <b>가장 최근에 보낸 정규 청구서</b> 금액입니다(특강·교재비는 뺌). 형제 할인도 청구 금액에 이미 들어 있습니다. 금액은 결제선생에서 고쳐 보내신 뒤 「💳 결제선생 자료 가져오기」를 누르면 바뀝니다.</div>'
+    + '<div id="fin-rule-total" style="background:#fff;border:1px solid #e6eaf1;border-radius:13px;padding:12px 14px;font-size:13px;font-weight:900;color:#0d2240">' + ps8Count() + '명 합계 = ' + Number(finRuleTotal()).toLocaleString() + '원'
+    + ' <span style="font-size:11px;font-weight:700;color:#94a3b8">(최근 ' + PS8.DAYS + '일 안에 보낸 청구서가 있는 학생만)</span></div>'
+    + '<div style="margin-top:12px;background:#fff;border:1px solid #e6eaf1;border-radius:13px;overflow:auto"><table id="fin-rule-list" style="width:100%;border-collapse:collapse;font-size:12.5px"><thead><tr style="background:#f8fafc;color:#64748b;font-size:11px;font-weight:800;text-align:left">'
+    + th + '">학생</th>' + th + '">최근 정규 청구서</th>' + th + ';text-align:right">수강료</th></tr></thead><tbody>';
+  list.forEach(function(s){
+    var b = ps8Last(s);
+    h += '<tr class="fin-rule-row" style="border-top:1px solid #eef2f7">' + td + 'font-weight:800;color:#0d2240">' + esc2(s.name || '') + ' <span style="font-size:10.5px;color:#94a3b8;font-weight:700">' + esc2(s.group || '-') + ' · ' + esc2(s.grade || '-') + '</span></td>'
+      + td + 'color:#64748b;font-weight:700">' + (b ? (esc2(payDayLabel(b.billedAt)) + ' · ' + esc2(b.reason || '')) : '<span style="color:#b45309">최근 청구서 없음</span>') + '</td>'
+      + td + 'text-align:right;font-weight:800;color:#0d2240">' + (b ? (Number(b.amount).toLocaleString() + '원') : '—') + '</td></tr>';
+  });
+  return h + '</tbody></table></div>';
+};
+/* 시뮬레이션의 «한 명» = 그 학년대가 지금 내는 평균(천 원 단위) · 아무도 없으면 옛 기본 금액 */
+function ps8BandAvg(band){
+  var a = activeStudents().filter(function(s){ return finGradeBand(s.grade) === band; }).map(finRuleAmount).filter(function(x){ return x > 0; });
+  return a.length ? Math.round(a.reduce(function(s, x){ return s + x; }, 0) / a.length / 1000) * 1000 : (Number((finRule().base || {})[band]) || 0);
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+ * v19-35~228: 📚 기출 분석 + 🎯 시험 대비 — 기준을 «수학비서 기출 DB»로 (docs/exam_prep_contract.md §8)
  * 원장 결정 2026-09-23: 「단원·유형 기준은 수학비서. 이미지 넣어도 된다. 매쓰플랫 접속은 새벽에만. 옥길중부터」
  *
  *  자료 세 겹
