@@ -976,3 +976,8 @@ NODE_PATH=node_modules node sync/appbuild/syntax.js lumen_v19-92.html   # 문법
 - 보관함 `gs://lumen-math-516604-backups` (서울 · 비공개 강제 · 판 기록 켬). `lumen-jobs` 만 쓰기 권한(objectUser, 보관함 단위)
 - 모든 작업에 `LUMEN_BACKUP_BUCKET` 환경변수(`cloud/deploy.sh` job()). 매일 06:30 `lumen-watch` 가 `sync/school_scores_backup.js` 를 돌려 `school_scores/<날짜>.json` 저장
 - 12/13 시험: 「학생 8명 · 기록 9건 · 구글 저장소: 저장」 확인
+
+## 💸 구글 클라우드 비용 줄이기 (2026-12-26)
+- 12월 예산 1만 원 알림 → 원인: 5분 작업 `lumen-ondemand` 하루 288번(약 130분)
+- 원장 「비용 줄여」: `lumen-ondemand`(5분)·`lumen-hwsync-notify`(15분)를 **한국시간 9시~다음날 1시 전까지만** (`0,9-23`). 새벽 1~9시 요청은 9시에 처리
+- 사양(1 CPU·1GiB)은 그대로 — 0.5 CPU는 메모리 512MiB까지라 브라우저 작업이 위험

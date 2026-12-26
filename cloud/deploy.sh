@@ -52,9 +52,9 @@ if [[ $what == schedule || $what == all ]]; then
   sched lumen-planner-night "40 4 * * *"  lumen-planner-night
   sched lumen-ultra-night   "50 4 * * *"  lumen-ultra-night
   sched lumen-rec-night     "10 5 * * *"  lumen-rec-night
-  sched lumen-ondemand      "*/5 * * * *" lumen-ondemand   # 2026-12-05 GitHub 5분 작업에서 옮김
+  sched lumen-ondemand      "*/5 0,9-23 * * *" lumen-ondemand   # 2026-12-05 GitHub 5분 작업에서 옮김
   sched lumen-watch         "30 6 * * *"  lumen-watch
-  sched lumen-hwsync-notify "*/15 * * * *" lumen-hwsync-notify
+  sched lumen-hwsync-notify "*/15 0,9-23 * * *" lumen-hwsync-notify
   sched lumen-digest        "30 7 * * *"  lumen-digest
   sched lumen-alrimi        "10 3 * * 0"  lumen-alrimi     # 일요일 03:10 학교알리미
 fi
