@@ -8,7 +8,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); os.chdir(HERE); os.makedirs('
 BOOK = dict(id=108, kind='RPM', grade='중2', name='중등수학 2(상)', tag='RPM 중2(상)')
 UNIT = ('I-1', '유리수와 순환소수')
 # 틀린 이유 — 학원 오답노트 항목이 오면 이 줄만 바꾼다
-REASONS = ['계산 실수', '문제 잘못 봄', '개념 모름', '풀이 막힘', '시간 부족', '기타']
+REASONS = ['연산오류', '문제잘못읽음', '개념부족', '문제이해못함', '이유모름']  # 학원 오답노트·아하노트(LAMP)와 같은 낱말 (2026-12-28)
 NPAGE = 2            # 견본 쪽 수
 PAGE0 = 7            # 견본 첫 쪽 번호
 
@@ -37,12 +37,12 @@ QRS = 58; QRX, QRY = 46, 777
 def cell(c, x, y, w, h):
     pp = ('p.' + str(c['p'])) if c['p'] else 'p.'
     s = ('<div class=ch style="left:%spt;top:%spt;width:%spt"><span class=pp>%s</span><span class=lb><i>%s</i> %s</span>'
-         '<span class=cf>확신 <b>○</b><b>△</b><b>✕</b></span></div>') % (x, y, w, pp, c['lab'], c['no'])
+         '<span class=cf>META <b>○</b><b>✕</b></span></div>') % (x, y, w, pp, c['lab'], c['no'])
     fy = y + h - FOOT
     rs = ''.join('<span><u></u>%s</span>' % r for r in REASONS)
     s += ('<div class=ft2 style="left:%spt;top:%.1fpt;width:%spt;height:%spt">'
           '<div class=ans><em>답</em></div>'
-          '<div class=rt><div class=gr>채점 <b>○</b><b>✕</b><small>틀렸다면 이유에 ✓</small></div><div class=rs>%s</div></div></div>') % (x, fy, w, FOOT, rs)
+          '<div class=rt><div class=gr>채점 1차 <b>○</b><b>✕</b> 2차 <b>○</b><b>✕</b></div><div class=rs>%s</div></div></div>') % (x, fy, w, FOOT, rs)
     return s
 
 layout = dict(format='lumen-note/3', book=BOOK, reasons=REASONS, markers=dict(dict_='ARUCO_4X4_50', size=MK, pos=MKPOS), pages=[])
@@ -85,7 +85,7 @@ css = '''@page{size:A4;margin:0}body{margin:0;font-family:Pretendard,"Apple SD G
 .ans em{position:absolute;left:5pt;top:4pt;font-style:normal;font-size:7.5pt;font-weight:900;background:#000;color:#fff;border-radius:3pt;padding:1pt 5pt}
 .rt{flex:1;padding:4pt 6pt 0 7pt;box-sizing:border-box}
 .gr{font-size:7.5pt;font-weight:700;display:flex;align-items:center;gap:4pt}.gr small{font-size:6.5pt;font-weight:500;color:#444;margin-left:4pt}
-.rs{margin-top:4pt;display:grid;grid-template-columns:1fr 1.25fr 1fr;row-gap:3.5pt;font-size:7.5pt}
+.rs{margin-top:4pt;display:grid;grid-template-columns:1.3fr 1.3fr 1fr;row-gap:3.5pt;column-gap:4pt;font-size:7.5pt}
 .rs span{display:flex;align-items:center;gap:3pt;white-space:nowrap}.rs u{display:inline-block;width:8pt;height:8pt;border:.7pt solid #000;box-sizing:border-box}
 .qr{width:58pt;height:58pt;image-rendering:pixelated}.qt{font-size:6.8pt;line-height:1.45;color:#222;font-weight:600}
 .logo{left:284pt;top:802pt;height:22pt}
