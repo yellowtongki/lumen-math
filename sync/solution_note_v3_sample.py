@@ -13,11 +13,12 @@ NPAGE = 2            # 견본 쪽 수
 PAGE0 = 7            # 견본 첫 쪽 번호
 
 # 문항: 우리 DB(lumen-db)에서 받은 목록의 «유형 익히기» 앞부분. 교재 쪽수는 이 교재에 아직 없어 비워 둔다.
+PG = json.load(open('pages_108.json')) if os.path.exists('pages_108.json') else {}   # 번호 -> 교재 쪽 (학생 교재 기록의 쪽 번호표에서)
 rows = [x for x in json.load(open('db.json'))['결과'] if x.get('단계') == '유형 익히기']
 seen = set(); cells = []
 for x in sorted(rows, key=lambda x: x['번호']):
     if x['번호'] in seen: continue
-    seen.add(x['번호']); cells.append(dict(no=x['번호'], p=x.get('쪽') or '', lab='유형'))
+    seen.add(x['번호']); cells.append(dict(no=x['번호'], p=x.get('쪽') or PG.get(x['번호']) or '', lab='유형'))
 cells = cells[:NPAGE * 4]
 
 # ── 그림: 귀퉁이 표시(ArUco 4x4, 0~3번) · QR
@@ -59,7 +60,7 @@ for pi in range(NPAGE):
     layout['pages'].append(dict(page=n, qr=code, cells=lay))
     mk = ''.join('<img class=mk src="img/ar%d.png" style="left:%spt;top:%spt">' % (i, p[0], p[1]) for i, p in enumerate(MKPOS))
     head = ('<div class=bar><span class=bk>%s</span><span class=un>%s. %s</span>'
-            '<span class=date>이름 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; DATE &nbsp;&nbsp;&nbsp;.&nbsp;&nbsp;&nbsp;&nbsp;.&nbsp;&nbsp;&nbsp;&nbsp;.</span></div>') % (BOOK['tag'], UNIT[0], UNIT[1])
+            '<span class=date>DATE &nbsp;&nbsp;&nbsp;.&nbsp;&nbsp;&nbsp;&nbsp;.&nbsp;&nbsp;&nbsp;&nbsp;.</span></div>') % (BOOK['tag'], UNIT[0], UNIT[1])
     frame = ('<div class=fr style="left:%spt;top:%spt;width:%spt;height:%spt"></div><div class=vm style="left:%spt;top:%spt;height:%spt"></div>'
              '<div class=hm style="left:%spt;top:%spt;width:%spt"></div>') % (X0, TOP, X1 - X0, BOT - TOP, MID, TOP, BOT - TOP, X0, TOP + HALF, X1 - X0)
     foot = ('<img class=qr src="img/qr%d.png" style="left:%spt;top:%spt"><div class=qt style="left:%spt;top:%spt">%s<br>%s · %s<br>%s쪽</div>'
