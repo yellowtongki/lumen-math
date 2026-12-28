@@ -2,6 +2,8 @@
 """서술형 첨삭 리포트 — 스캔에서 책자까지.
 
   python3 eb.py split  <스캔.pdf> <작업폴더> [--per 10]          스캔을 학생별·문항별로 자른다 (bNN/q01~.jpg, sheet.jpg)
+                                                             장이 뒤바뀐 묶음만 다시: --order b02=0,1,2,3,6,7,4,5
+                                                             옆으로 누운 스캔: --rot 90|270 (앞면을 그만큼, 뒷면은 반대로 돌림 · 기본 180) · 묶음 번호 이어 붙이기: --start 13
   python3 eb.py heads  <작업폴더>                                 묶음마다 첫 장 윗부분을 한 장에 모은다 (학습지 이름 확인용)
   python3 eb.py sol    <해설.pdf> <작업폴더> <학습지키>           해설지를 문항별로 자른다 (sets/<키>/s01~.jpg)
   python3 eb.py pairs  <작업폴더> <묶음> <학습지키>               풀이 | 해설 을 나란히 붙인 읽기용 그림 (bNN/pairs/)
@@ -22,7 +24,7 @@ CIR = '①②③④⑤'
 
 def orange(a):
     r, g, b = a[..., 0].astype(int), a[..., 1].astype(int), a[..., 2].astype(int)
-    return (r > 200) & (g > 90) & (g < 175) & (b < 110)
+    return (r > 200) & (g > 90) & (g < 185) & (b < 150) & (r - b > 80)
 
 def runs(ys, gap):
     out = []; prev = -10 ** 9
@@ -37,17 +39,19 @@ def trim_bottom(im, pad=24):
     return im.crop((0, 0, im.width, min(im.height, int(rows.max()) + pad))) if len(rows) else im
 
 # ───────── 스캔 자르기 (매쓰플랫 학습지: 학생 1명 = 답안 표 1쪽 + 빈 쪽 + 문제 8쪽, 한 쪽 4문항) ─────────
-def split(pdf, root, per=10):
+def split(pdf, root, per=10, order=None, rot=None, start=1):      # order = {'b02': [0,1,2,3,6,7,4,5]} — 그 묶음만, 문제 쪽을 이 순서로 읽는다(스캔 때 장이 뒤바뀐 경우)
     d = fitz.open(pdf); DPI = 130
     assert len(d) % per == 0, '쪽수 %d 가 %d 의 배수가 아님 — --per 로 묶음 쪽수를 알려 주세요' % (len(d), per)
     def page(i):
-        p = d[i]; p.set_rotation(180 if i % 2 == 0 else 0)      # 양면 스캔: 0부터 세어 짝수 쪽이 뒤집혀 있다
+        p = d[i]; p.set_rotation(((180 if rot is None else p.rotation + rot) + (0 if i % 2 == 0 else 180)) % 360)      # 양면 스캔: 뒷면은 앞면과 반대로 누워 있다      # 양면 스캔: 0부터 세어 짝수 쪽이 뒤집혀 있다
         pm = p.get_pixmap(dpi=DPI); return Image.frombytes('RGB', (pm.width, pm.height), pm.samples)
     for bi in range(len(d) // per):
-        base = bi * per; out = os.path.join(root, 'b%02d' % (bi + 1)); os.makedirs(out, exist_ok=True)
+        bn = 'b%02d' % (bi + start)
+        if order and bn not in order: continue
+        base = bi * per; out = os.path.join(root, bn); os.makedirs(out, exist_ok=True)
         page(base).save(out + '/sheet.jpg', quality=85); n = 0; fallback = 0
-        for k in range(per - 2):
-            im = page(base + 2 + k); W, H = im.size; a = np.asarray(im)
+        for k, src in enumerate((order or {}).get(bn) or range(per - 2)):
+            im = page(base + 2 + src); W, H = im.size; a = np.asarray(im)
             for ci, cx0 in enumerate([0, W // 2]):
                 m = orange(a[:, cx0 + int(W * 0.02):cx0 + int(W * 0.075)]).sum(1)
                 ys = np.where(m >= 3)[0]; ys = ys[(ys > H * 0.03) & (ys < H * 0.95)]
@@ -59,7 +63,7 @@ def split(pdf, root, per=10):
                 for j, y in enumerate(tops):
                     y0 = max(0, y - int(H * 0.012)); y1 = (tops[j + 1] - int(H * 0.012)) if j + 1 < len(tops) else int(H * 0.965)
                     n += 1; trim_bottom(im.crop((cx0, y0, cx0 + W // 2, y1))).save(out + '/q%02d.jpg' % n, quality=82)
-        print('b%02d' % (bi + 1), '쪽', base + 1, '문항', n, ('· 번호를 못 찾아 반으로 자른 단 %d' % fallback) if fallback else '')
+        print(bn, '쪽', base + 1, '문항', n, ('· 번호를 못 찾아 반으로 자른 단 %d' % fallback) if fallback else '')
 
 def heads(root):
     bs = sorted(glob.glob(os.path.join(root, 'b[0-9][0-9]'))); ims = []
@@ -179,7 +183,7 @@ if __name__ == '__main__':
     a = sys.argv[1:]
     if not a: print(__doc__); sys.exit()
     c = a[0]
-    if c == 'split': split(a[1], a[2], int(a[a.index('--per') + 1]) if '--per' in a else 10)
+    if c == 'split': split(a[1], a[2], int(a[a.index('--per') + 1]) if '--per' in a else 10, dict((x.split('=')[0], [int(v) for v in x.split('=')[1].split(',')]) for x in a[a.index('--order') + 1:]) if '--order' in a else None, int(a[a.index('--rot') + 1]) if '--rot' in a else None, int(a[a.index('--start') + 1]) if '--start' in a else 1)
     elif c == 'heads': heads(a[1])
     elif c == 'sol': sol(a[1], a[2], a[3])
     elif c == 'pairs': pairs(a[1], a[2], a[3])
