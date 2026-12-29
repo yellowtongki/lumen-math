@@ -18,7 +18,7 @@ import numpy as np
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-REASONS = ['연산오류', '문제잘못읽음', '개념부족', '문제이해못함', '이유모름']
+REASONS = ['연산오류', '문제잘못읽음', '개념부족', '문제이해못함', '시간부족', '이유모름']
 CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 CIR = '①②③④⑤'
 
@@ -53,8 +53,8 @@ def split(pdf, root, per=10, order=None, rot=None, start=1):      # order = {'b0
         for k, src in enumerate((order or {}).get(bn) or range(per - 2)):
             im = page(base + 2 + src); W, H = im.size; a = np.asarray(im)
             for ci, cx0 in enumerate([0, W // 2]):
-                m = orange(a[:, cx0 + int(W * 0.02):cx0 + int(W * 0.075)]).sum(1)
-                ys = np.where(m >= 3)[0]; ys = ys[(ys > H * 0.03) & (ys < H * 0.95)]
+                m = orange(a[:, cx0 + int(W * 0.02):cx0 + int(W * 0.105)]).sum(1)
+                ys = np.where(m >= 3)[0]; ys = ys[(ys > H * (0.15 if k == 0 else 0.03)) & (ys < H * 0.90)]      # 첫 쪽 머리띠 · 쪽 아래 귀퉁이 주황 장식은 문항 번호가 아니다
                 tops = [t[0] for t in runs(ys, H * 0.02) if t[1] - t[0] >= H * 0.006]
                 last = k == per - 3
                 want = 2 if (not last or ci == 0) else 0
@@ -133,7 +133,7 @@ def verify(root, b):
         if any(g < 0 or g > m for g, m in zip(got, mx)): err.append('%d번 단계 점수가 배점을 넘음' % n)
         if not it.get('comment'): err.append('%d번 첨삭 글 없음' % n)
         if n in wrong:
-            if it.get('reason') not in REASONS: err.append('%d번 틀린 이유가 다섯 낱말이 아님: %s' % (n, it.get('reason')))
+            if it.get('reason') not in REASONS: err.append('%d번 틀린 이유가 정해진 낱말이 아님: %s' % (n, it.get('reason')))
             if not it.get('fix'): err.append('%d번 바른 풀이 없음' % n)
             if sum(got) == 10: warn.append('%d번 틀렸는데 서술형 10점' % n)
         else:
@@ -170,7 +170,7 @@ def build(root, b, pdf=True):
         if not ok or ws < 10: q['img'] = b64(bd + '/q%02d.jpg' % n)
         if not ok: q['sol'] = b64(sd + '/s%02d.jpg' % n)
         items.append(q)
-    D = dict(student=R['student'], grade=RB.get('grade', ''), title=RB['title'], date=R.get('date') or RB.get('date', ''), score=R['score'], lead=R['lead'], today=R['today'], units=RB['units'], items=items)
+    D = dict(student=R['student'], grade=RB.get('grade', ''), title=RB['title'], date=R.get('date') or RB.get('date', ''), score=R['score'], lead=R['lead'], today=R['today'], units=RB['units'], items=items, nat=R.get('nat'), natv=R.get('natv') or 'B', brandTop=R.get('brandTop'), brandTitle=R.get('brandTitle'))
     h = open(os.path.join(HERE, 'book_template.html'), encoding='utf-8').read().replace('/*DATA*/', 'var D=' + json.dumps(D, ensure_ascii=False) + ';')
     open(bd + '/책자.html', 'w', encoding='utf-8').write(h)
     if pdf:
