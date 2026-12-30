@@ -57,6 +57,17 @@ const t = (name, ok, info) => { ok ? pass++ : fail++; console.log((ok ? '✅' : 
   await pg.evaluate(() => { [...document.querySelectorAll('.ps4-row button')].filter((b) => /이 날짜 열기/.test(b.innerText))[2].click(); }); await pg.waitForTimeout(300);
   o = await pg.evaluate(() => ({ stu: PS4.stu, date: PC.date, want: __day(4), list: /피드백 발행 목록/.test(document.body.innerText) }));
   t('«이 날짜 열기» → 그 날짜의 발행 목록으로', o.stu === null && o.date === o.want && o.list, JSON.stringify(o));
+  /* 📋 숙제체크 — 한 달 표가 화면에 들어오는지 */
+  const hw = async (w) => { await pg.setViewportSize({ width: w, height: 950 }); await pg.evaluate(() => { VIEW = 'hwcheck'; renderFuncTab(); }); await pg.waitForTimeout(500);
+    return pg.evaluate(() => { const w = document.getElementById('hwc-wrap'); if (!w) return null; const tb = w.querySelector('table'); const ths = [...tb.querySelectorAll('tr')[0].children]; const today = ths.filter((x) => /#0d2240|rgb\(13, 34, 64\)/.test(x.innerHTML + x.getAttribute('style')))[0];
+      const wr = w.getBoundingClientRect(); return { z: +tb.style.zoom || 1, last: Math.round(ths[ths.length - 1].getBoundingClientRect().right), right: Math.round(wr.right), sl: w.scrollLeft, over: w.scrollWidth - w.clientWidth }; }); };
+  let q = await hw(1900);
+  t('숙제체크: 넓은 화면 — 표의 마지막 칸까지 칸 안에 들어온다', q && q.last <= q.right + 1 && q.over <= 2, JSON.stringify(q));
+  q = await hw(1700);
+  t('숙제체크: 보통 화면 — 줄여서 다 들어온다(70% 이상)', q && q.z >= 0.7 && q.z < 1 && q.last <= q.right + 1, JSON.stringify(q));
+  q = await hw(1250);
+  t('숙제체크: 좁은 화면 — 70% 아래로는 안 줄이고 오늘 쪽(오른쪽 끝)을 먼저 보여 준다', q && q.z === 0.7 && q.over > 2 && q.sl >= q.over - 2, JSON.stringify(q));
+  await pg.evaluate(() => { VIEW = 'pubc'; renderFuncTab(); });
   await pg.setViewportSize({ width: 420, height: 900 }); await pg.evaluate(() => { PS4.stu = null; render(); }); await pg.waitForTimeout(300);
   o = await pg.evaluate(() => ({ ok: /발행 센터/.test(document.body.innerText), more: !!document.getElementById('ps4-more') }));
   t('좁은 화면에서도 발행 센터와 «더 보기»가 뜬다', o.ok && o.more, JSON.stringify(o));
