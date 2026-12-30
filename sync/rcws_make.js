@@ -1,5 +1,18 @@
 #!/usr/bin/env node
 try { require('./mf_login_guard.js'); } catch (e) {}   /* 🛡 매쓰플랫 로그인 줄이기 (2026-11-27) */
+/* 🎯 적중 분석 다리 (2026-12-08 원장 「이전 학원앱 방식으로 되돌려라 … 시험지 분석사용에 대한 허가는 받았다」)
+ *   예전 5분 작업의 차례는 «요청 수집 → 적중 분석 요청(exam_hit_worker) → 리커버리 예약»이었다(12/5 에 가운데를 뺐다).
+ *   구글 5분 작업(cloud/runjob.js 'ondemand')의 단계 목록은 상자 안에 있어 배포해야 바뀌지만, sync/ 는 돌 때마다 main 에서 받는다.
+ *   그래서 배포 전까지는 이 리커버리 단계가 시작할 때 적중 분석 워커를 먼저 한 번 돌린다(요청이 없으면 로그인 없이 바로 끝난다).
+ *   상자를 새로 배포하면 runjob 이 제 단계로 돌리고 LUMEN_EXAM_STEP=1 을 줘서 이 다리는 쉰다.
+ *   안전장치: MF_ALLOW_EXAM=1 — AI 문항 인식·학습지 문항·교재 쪽 주소만 통과(EXAM_PATHS). 403·429 면 그 작업은 멈춘다. */
+if (require.main === module && process.argv.includes('--req') && (process.env.CLOUD_RUN_JOB || process.env.K_SERVICE) && process.env.LUMEN_EXAM_STEP !== '1') {
+  try {
+    console.log('━━ 🎯 적중 분석 요청 확인 (다리) ━━');
+    require('child_process').spawnSync(process.execPath, [require('path').join(__dirname, 'exam_hit_worker.js')],
+      { stdio: 'inherit', timeout: 55 * 60000, env: { ...process.env, MF_ALLOW_EXAM: '1', MFG_REUSE_MS: process.env.MFG_REUSE_MS || '300000' } });
+  } catch (e) { console.log('적중 분석 다리 오류: ' + e.message); }
+}
 /**
  * 🧩 리커버리 학습지 — 확정 명단 전원을 서버에서 설계해 매쓰플랫에 즉시 생성·배정
  * ═══════════════════════════════════════════════════════════════════
@@ -59,7 +72,7 @@ function cfgFor(rule, per, k, a = args) {
   const h = (n) => a.includes('--' + n); const P = per || {};
   let cli = null; a.forEach((x, i) => { if (x === '--recent' && a[i + 1]) { const m = a[i + 1].match(/^([^=]+)=(\d+)(?::(.+))?$/); if (m && m[1] === k) cli = { days: Number(m[2]), re: m[3] ? new RegExp(m[3]) : null, cli: true }; } });
   const days = Math.max(1, Number(o('recent-days')) || Number(P.recentDays) || Number(rule.recent && rule.recent.days) || 7);
-  const R = cli || ((!h('no-recent') && !(rule.recent && rule.recent.on === false) && P.recent !== false) ? { days, re: null, rule: true } : null);
+  const R = cli || ((!h('no-recent') && NOREC.indexOf(k) < 0 && !(rule.recent && rule.recent.on === false) && P.recent !== false) ? { days, re: null, rule: true } : null);
   const effDays = R ? R.days : days;
   const perType = h('per-type') ? true : h('no-per-type') ? false : rule.perType !== false;
   const hardest = h('hardest') ? true : h('no-hardest') ? false : (P.hardest != null ? !!P.hardest : rule.hardest === true);
@@ -251,6 +264,11 @@ let EXCL_RE = opt('exclude-concept', '') ? new RegExp(opt('exclude-concept', '')
 const LEAN = csv(opt('lean', ''));
 const RECENT = {}; args.forEach((a, i) => { if (a === '--recent' && args[i + 1]) { const m = args[i + 1].match(/^([^=]+)=(\d+)(?::(.+))?$/); if (m) RECENT[m[1]] = { days: Number(m[2]), re: m[3] ? new RegExp(m[3]) : null }; } });
 const HIGH = {}; args.forEach((a, i) => { if (a === '--high' && args[i + 1]) { const m = args[i + 1].match(/^([^=]+)=(.+)$/); if (m) HIGH[m[1]] = m[2]; } });
+/* 2026-12-04 원장 «중삼은 틀린 주간 테스트 쌍둥이 이 배수나 삼 배수로» — --twin <학생키>=<개수> : 시험 오답 쌍둥이 개수를 그 학생만 바꾼다.
+ *   --high 는 중3 처럼 고등 과정 시험을 본 중학생에게도 쓴다(학습지 학교급·과목 = 고등 그 과목). */
+const NOREC = csv(opt('no-recent-for', ''));   /* --no-recent-for <학생키,…> : 그 학생만 최근 오답을 더하지 않는다(시험 쌍둥이만) */
+const TWONLY = csv(opt('twin-only', ''));   /* --twin-only <학생키,…> : 시험 오답 쌍둥이만(교과서·교재·최근·보강·단원·문항 하한 없음) — 원장 12/5 «틀린 문제 2,3배수» */
+const TWINN = {}; args.forEach((a, i) => { if (a === '--twin' && args[i + 1]) { const m = args[i + 1].match(/^([^=]+)=(\d+)$/); if (m) TWINN[m[1]] = Number(m[2]); } });
 const bankId = (p) => { const m = String((p && p.pimg) || '').match(/\/problem\/(\d+)\//); return m ? Number(m[1]) : null; };
 let CUR_HARD = true;   // ★ v19-155: false 면 쌍둥이·같은 유형에서 최상(5단계)을 빼고 상(4)까지
 /* 매쓰플랫 자동채점 가능 = autoScoredType 이 IMPOSSIBLE…(IMPOSSIBLE · _DRAWING · _DESCRIPTIVE · _ETC · _EXAMPLE_ANSWER · _INPUT_LIMIT) 도, UNDEFINED · UNIDENTIFIED 도 아닌 것 (2026-10-23 초6·중1 전수 확인) */
@@ -420,7 +438,9 @@ async function build(M, P, name, school, sid, recDate, log, lim) {
     if (cid && !(poolByCid[cid] || []).some((p) => isAuto(p) && !M.solved[String(p.id)] && !chosen[String(p.id)]) && !poolByCid['_tried' + cid]) { poolByCid['_tried' + cid] = 1;
       try { const f2 = await mf('POST', '/worksheet/filter/concept', { type: 'CONCEPT', conceptIdList: [cid], excludedTopicIds: [], excludedSubTopicIds: [], problemList: null, problemCount: 40, level: 3, levelWeight: [10, 30, 30, 20, 10], problemFilterType: 'ALL', practiceTest: 'INCLUDE', onlyAutoScorable: MF_AUTO, excludePrevious: false, previousExclusionScope: null, studentIds: null, excludeOOC: true, equalityLevel: null, minRate: 0, maxRate: 100, selectedConceptIdList: [], selectedLittleChapterIdList: [] }); addPool(await mf('POST', '/worksheet/problem', { filterId: f2.filterId || f2 })); } catch (e) {} }
     return poolByCid; };
-  const twins = async (pid, lv, n, label) => { if (!n) return []; const d = await mf('POST', '/derivation/problem/' + pid, { excludedProblemIds: Object.keys(chosen).map(Number), filterId: fid, bookType: 'WORKSHEET', tagTop: null });
+  const twins = async (pid, lv, n, label) => { if (!n) return []; let d;
+    /* 2026-12-06 — 쌍둥이 조회가 잠겨 있으면(MF_PAUSED) 받아 둔 것만 쓰고, 없는 문항은 «같은 유형»으로 넘긴다 */
+    try { d = await mf('POST', '/derivation/problem/' + pid, { excludedProblemIds: Object.keys(chosen).map(Number), filterId: fid, bookType: 'WORKSHEET', tagTop: null }); } catch (e) { if (/MF_PAUSED/.test(e.message)) { parts.noTwinLock = (parts.noTwinLock || 0) + 1; return []; } throw e; }
     const pk = (x) => ({ id: x.problem.id, cid: x.problem.conceptId, lv: x.problem.level, autoScoredType: x.problem.autoScoredType, type: x.problem.type, answer: x.problem.answer });
     const pair = ((d && d.pairProblemList) || []).map(pk);
     const sim = ((d && d.similarProblemList) || []).map(pk);
@@ -484,7 +504,13 @@ async function main() {
   BOOKN = {}; Object.entries((st.mf_books && st.mf_books.books) || {}).forEach(([k, v]) => { if (v && v.n) BOOKN[k] = v.n; });
   console.log(`규칙: 시험 오답 쌍둥이 ${RULE.twinPer} · 교과서 ${RULE.tbPer} · 범위 안 교재 오답 ${RULE.bookTwin} · 보강 ${RULE.boost ? '켬' : '끔'} · 최근 오답 ${rule.recent.on !== false ? rule.recent.days + '일' : '끔'} · 유형마다 1개 ${rule.perType !== false ? '켬' : '끔'} · 최상 ${rule.hardest ? '포함' : '빼기'} · 자동 단원 ${rule.unitAuto ? '켬' : '끔'} · 문항 ${(Number(rule.min) || 0)}~${Number(rule.max) || '없음(2주 이상 40)'}${EXCL_RE ? ' · 빼는 유형 ' + EXCL_RE.source : ''}${args.includes('--classic') ? ' (--classic)' : ''}`);
   console.log(`주 ${wk} (보충일 ${recDate}) · 기준 기간 ${from}~${to} · 자동채점 ${AUTO ? (MF_AUTO ? '매쓰플랫 기준(객관식)' : '서술형 제외·정답 있는 문항') : '제한 없음'} · ${DRY ? '[설계만]' : '[실제 생성·배정]'}`);
-  const keys = Object.keys(C).filter((k) => C[k] && C[k].on && !C[k].done && !C[k].noshow && (!ONLY || String(ONLY).split(',').map((x) => x.trim()).indexOf(k) >= 0) && SKIP.indexOf(k) < 0);
+  // 2026-12-03 (학원앱 v19-209): 사유가 «숙제만»(rsn 'h')인 학생은 학습지를 만들지 않는다 — 원장 결정 «숙제만이면 밀린 숙제 마무리, 학습지 없음».
+  //   --only 로 이름을 직접 준 학생은 그대로 만든다.
+  const hwOnly = Object.keys(C).filter((k) => C[k] && C[k].on && !C[k].done && C[k].rsn === 'h' && !ONLY);
+  if (hwOnly.length) console.log(`숙제만 사유 ${hwOnly.length}명은 학습지를 건너뜁니다 (rsn h)`);
+  const keys = Object.keys(C).filter((k) => C[k] && C[k].on && !C[k].done && !C[k].noshow && (ONLY || C[k].rsn !== 'h') && (!ONLY || String(ONLY).split(',').map((x) => x.trim()).indexOf(k) >= 0) && SKIP.indexOf(k) < 0);
+  /* 2026-12-06 — 예약이 없으면 로그인하지 않는다(5분마다 헛로그인하던 것) */
+  if (REQ) { const c0 = (await store([REQ]))[REQ] || null; if (!c0 || c0.status !== 'requested') { console.log(`예약(${REQ}) 없음 — 할 일이 없습니다.`); return; } }
   if (!DRY) await mfLogin();
   else await mfLogin();   // 조회(필터·쌍둥이)는 dry 에서도 매쓰플랫 로그인이 필요하다 (쓰기는 없음)
   if (REQ) {
@@ -509,6 +535,7 @@ async function main() {
     const per = (rule.per || {})[k] && rule.per[k].wk === wk ? rule.per[k] : null;
     const c5 = cfgFor(rule, per, k);
     let school = schoolOf(grade);
+    if (HIGH[k] && school && school.schoolType !== 'HIGH') { school = { schoolType: 'HIGH', grade: subjNorm(HIGH[k]) || HIGH[k] }; line(`고등 과정으로 만듦 — 과목 ${school.grade} (--high)`); }
     if (!school && /고/.test(String(grade))) {   /* ★ v19-155: 고등부도 같은 규칙 — 과목 = --high · per[학생키].subject · 최근 HIGH_TEST 제목의 [과목] */
       const ps = subjNorm(((rule.per || {})[k] || {}).subject);
       let auto = '', autoT = ''; tests.slice().filter((t) => (t.students || []).some((s) => String(s.sid) === String(sid))).sort((a, b) => { const da = ((a.students || []).find((s) => String(s.sid) === String(sid)) || {}).date || a.date || '', db = ((b.students || []).find((s) => String(s.sid) === String(sid)) || {}).date || b.date || ''; return String(db).localeCompare(String(da)); })
@@ -536,7 +563,7 @@ async function main() {
       useTests = mine.slice(0, 2);
       line(`시험 2개 합침: ${useTests.map((t) => t.title + ' ' + t.date + ' ' + t.score + '점').join(' + ')}`);
     }
-    const twinPer = (TWIN1.indexOf(k) >= 0 || LEAN.indexOf(k) >= 0 || (per && per.twin1)) ? 1 : null; if (twinPer) line('시험 오답 쌍둥이 1개씩 (줄임)');
+    const twinPer = TWINN[k] ? TWINN[k] : ((TWIN1.indexOf(k) >= 0 || LEAN.indexOf(k) >= 0 || (per && per.twin1)) ? 1 : null); if (TWINN[k]) line('시험 오답 쌍둥이 ' + TWINN[k] + '개씩 (--twin)'); else if (twinPer) line('시험 오답 쌍둥이 1개씩 (줄임)');
     const noBook = NOBOOK.indexOf(k) >= 0 || LEAN.indexOf(k) >= 0 || !!(per && per.noBook);
     let unitArg = UNIT[k] || null, unitInfo = null;
     if (!unitArg && c5.unitOn && e.snap && e.snap.units && e.snap.units.length) {
@@ -551,7 +578,8 @@ async function main() {
         const w0 = M.wrong.length, b0 = M.bookWrong.length; M.wrong = M.wrong.filter((w) => !EXC[w.cid]); M.bookWrong = M.bookWrong.filter((w) => !EXC[w.cid]);
         line(`--exclude-concept ${EXCL_RE.source}: 유형 ${Object.keys(EXC).length}개 · 시험 오답 ${w0 - M.wrong.length} · 교재 오답 ${b0 - M.bookWrong.length} 뺌`);
       } if (noBook) { M.bookWrong = M.bookWrong.filter((w) => w.unit); line('교재 오답 뺌 (줄임 · 단원 오답은 남김)'); } if (c5.R) { const rn = await addRecent(M, sid, c5.R); if (EXC) { M.bookWrong = M.bookWrong.filter((w) => !EXC[w.cid]); M.recentWide = (M.recentWide || []).filter((w) => !EXC[w.cid]); } line(`최근 오답(${c5.R.cli ? '--recent ' : '규칙 '}${c5.R.days}일${c5.R.re ? ' · ' + c5.R.re.source : ''}) ${rn}문항 더함 · 다시 풀어 맞힌 문제 ${M.recentFixed || 0} 뺌 · 번호 못 찾음 ${M.bookWrong.filter((w) => w.recent && !w.pid).length}${M.recentWide.length ? ' · ' + WIDE + '일 안 더 오래된 것 ' + M.recentWide.length : ''}`); }
-      const P = plan(M, twinPer); if (c5.perType) { const g = groupPerType(P); if (g) line(`유형마다 1개: 같은 유형의 더 오래된 오답 ${g}문항 뺌`); } if (LEAN.indexOf(k) >= 0) { P.tb.forEach((y) => { y.n = 0; }); P.boost.forEach((b) => { b.n = 0; }); line('--lean: 쌍둥이 1 + 단원·최근 오답만 (교과서·보강 뺌)'); } if (unitArg) line(`단원 오답 ${M.unitN || 0}문항 더함 (${UNIT[k] ? UNIT[k].source : '자동'})`);
+      if (TWONLY.indexOf(k) >= 0) { M.bookWrong = []; M.recentWide = []; M.unitN = 0; }
+      const P = plan(M, twinPer); if (TWONLY.indexOf(k) >= 0) { P.tb.forEach((y) => { y.n = 0; }); P.boost.forEach((b) => { b.n = 0; }); P.book = []; c5.min = 0; c5.max = 0; c5.autoMax = false; line('--twin-only: 시험 오답 쌍둥이만'); } if (c5.perType) { const g = groupPerType(P); if (g) line(`유형마다 1개: 같은 유형의 더 오래된 오답 ${g}문항 뺌`); } if (LEAN.indexOf(k) >= 0) { P.tb.forEach((y) => { y.n = 0; }); P.boost.forEach((b) => { b.n = 0; }); line('--lean: 쌍둥이 1 + 단원·최근 오답만 (교과서·보강 뺌)'); } if (unitArg) line(`단원 오답 ${M.unitN || 0}문항 더함 (${UNIT[k] ? UNIT[k].source : '자동'})`);
       line(`시험 오답 ${M.wrong.length} · 범위 유형 ${M.range.length} · 교재 오답(범위 안·${RULE.days}일) ${M.bookWrong.length}${M.bookWrong.filter((w) => !w.pid).length ? ' (번호 못 찾음 ' + M.bookWrong.filter((w) => !w.pid).length + ')' : ''} · 교과서 ${M.tb.title || '없음'} · 보강 유형 ${P.boost.length}` + (M.warn.length ? ' · ⚠ ' + M.warn.join(' / ') : ''));
       if (!M.wrong.length && !M.bookWrong.length) { line('✗ 틀린 문항이 없어 만들지 않음'); results.push({ k, skip: 'no wrong' }); continue; }
       const res = await build(M, P, name, school, sid, recDate, line, { max: c5.max, min: c5.min, hardest: c5.hardest, perType: c5.perType, autoMax: c5.autoMax });

@@ -8,7 +8,17 @@
  *   node sync/naver_draft.js --login              ① 처음 한 번: 네이버 로그인 (직접 입력)
  *   node sync/naver_draft.js blog/<폴더>           ② 글 넣고 임시저장
  *   node sync/naver_draft.js blog/<폴더> --dry     무엇을 할지 순서만 보기 (브라우저 안 염)
+ *   node sync/naver_draft.js blog/<폴더> --paste   붙여넣을 원고를 .txt 로 뽑기 (브라우저 안 염)
  *   node sync/naver_draft.js blog/<폴더> --no-img  글자만 넣고 그림은 손으로
+ *   node sync/naver_draft.js blog/<폴더> --no-wait  저장하고 바로 끝낸다(창도 닫음)
+ *                                                   — 사람이 터미널을 안 보고 있을 때. 안 쓰면 끝에서 Enter 를 기다린다
+ *   node sync/naver_draft.js blog/<폴더> --file 고등부_글.md   한 폴더에 글이 여럿일 때 고른다
+ *   node sync/naver_draft.js blog/<폴더> --gather 달력          이름에 「달력」이 든 그림을 맨 뒤로 모은다
+ *                                                              (연달아 들어가므로 네이버에서 슬라이드로 묶기 쉽다)
+ *
+ * 글 형식은 두 가지를 다 읽는다:
+ *   ⓐ --- 머리말 --- + [카드 N: 파일]  (cards/ 폴더에서 찾음)
+ *   ⓑ 「# 제목: …」 + [사진: 파일] + 맨 끝 해시태그 줄  (글과 같은 폴더에서 찾음)
  *
  * ⚠️ **맥미니·학원 컴퓨터에서만 돌린다.** 클라우드에서 돌리면 데이터센터 IP로 잡혀 캡차가 뜬다.
  * 🔒 비밀번호는 이 파일도 저장소도 모른다. 원장님이 브라우저 창에 직접 넣고, 로그인 상태(쿠키)만
@@ -28,10 +38,14 @@ const args = process.argv.slice(2);
 const opt = {
   login: args.includes('--login'),
   dry: args.includes('--dry'),
+  paste: args.includes('--paste'),  // 붙여넣을 원고를 파일로 뽑는다 (브라우저 안 염 · 어느 컴퓨터에서나)
+  noWait: args.includes('--no-wait'),  // 저장하고 바로 끝낸다 (창도 닫는다). 사람이 안 보고 돌릴 때
   noImg: args.includes('--no-img'),
   fast: args.includes('--fast'),      // 기본은 사람 타자 속도. 급하면 --fast
   size: args.includes('--size') ? String(args[args.indexOf('--size') + 1] || '') : '24',  // --size 0 이면 건드리지 않음
   peek: args.includes('--peek'),     // 도구줄 단추들을 찍어 본다 (문제 찾을 때만)
+  file: args.includes('--file') ? String(args[args.indexOf('--file') + 1] || '') : '',  // 한 폴더에 글이 여럿일 때 고른다
+  gather: args.includes('--gather') ? String(args[args.indexOf('--gather') + 1] || '') : '',  // 이름에 이 말이 든 그림을 맨 뒤로 모은다 (슬라이드로 묶기 좋게)
 };
 // 글 폴더를 안 적으면 blog/ 에서 가장 최근 글을 고른다 (폴더 이름이 날짜로 시작하므로 정렬하면 끝이 최신)
 function newestPost() {
@@ -60,16 +74,56 @@ async function pause(why, what) {
   log('');
   log('⏸  ' + why);
   log('   👉 ' + what);
+  // --no-wait 는 «사람을 기다리지 않는다»는 뜻이다. 중간에 막히는 자리도 건너뛰고
+  // 끝까지 가서 임시저장한다. 못 넣은 것은 원장님이 발행 전에 손으로 넣으시면 된다.
+  if (opt.noWait) { log('   ⏭  --no-wait 라 건너뜁니다. 발행 전에 손으로 넣어주세요.'); SKIPPED.push(why); return; }
   await ask('   다 하셨으면 Enter 를 눌러주세요… ');
 }
+const SKIPPED = [];
 
 // ── post.md 를 «글자 덩어리»와 «그림» 순서로 쪼갠다 ──────────────
-function plan(dir) {
-  const raw = fs.readFileSync(path.join(dir, 'post.md'), 'utf8');
+// 폴더 안에서 읽을 .md 를 고른다.
+//   post.md 가 있으면 그것. 없으면 .md 가 하나뿐일 때 그것.
+//   여럿이면 --file 로 골라야 한다 (한 폴더에 고등부·중등부 글이 같이 있는 경우)
+function pickMd(dir, want) {
+  if (want) {
+    const f = path.join(dir, want.endsWith('.md') ? want : want + '.md');
+    if (!fs.existsSync(f)) throw new Error(`글 파일이 없습니다: ${f}`);
+    return f;
+  }
+  if (fs.existsSync(path.join(dir, 'post.md'))) return path.join(dir, 'post.md');
+  const mds = fs.readdirSync(dir).filter(f => f.endsWith('.md') && !/^(DIFF|README)/i.test(f)).sort();
+  if (mds.length === 1) return path.join(dir, mds[0]);
+  if (mds.length === 0) throw new Error(`${dir} 에 글(.md)이 없습니다`);
+  throw new Error(`글이 여럿입니다. --file 로 골라주세요:\n   ` + mds.map(f => '--file ' + f).join('\n   '));
+}
+
+function plan(dir, want, gather) {
+  const mdPath = pickMd(dir, want);
+  const raw = fs.readFileSync(mdPath, 'utf8');
   const m = raw.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
-  if (!m) throw new Error('post.md 맨 위에 --- 머리말이 없습니다');
   const meta = {};
-  m[1].split('\n').forEach(l => { const i = l.indexOf(':'); if (i > 0) meta[l.slice(0, i).trim()] = l.slice(i + 1).trim(); });
+  let body;
+  if (m) {
+    // ⓐ 우리 형식: --- 머리말 ---
+    m[1].split('\n').forEach(l => { const i = l.indexOf(':'); if (i > 0) meta[l.slice(0, i).trim()] = l.slice(i + 1).trim(); });
+    body = m[2];
+  } else {
+    // ⓑ 다른 세션 형식: 「# 제목: …」 한 줄 + 맨 끝 해시태그 줄
+    const lines = raw.split('\n');
+    const ti = lines.findIndex(l => /^#\s*제목\s*:/.test(l));
+    if (ti < 0) throw new Error(`${path.basename(mdPath)} 에 --- 머리말도 「# 제목: …」 줄도 없습니다`);
+    meta.title = lines[ti].replace(/^#\s*제목\s*:\s*/, '').trim();
+    lines.splice(ti, 1);
+    // 맨 끝에서 해시태그만 있는 줄을 떼어 낸다
+    for (let i = lines.length - 1; i >= 0 && i > lines.length - 8; i--) {
+      if (/^#[^\s#]+(\s+#[^\s#]+)+\s*$/.test(lines[i])) { meta.hashtags = lines[i].trim(); lines.splice(i, 1); break; }
+    }
+    body = lines
+      .filter(l => !/^>\s*사진 넣는 순서/.test(l))   // 사람 보라고 적어둔 안내줄은 본문이 아니다
+      .join('\n');
+  }
+  if (!meta.title) throw new Error(`${path.basename(mdPath)} 에서 제목을 못 찾았습니다`);
 
   const steps = [];
   let buf = [];
@@ -78,15 +132,26 @@ function plan(dir) {
   const stripMd = (t) => t
     .replace(/\*\*(.+?)\*\*/g, '$1')
     .replace(/__(.+?)__/g, '$1')
-    .replace(/~~(.+?)~~/g, '$1');
-  const flush = () => { const t = stripMd(buf.join('\n').replace(/\n{3,}/g, '\n\n').trim()); if (t) steps.push({ kind: 'text', text: t }); buf = []; };
+    .replace(/~~(.+?)~~/g, '$1')
+    // 마크다운 기호는 네이버에 그대로 찍히면 안 된다 — 글자는 남기고 기호만 뗀다
+    .replace(/^#{1,6}\s+/gm, '')        // ## 소제목  →  소제목
+    .replace(/^\s*([-*_])\1{2,}\s*$/gm, '')  // --- 구분선 → 지운다
+    .replace(/\n{3,}/g, '\n\n');
+  // 기호를 뗀 «뒤에» 다듬는다 — 구분선을 지운 자리에 빈 줄이 남지 않게
+  const flush = () => { const t = stripMd(buf.join('\n')).replace(/\n{3,}/g, '\n\n').trim(); if (t) steps.push({ kind: 'text', text: t }); buf = []; };
 
-  for (const line of m[2].split('\n')) {
+  for (const line of body.split('\n')) {
     let mm;
     if ((mm = line.match(/^\[카드 \d+:\s*([^\]]+?)\s*\]$/))) {
       flush();
       const f = path.join(dir, 'cards', mm[1]);
       steps.push({ kind: 'image', file: f, label: '카드 ' + mm[1], exists: fs.existsSync(f) });
+    } else if ((mm = line.match(/^\[사진:\s*([^\]]+?)\s*\]$/))) {
+      // 다른 세션 형식 — 그림이 글과 같은 폴더에 있다 (없으면 cards/ 도 본다)
+      flush();
+      let f = path.join(dir, mm[1]);
+      if (!fs.existsSync(f) && fs.existsSync(path.join(dir, 'cards', mm[1]))) f = path.join(dir, 'cards', mm[1]);
+      steps.push({ kind: 'image', file: f, label: mm[1], exists: fs.existsSync(f) });
     } else if ((mm = line.match(/^\[실사진 (\d):\s*([^\]]*)\]$/))) {
       flush();
       // 실사진은 파일 이름이 글에 안 적혀 있을 수 있다 — photo_ 로 시작하는 파일을 순서대로 집는다
@@ -102,6 +167,20 @@ function plan(dir) {
     }
   }
   flush();
+
+  // ── 같은 종류 그림을 맨 뒤로 모으기 (--gather 달력) ──
+  // 글 파일은 건드리지 않고 넣는 순서만 바꾼다. 네이버에서 연달아 들어가므로
+  // 원장님이 그걸 한 번에 골라 「슬라이드」로 묶으시면 된다.
+  if (gather) {
+    const hit = (st) => st.kind === 'image' && path.basename(st.file || '').includes(gather);
+    const moved = steps.filter(hit);
+    if (moved.length) {
+      const rest = steps.filter(st => !hit(st));
+      rest.push({ kind: 'text', text: `과목별 ${gather}은 아래에서 좌우로 넘겨 보세요.` });
+      rest.push(...moved);
+      steps.length = 0; steps.push(...rest);
+    }
+  }
   return { meta, steps };
 }
 
@@ -406,6 +485,24 @@ async function insertPlace(page, frame, keyword) {
   if (!picked) throw new Error('검색 결과를 못 찾았습니다');
   await sleep(1200);
 
+  // 들어갔는지 먼저 본다 — 2026-12 네이버는 검색 결과를 누르면 「확인」 없이 바로 들어간다.
+  // 이걸 안 보고 「확인」만 찾다가 못 찾아서 멈춰 섰다 (2026-12-16).
+  const placed = async () => {
+    for (const scope of [frame, page]) {
+      try {
+        const has = await scope.evaluate((kw) => {
+          const c = document.querySelector('.se-main-container');
+          if (!c) return false;
+          if (c.querySelector('.se-component.se-map, .se-section-map, .se-module-map')) return true;
+          return (c.innerText || '').includes(kw);
+        }, keyword);
+        if (has) return true;
+      } catch {}
+    }
+    return false;
+  };
+  if (await placed()) { await sleep(800); return true; }
+
   // 「확인」 누르기
   const okSel = ['button.se-popup-button-confirm', '.se-popup-button-confirm',
                  'button.se-place-confirm', '[class*="popup"] button[class*="confirm"]',
@@ -420,6 +517,9 @@ async function insertPlace(page, frame, keyword) {
       } catch {}
     }
   }
+  // 확인을 누르는 사이에 들어갔을 수도 있다 — 한 번 더 본다
+  await sleep(1200);
+  if (await placed()) return true;
   await dumpButtons(frame, '장소 확인 단추를 못 찾음');
   throw new Error('「확인」 단추를 못 찾았습니다 (장소는 골라졌습니다)');
 }
@@ -427,9 +527,37 @@ async function insertPlace(page, frame, keyword) {
 (async () => {
   if (!opt.login && !folder) { log('blog/ 에 글이 없습니다. 사용법: node sync/naver_draft.js [글 폴더]   (처음이면 --login 먼저)'); process.exit(1); }
 
+  // ── 붙여넣을 원고 뽑기 (브라우저를 안 연다 — 윈도우·아이패드 어디서든) ──
+  if (opt.paste) {
+    const dir = path.resolve(ROOT, folder);
+    const { meta, steps } = plan(dir, opt.file, opt.gather);
+    const out = [];
+    out.push('제목');
+    out.push(meta.title);
+    out.push('');
+    out.push('='.repeat(60));
+    out.push('본문 — 아래 순서대로. [그림] 자리에서 네이버 「사진」 단추로 그 파일을 넣으세요.');
+    out.push('='.repeat(60));
+    out.push('');
+    let n = 0;
+    for (const st of steps) {
+      if (st.kind === 'text') { out.push(st.text); out.push(''); }
+      else if (st.kind === 'image') { n++; out.push(`[그림 ${n}] ${path.basename(st.file || '')}${st.exists ? '' : '   ← ⚠️ 파일 없음'}`); out.push(''); }
+      else { out.push(`[${st.label}]`); out.push(''); }
+    }
+    if (meta.hashtags) { out.push('='.repeat(60)); out.push('해시태그 (본문 맨 끝)'); out.push(meta.hashtags); }
+    const base = path.basename(pickMd(dir, opt.file), '.md');
+    const file = path.join(dir, `naver_paste_${base}.txt`);
+    fs.writeFileSync(file, out.join('\n'), 'utf8');
+    log(`\n📄 원고를 만들었습니다 → ${path.relative(ROOT, file)}`);
+    log(`   그림 ${n}장 · 글자 ${steps.filter(s => s.kind === 'text').reduce((a, b) => a + b.text.length, 0)}자`);
+    log('   이 파일을 열어 제목·본문을 네이버에 붙여넣고, [그림 N] 자리마다 사진을 넣으시면 됩니다.\n');
+    return;
+  }
+
   // ── 미리보기 ──
   if (opt.dry) {
-    const { meta, steps } = plan(path.resolve(ROOT, folder));
+    const { meta, steps } = plan(path.resolve(ROOT, folder), opt.file, opt.gather);
     log(`\n제목: ${meta.title}\n`);
     log('넣을 순서:');
     steps.forEach((s, i) => {
@@ -471,7 +599,7 @@ async function insertPlace(page, frame, keyword) {
 
   // ── ② 글 넣기 ──
   const dir = path.resolve(ROOT, folder);
-  const { meta, steps } = plan(dir);
+  const { meta, steps } = plan(dir, opt.file, opt.gather);
   const blogId = process.env.NAVER_BLOG_ID || 'lumen-math';
 
   log(`\n📝 ${meta.title}\n`);
@@ -541,6 +669,12 @@ async function insertPlace(page, frame, keyword) {
           log('     ✅ 장소를 넣었습니다 (본문 끝 주소와 맞는지 나중에 확인해 주세요)');
           await focusBodyEnd(page, f);   // 지도를 넣으면 커서가 본문 밖으로 나간다
         } catch (e) {
+          // 팝업을 꼭 닫는다 — 안 닫으면 se-popup-dim 가림막이 남아서
+          // 그 뒤의 톡톡·해시태그·「저장」 클릭까지 전부 막힌다 (2026-12-16에 실제로 그랬다)
+          for (let k = 0; k < 3; k++) { await page.keyboard.press('Escape').catch(() => {}); await sleep(500); }
+          for (const sel of ['button[class*="close"]', '.se-popup-close-button', 'button:has-text("취소")']) {
+            try { const el = f.locator(sel).first(); if (await el.isVisible({ timeout: 400 })) { await el.click({ force: true }); await sleep(500); break; } } catch {}
+          }
           await pause(`장소 넣기가 막혔습니다 (${e.message})`,
             '위쪽 「장소」 단추를 눌러 「루멘수학교습소」를 찾아 넣어주세요.');
           await focusBodyEnd(page, f);
@@ -618,8 +752,16 @@ async function insertPlace(page, frame, keyword) {
       '화면 오른쪽 위 「저장」을 눌러주세요. (「발행」 말고 「저장」입니다)');
   }
 
+  if (SKIPPED.length) {
+    log('\n⏭  건너뛴 것 ' + SKIPPED.length + '개 — 발행 전에 손으로 넣어주세요:');
+    SKIPPED.forEach(s => log('   · ' + s));
+  }
   log('\n🚫 발행은 하지 않았습니다. 임시저장함에서 확인하고 직접 발행해주세요.');
-  log('   창은 열어 둡니다. 다 되면 닫으시면 됩니다.');
-  await ask('   끝내려면 Enter… ');
+  if (opt.noWait) {
+    log('   창을 닫고 끝냅니다 (--no-wait).');
+  } else {
+    log('   창은 열어 둡니다. 다 되면 닫으시면 됩니다.');
+    await ask('   끝내려면 Enter… ');
+  }
   await ctx.close();
 })().catch(e => { console.error('❌', e.message); process.exit(1); });

@@ -89,6 +89,25 @@ const CODES = String(opt('--codes', '')).split(',').map((s) => s.trim()).filter(
 
 function log(...a) { const t = new Date().toISOString().replace('T', ' ').slice(0, 19); console.log(`[${t}]`, ...a); }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+/* 🟢 정오답만 (2026-12-05 프리윌린 답 「정오답 수집은 괜찮다 · 콘텐츠 조회는 하지 말라」)
+ *   --answers-only 또는 MF_ANSWERS_ONLY=1 : 학생 명단 · 학습 내역 · 채점 결과(O/X)만 받는다.
+ *   교재 정답사전·문제 그림·유형/단원 사전·보고서 PDF·수학비서 올리기는 하지 않는다. 요청마다 ANS_GAP_MS 쉰다.
+ *   403·429 가 한 번이라도 오면 그 자리에서 멈추고 하루 동안 로그인하지 않는다(다시 두드리지 않는다). */
+const ANS_ONLY = has('--answers-only') || process.env.MF_ANSWERS_ONLY === '1';
+const ANS_GAP_MS = Number(process.env.MF_ANS_GAP_MS || 500);
+/* 12/5 첫 실행 실측: 매쓰플랫 열쇠는 6분이면 만료된다 → 수집이 20분 걸리면 로그인이 3번.
+ *   로그인을 줄이려면 수집을 짧게 끝내야 한다: 쉬는 시간 0.5초(12/5 이전은 0.1초였다) · 같은 학습 내역 주소는 한 번만 받는다(_ansMemo). */
+const _ansMemo = new Map();
+async function ansStop(status, code, pathname) {
+  console.error(`⛔ 매쓰플랫이 막음 (${status} ${code || ''} @ ${pathname}) — 수집을 멈추고 24시간 로그인하지 않습니다. 다시 시도하지 않습니다.`);
+  try {
+    const g = require('./mf_login_guard.js').make(fetch);
+    const st = await g.read();
+    Object.assign(st, { blockedUntil: new Date(Date.now() + 24 * 3600000).toISOString(), reason: code || ('HTTP_' + status), blockedAt: new Date().toISOString(), body: null, at: null });
+    await g.write(st);
+  } catch (e) {}
+  process.exit(2);
+}
 const fmt = (d) => d.toISOString().slice(0, 10);
 // 매쓰플랫 원본 result: CORRECT / WRONG(INCORRECT) / UNKNOWN(학생이 누른 「모름」) / NONE(미채점)
 //   「모름」은 학생이 스스로 “이건 모르겠다”고 표시한 것 = 아하노트에 올려야 할 문제 그 자체라
@@ -106,10 +125,32 @@ function _apiHeaders() {
     origin: 'https://teacher.mathflat.com', referer: 'https://teacher.mathflat.com/',
   };
 }
+/* 문항 목록을 «끝까지» 받는다 — 매쓰플랫은 한 번에 300문항까지만 준다(2026-12-11: 357문항 오답 학습지가 300에서 잘려
+ * 학생앱에 301번부터 안 보였다). size=300&page=0,1,… 을 last 가 나올 때까지. 300문항 이하면 요청은 그대로 1번. */
+async function apiAllContent(pathname) {
+  const first = await api(pathname);
+  if (!first || !Array.isArray(first.content) || first.last !== false) return first;
+  const content = first.content.slice();
+  for (let pg = 1; pg < 10; pg++) {
+    await sleep(ANS_ONLY ? 0 : 300);
+    const d = await api(`${pathname}&page=${pg}`);
+    const c = (d && d.content) || [];
+    content.push(...c);
+    if (!c.length || !d || d.last !== false) break;
+  }
+  return { ...first, content, last: true };
+}
 async function api(pathname, _retried) {
+  if (ANS_ONLY && !_retried && _ansMemo.has(pathname)) return _ansMemo.get(pathname);
+  if (ANS_ONLY) await sleep(ANS_GAP_MS);
   const res = await fetch(`${API}${pathname}`, { headers: _apiHeaders() });
   const text = await res.text();
   let json = null; try { json = JSON.parse(text); } catch (_) {}
+  if (ANS_ONLY && (res.status === 403 || res.status === 429)) {
+    const c = json && json.code;
+    if (c === 'MF_CONTENT_BLOCKED' || c === 'MF_PAUSED') throw new Error(`${res.status} ${c} @ ${pathname}`);   // 우리 안전장치가 막은 것
+    await ansStop(res.status, c, pathname);
+  }
   // 토큰 만료(401) → 재로그인 후 1회 재시도 (긴 수집 중 세션 끊김 대응)
   if (res.status === 401 && !_retried) {
     log('토큰 만료 감지 → 재로그인');
@@ -117,7 +158,9 @@ async function api(pathname, _retried) {
     return api(pathname, true);
   }
   if (!res.ok) throw new Error(`${res.status} ${(json && json.code) || ''} @ ${pathname}`);
-  return json ? (json.data !== undefined ? json.data : json) : null;
+  const out = json ? (json.data !== undefined ? json.data : json) : null;
+  if (ANS_ONLY && pathname.startsWith('/student-history/')) _ansMemo.set(pathname, out);
+  return out;
 }
 
 async function login() {
@@ -222,6 +265,15 @@ async function collectAnswerRecords(me, students, cutoff) {
   const records = [];
   const seen = new Set();
   let processed = 0;
+  /* 2026-12-06 로그인 줄이기: 역량·등수 보고서 PDF 를 수집 때마다 100장씩 다시 받느라 한 번에 45분·로그인 6번이 걸렸다.
+   *   이미 받아 둔 학습지(mf_ws_behaviors)는 다시 받지 않는다. */
+  const behavHave = new Set();
+  if (ANS_ONLY && process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_KEY) {
+    try {
+      const rc = await fetch(`${process.env.SUPABASE_URL.replace(/\/$/, '')}/rest/v1/lumen_store?key=eq.mf_ws_behaviors&select=value`, { headers: { apikey: process.env.SUPABASE_SERVICE_KEY, authorization: `Bearer ${process.env.SUPABASE_SERVICE_KEY}` } });
+      if (rc.ok) { const j = await rc.json(); Object.keys((j[0] && j[0].value && j[0].value.map) || {}).forEach((k) => behavHave.add(String(k))); }
+    } catch (e) {}
+  }
   for (const st of students) {
     let items;
     try { items = await api(`/student-history/work/student/${st.id}?startDate=${start}&endDate=${end}`); }
@@ -250,7 +302,7 @@ async function collectAnswerRecords(me, students, cutoff) {
         const ws = summary.worksheet || {};
         if (ws.id) WS_TAGS[ws.id] = { tag: ws.tag || null, type: ws.type || null, titleTag: ws.titleTag || null };
         // 역량(행동영역): 숙제·입학테스트 제외한 학습지만 원클릭 보고서 PDF에서 추출
-        if (ws.tag !== 'HOMEWORK' && ws.tag !== 'ENTRANCE_TEST') {
+        if (ws.tag !== 'HOMEWORK' && ws.tag !== 'ENTRANCE_TEST' && !behavHave.has(String(swId))) {
           try {
             const stat = await fetchReportStats(swId);
             // 전국(nat)은 매쓰플랫 제공 시험지(WEEKLY·CHAPTER)에서만 저장 —
@@ -374,11 +426,11 @@ async function fetchEssayWorksheet(wsId) {
   } catch (_) { /* 없으면 아래 대체 경로 */ }
   let rows = [];
   if (swId) {
-    const d = await api(`/student-worksheet/assign/${swId}/problem?size=300`);
+    const d = await apiAllContent(`/student-worksheet/assign/${swId}/problem?size=300`);
     rows = ((d && d.content) || []).map((c) => ({ p: c.problem, wpId: c.worksheetProblemId, essay: c.essay || null }));
   }
   if (!rows.length) {
-    const d = await api(`/worksheet/${wsId}/problem?size=300`);
+    const d = await apiAllContent(`/worksheet/${wsId}/problem?size=300`);
     rows = ((d && d.content) || []).map((c) => ({ p: c.problem || c, wpId: c.worksheetProblemId || c.id, essay: c.essay || null }));
   }
   const problems = rows.map((r, i) => {
@@ -464,7 +516,7 @@ async function ahaSolExists(wid, seq) {
 async function fetchWorksheetSolutions(wid) {
   let rows = [];
   try {
-    const d = await api(`/worksheet/${wid}/problem?size=300`);
+    const d = await apiAllContent(`/worksheet/${wid}/problem?size=300`);
     rows = (d && d.content) || (Array.isArray(d) ? d : []);
   } catch (e) { log(`  · 학습지 ${wid} 문항 목록 실패(${e.message}) → 배정본으로 재시도`); }
   if (!rows.length) {
@@ -475,7 +527,7 @@ async function fetchWorksheetSolutions(wid) {
       if (j[0]) swId = j[0].student_worksheet_id;
     } catch (_) { /* 배정본을 못 찾으면 아래에서 빈 결과 */ }
     if (swId) {
-      const d = await api(`/student-worksheet/assign/${swId}/problem?size=300`);
+      const d = await apiAllContent(`/student-worksheet/assign/${swId}/problem?size=300`);
       rows = (d && d.content) || [];
     }
   }
@@ -1090,6 +1142,34 @@ async function main() {
     if (sessions.length) await upsert('mf_study_sessions', sessions, 'mf_student_id,book_id,student_workbook_id,student_book_id,update_datetime');
     await saveWsTags();
     await saveWsAssign();
+    if (ANS_ONLY) {
+      /* 우리 학생 기록(2026-12-05 원장 「우리 학생 기록 켜 줘」): 역량·등수 · KMM · 월간 점수 · 학생별 교재 상태 · 학습지 채점 목록.
+       * 그 밖(교재 정답사전·유형/단원 사전·교재 목록·주간테스트 목록·해설 그림·수학비서 올리기)은 콘텐츠라 하지 않는다. */
+      await saveWsBehaviors();
+      /* 놓친 역량·등수 다시 받기는 하루 한 번(한국 새벽 3~9시 회차)만 — 매번 68장씩 12분이 걸렸다 */
+      { const h = (new Date().getUTCHours() + 9) % 24; if (h >= 3 && h < 10) await backfillBehaviors(14); else log('행동영역 백필: 새벽 회차에만 — 건너뜀'); }
+      await refreshKmm();
+      await refreshWeekly();
+      await refreshWkCand();
+      await refreshMonthCounts();
+      await refreshTypeAch();
+      await refreshMonthScores(students);
+      await refreshStuck();
+      await refreshStudentWorkbooks();
+      /* 📗 배정 교재 채점 준비 (2026-12-06 원장 「9번·12번 켜」) — 새벽 회차만(MF_ALLOW_BOOK=1).
+       *   교재 이름·단원 차례(12) + 학생이 곧 풀 쪽의 정답(9). 이미 받은 쪽은 건너뛰고 한 번에 BOOKANS_PAGE_CAP 쪽까지만. */
+      if (process.env.MF_ALLOW_BOOK === '1') {
+        try { await refreshBookCatalog(); } catch (e) { log('교재 카탈로그 실패(치명적 아님):', e.message); }
+        try { await refreshBookAnswers(); } catch (e) { log('교재 정답사전 실패(치명적 아님):', e.message); }
+      }
+      await refreshWorksheetQueue();
+      try { const { runRace } = require('./race_engine.js'); await runRace(); }
+      catch (e) { log('진도 레이스 집계 실패(치명적 아님):', e.message); }
+      try { const { run: runWsRecent } = require('./aha_ws_recent.js'); await runWsRecent(); }
+      catch (e) { log('최근 학습지 발행 실패(치명적 아님):', e.message); }
+      log('정오답만 모드 — 교재 정답사전·유형/단원 사전·교재 목록·해설 그림·수학비서 단계는 하지 않음');
+      return;
+    }
     await saveWsBehaviors();
     await backfillBehaviors(14); // 놓친 행동영역·전국등수 매일 자동 재시도 (v16-43)
     await refreshConceptNames();
@@ -1971,14 +2051,15 @@ async function refreshWorksheetQueue() {
       for (const it of items) {
         const prev = old[it.swId];
         // 이미 받아 둔 것이 같은 판·같은 상태면 문항을 다시 받지 않는다 (끝난 학습지는 결과가 안 바뀐다)
-        if (prev && Number(prev.v || 0) >= WSQ_VER && prev.status === it.status && (prev.problems || []).length) {
+        if (prev && Number(prev.v || 0) >= WSQ_VER && prev.status === it.status && (prev.problems || []).length
+            && (prev.problems || []).length >= Number(it.n || 0)) {   // 문항이 모자라게 저장된 것(300에서 잘린 것)은 다시 받는다
           list.push({ ...prev, title: it.title, date: it.date, auto: it.auto, score: it.score });
           nReuse++; continue;
         }
         if (capLeft <= 0) { if (prev) list.push(prev); continue; }
         capLeft--;
         let rows = [];
-        try { rows = ((await api(`/student-worksheet/assign/${it.swId}/problem?size=300`)) || {}).content || []; }
+        try { rows = ((await apiAllContent(`/student-worksheet/assign/${it.swId}/problem?size=300`)) || {}).content || []; }
         catch (e) { log(`  · 문항 조회 실패 sw=${it.swId}: ${e.message}`); if (prev) list.push(prev); await sleep(90); continue; }
         const problems = rows.map(wsqProblem);
         const rec = { ...it, v: WSQ_VER, n: problems.length,

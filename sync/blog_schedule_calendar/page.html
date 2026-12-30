@@ -1,0 +1,41 @@
+<!doctype html><html lang="ko"><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>
+body{margin:0;font-family:"Noto Sans KR",sans-serif;background:#fff;color:#1d2621}
+.wrap{width:1100px;padding:36px 40px 30px;box-sizing:border-box}
+.top{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:4px solid #2f6b4f;padding-bottom:12px}
+h1{margin:0;font-size:40px;font-weight:900}h1 span{color:#2f6b4f}
+.brand{font-size:24px;font-weight:700;color:#2f6b4f}
+.sub{font-size:18px;color:#55625a;margin:10px 0 18px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:26px}
+.m h2{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 6px;font-size:24px}
+.m h2 small{font-size:16px;font-weight:700;color:#fff;background:#2f6b4f;border-radius:999px;padding:2px 12px}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+th{font-size:14px;padding:4px 0;background:#1d2621;color:#fff}th:first-child{color:#ff8a8a}th:last-child{color:#9ec0ff}
+td{height:62px;border:1px solid #e1e5e0;vertical-align:top;padding:3px 4px;font-size:17px;font-weight:700}
+td .t{display:block;font-size:12px;font-weight:500;line-height:1.15;margin-top:2px}
+.sun{color:#d23a3a}.sat{color:#2a55c4}.hol{color:#d23a3a}
+.c0{background:#a4c2f4}.c1{background:#b6d7a8}.brk{background:#f4cccc;color:#8a2a2a}.out{background:#fafafa}
+.leg{border:2px solid #e1e5e0;border-radius:12px;padding:16px 18px;font-size:16px;line-height:1.9}
+.sw{display:inline-block;width:18px;height:18px;border-radius:4px;vertical-align:-3px;margin-right:6px;border:1px solid #ccc}
+.leg b{color:#2f6b4f}
+</style><div class="wrap" id="w"></div>
+<script>
+const P=new URLSearchParams(location.search);const NAME=P.get("c");
+fetch("data.json").then(r=>r.json()).then(D=>{const C=D.cls[NAME],H=D.hol;
+const ALL=[[2026,12],[2027,1],[2027,2],[2027,3],[2027,4],[2027,5],[2027,6]];const MS=P.get("part")==="2"?ALL.slice(4):ALL.slice(0,4);
+const iso=(y,m,d)=>`${y}-${String(m).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+let h=`<div class="top"><h1>2027 상반기 학사일정 · <span>${NAME}</span></h1><div class="brand">루멘수학</div></div><div class="sub">${P.get("part")==="2"?"2027년 4월 ~ 6월":"2026년 12월 ~ 2027년 3월"}</div><div class="grid">`;
+MS.forEach(([y,m])=>{const first=new Date(y,m-1,1).getDay(),dim=new Date(y,m,0).getDate();let n=0;let cells="";
+ for(let i=0;i<first;i++)cells+=`<td class="out"></td>`;
+ for(let dd=1;dd<=dim;dd++){const s=iso(y,m,dd),w=(first+dd-1)%7;let cls=w==0?"sun":w==6?"sat":"";let t="";
+  if(C.days[s]!==undefined){cls+=" c"+C.days[s];n++}
+  if(H[s]){cls+=" hol";t=H[s]}
+  if(s>="2026-12-31"&&s<="2027-01-03"){cls+=" brk";t=t||"학원 방학"}
+  if(C.extra[s]){cls+=" brk";t=C.extra[s]}
+  cells+=`<td class="${cls}">${dd}${t?`<span class="t">${t}</span>`:""}</td>`;if((first+dd)%7==0&&dd<dim)cells+="</tr><tr>"}
+ const rem=(7-((first+dim)%7))%7;for(let i=0;i<rem;i++)cells+=`<td class="out"></td>`;
+ h+=`<div class="m"><h2>${y}년 ${m}월</h2><table><tr>${"일월화수목금토".split("").map(x=>`<th>${x}</th>`).join("")}</tr><tr>${cells}</tr></table></div>`});
+h+=`</div>`;
+document.getElementById("w").innerHTML=h;document.title="done"})
+</script></html>

@@ -579,7 +579,7 @@ async function runExam(exam, opt) {
       const buf = await fetchBuf(b.url);
       const img = buf ? await stPut(BUCKET, `hit/${slug}/q/${String(no).padStart(2, '0')}.png`, buf, mimeOf(buf) || 'image/png') : '';
       const c = meta.length === boxes.length ? meta[i] : null;   // 기출 DB 시험지는 번호·배점·난이도까지
-      items.push({ no, img, imgUrl: await stSign(img), cid: b.cid, topic: b.topic, sub: b.sub, level: b.level, src: b.src, srcWb: b.srcWb,
+      items.push({ no, img, imgUrl: await stSign(img), imgMiss: buf ? undefined : String(b.url || '').replace(/^https?:\/\/([^\/]+).*$/, '$1').slice(0, 60) || 'no-url', cid: b.cid, topic: b.topic, sub: b.sub, level: b.level, src: b.src, srcWb: b.srcWb,
         score: c ? c.score || null : null, diff: c ? c.difficulty || null : null,
         essay: c ? /essay|descript|서술/i.test(String(c.answerType || '')) : null });
     }

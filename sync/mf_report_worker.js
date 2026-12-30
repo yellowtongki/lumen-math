@@ -204,6 +204,17 @@ async function pubLumen(reportId, ym, code) {
   const months = Object.assign({}, cur.months || {}); months[ym] = P;
   await setKv('mfrep_pub_' + code, { code, upd: new Date().toISOString(), months });
 }
+/* ★ 2026-12-05: 매쓰플랫 학부모앱에도 공개됐는지(shared)를 루멘 공개본에 적는다 → 학부모앱 팝업이 «매쓰플랫 앱에서도 볼 수 있어요»를 안내 (원장 「그 부분도 안내하면 좋겠다」) */
+async function syncMfFlag(ym) {
+  const list = (await getKv('mfrep_' + ym)) || {};
+  for (const r of (list.rows || [])) {
+    if (!r.code || !r.lumen) continue;
+    const cur = await getKv('mfrep_pub_' + r.code); const m = cur && cur.months && cur.months[ym];
+    if (!m || m.mf === !!r.shared) continue;
+    const months = Object.assign({}, cur.months); months[ym] = Object.assign({}, m, { mf: !!r.shared });
+    await setKv('mfrep_pub_' + r.code, { ...cur, months });
+  }
+}
 async function unpubLumen(ym, code) {
   const cur = await getKv('mfrep_pub_' + code); if (!cur || !cur.months || !cur.months[ym]) return;
   const months = Object.assign({}, cur.months); delete months[ym];
@@ -246,6 +257,7 @@ async function runReq() {
       }
     } else if (rq.action !== 'list') throw new Error('모르는 요청 ' + rq.action);
     await buildList(ym);
+    try { await syncMfFlag(ym); } catch (e) { log('  매쓰플랫 공개 표시 실패', e.message); }
     await setKv('mfrep_req', { ...rq, status: res.fail && !res.ok ? 'error' : 'done', doneAt: new Date().toISOString(), result: res });
   } catch (e) {
     res.errors.push(e.message);
@@ -257,7 +269,8 @@ async function runReq() {
   return true;
 }
 
-if (require.main === module) (async () => {
+if (process.argv.includes('--mf-flag')) { (async () => { await syncMfFlag(process.argv[process.argv.indexOf('--mf-flag') + 1]); log('끝'); })(); }
+else if (require.main === module) (async () => {
   if (!SB || !KEY) { console.error('❌ SUPABASE_URL / SUPABASE_SERVICE_KEY 필요'); process.exit(1); }
   if (has('--req')) { await runReq(); return; }
   await login();

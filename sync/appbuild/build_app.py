@@ -166,7 +166,34 @@ ph206=open(SP+'/plhw206_teacher.js',encoding='utf-8').read() if int(ver.replace(
 ex207=open(SP+'/exmadmin207_teacher.js',encoding='utf-8').read() if int(ver.replace('v19-',''))>=207 else ''   # v19-207: 📝 기말 대비 · 소식 관리 (학생앱에 보이는 것을 학원앱에서 보고 고침)
 vm207=open(SP+'/vodmove207_teacher.js',encoding='utf-8').read() if int(ver.replace('v19-',''))>=207 else ''   # v19-207: 🎬 강의실 영상을 다른 폴더로 이동
 gs208=open(SP+'/grpsync208_teacher.js',encoding='utf-8').read() if int(ver.replace('v19-',''))>=208 else ''   # v19-208: 🔁 매쓰플랫 반 → 학원앱 반 맞추기
-s=s[:start]+risk+'\n'+cal+'\n'+xp+'\n'+codi+'\n'+ahs+'\n'+guard+'\n'+plsc+'\n'+plz+'\n'+pls+'\n'+sea+'\n'+nkt+'\n'+hit+'\n'+nfo+'\n'+cn+'\n'+plr+'\n'+nopt+'\n'+sgs+'\n'+sds+'\n'+wks+'\n'+sgv+'\n'+rcw+'\n'+bt2+'\n'+hsr+'\n'+(cn2+'\n' if cn2 else '')+(cn3+'\n' if cn3 else '')+(cn4+'\n' if cn4 else '')+(hs2+'\n' if hs2 else '')+(l3+'\n' if l3 else '')+(l3h+'\n' if l3h else '')+(l3b+'\n' if l3b else '')+(mst+'\n' if mst else '')+(msd+'\n' if msd else '')+(pcm+'\n' if pcm else '')+(pbs+'\n' if pbs else '')+(tbm+'\n' if tbm else '')+(h12+'\n' if h12 else '')+(sev+'\n' if sev else '')+(rkf+'\n' if rkf else '')+(wpp+'\n' if wpp else '')+(pwl+'\n' if pwl else '')+(pg6+'\n' if pg6 else '')+(wkg+'\n' if wkg else '')+(g19+'\n' if g19 else '')+(mqz+'\n' if mqz else '')+(rnx+'\n' if rnx else '')+(r123+'\n' if r123 else '')+(nbk+'\n' if nbk else '')+(nb5+'\n' if nb5 else '')+(nb6+'\n' if nb6 else '')+(nb7+'\n' if nb7 else '')+(hv8+'\n' if hv8 else '')+(sw9+'\n' if sw9 else '')+(cp0+'\n' if cp0 else '')+(mz1+'\n' if mz1 else '')+(mz2+'\n' if mz2 else '')+(ft3+'\n' if ft3 else '')+(gh4+'\n' if gh4 else '')+(vd5+'\n' if vd5 else '')+(vm6+'\n' if vm6 else '')+(rd7+'\n' if rd7 else '')+(rd8+'\n' if rd8 else '')+(xt9+'\n' if xt9 else '')+(pw0+'\n' if pw0 else '')+(st1+'\n' if st1 else '')+(tu2+'\n' if tu2 else '')+(a44+'\n' if a44 else '')+(r45+'\n' if r45 else '')+(tk0+'\n' if tk0 else '')+(ls1+'\n' if ls1 else '')+(rr2+'\n' if rr2 else '')+(rn3+'\n' if rn3 else '')+(rr4+'\n' if rr4 else '')+(rw5+'\n' if rw5 else '')+(mu7+'\n' if mu7 else '')+(op8+'\n' if op8 else '')+(oh9+'\n' if oh9 else '')+(pa0+'\n' if pa0 else '')+(cr1+'\n' if cr1 else '')+(cs2+'\n' if cs2 else '')+(pf3+'\n' if pf3 else '')+(cp3+'\n' if cp3 else '')+(rn4+'\n' if rn4 else '')+(wf6+'\n' if wf6 else '')+(wt9+'\n' if wt9 else '')+(mr0+'\n' if mr0 else '')+(hl1+'\n' if hl1 else '')+(dd2+'\n' if dd2 else '')+(hsf3+'\n' if hsf3 else '')+(rb4+'\n' if rb4 else '')+(ht5+'\n' if ht5 else '')+(hs6+'\n' if hs6 else '')+(hc7+'\n' if hc7 else '')+(hq8+'\n' if hq8 else '')+(rr9+'\n' if rr9 else '')+(ma0+'\n' if ma0 else '')+(rq1+'\n' if rq1 else '')+(dk2+'\n' if dk2 else '')+(as3+'\n' if as3 else '')+(mm4+'\n' if mm4 else '')+(so7+'\n' if so7 else '')+(sp8+'\n' if sp8 else '')+(ra8+'\n' if ra8 else '')+(rv9+'\n' if rv9 else '')+(rn0+'\n' if rn0 else '')+(ha1+'\n' if ha1 else '')+(ha2+'\n' if ha2 else '')+(rl3+'\n' if rl3 else '')+(bk5+'\n' if bk5 else '')+(ms6+'\n' if ms6 else '')+(rn200+'\n' if rn200 else '')+(vs201+'\n' if vs201 else '')+(cg202+'\n' if cg202 else '')+(hp203+'\n' if hp203 else '')+(pd204+'\n' if pd204 else '')+(ps205+'\n' if ps205 else '')+(ph206+'\n' if ph206 else '')+(ex207+'\n' if ex207 else '')+(vm207+'\n' if vm207 else '')+(gs208+'\n' if gs208 else '')+new.lstrip('\n')+'\n\n'+s[end:]
+rh209=open(SP+'/rchw209_teacher.js',encoding='utf-8').read() if int(ver.replace('v19-',''))>=209 else ''   # v19-209: 🚑 리커버리 사유 «주 · 숙» (숙제 미흡 자동 · 사유별 안내문)
+rp210=open(SP+'/rcpub210_teacher.js',encoding='utf-8').read() if int(ver.replace('v19-',''))>=210 else ''   # v19-210: 📱 리커버리 — 학생앱에 떴는지 띠·칩
+pn211=open(SP+'/plnight211_teacher.js',encoding='utf-8').read() if int(ver.replace('v19-',''))>=211 else ''   # v19-211: 🌙 새벽 플래너 채점을 켜 둔 탭에도
+hp212=open(SP+'/hwplan212_teacher.js',encoding='utf-8').read() if int(ver.replace('v19-',''))>=212 else ''   # v19-212: 📅 과제 계획 (학생별 문제집·범위 → 날짜별 과제 · 끝나는 날)
+pt213=open(SP+'/pltoday213_teacher.js',encoding='utf-8').read() if int(ver.replace('v19-',''))>=213 else ''   # v19-213: 📅 플래너 «어제+오늘 장» → 오늘 장 기준 제출 점수 · 12월 다시 계산
+ss214=open(SP+'/ssall214_teacher.js',encoding='utf-8').read() if int(ver.replace('v19-',''))>=214 else ''   # v19-214: 🎓 학교성적 학생 목록에 중1 이상 재원생 자동
+bv215=open(SP+'/blogv2_215_teacher.js',encoding='utf-8').read() if int(ver.replace('v19-',''))>=215 else ''   # v19-215: 🎯 블로그 폴더 내려받기 — 옛 카드 모양이면 스스로 새 스타일로
+vb216=open(SP+'/vodbundle216_teacher.js',encoding='utf-8').read() if int(ver.replace('v19-',''))>=216 else ''   # v19-216: 🎬 강의실 개념 묶음 · 묶음 배정 · 보관함 · 학생별 배정
+sa218=open(SP+'/seeans218_teacher.js',encoding='utf-8').read() if int(ver.replace('v19-',''))>=218 else ''   # v19-218: 🙈 정답 보기 스위치 · 학생별 정답 보기 횟수
+rf218=open(SP+'/rcfresh218_teacher.js',encoding='utf-8').read() if int(ver.replace('v19-',''))>=218 else ''   # v19-218: 🔄 리커버리 새 자료 저절로 다시 읽기
+sm219=open(SP+'/scoremerge219_teacher.js',encoding='utf-8').read() if int(ver.replace('v19-',''))>=219 else ''   # v19-219 · v19-220: 📈 성적 한눈에 + 학교성적 통합 · 학원 vs 학교 · 안 넣은 학생
+ms221=open(SP+'/mobstore221_teacher.js',encoding='utf-8').read() if int(ver.replace('v19-',''))>=221 else ''   # v19-221: 📱 핸드폰 저장 공간 — 받은 큰 칸은 메모리로
+lr222=open(SP+'/lumrep222_teacher.js',encoding='utf-8').read() if int(ver.replace('v19-',''))>=222 else ''   # v19-222: 📘 루멘 리포트 — 학생별 종합 보고서 · 전체 표 · 학부모 상담 연동
+lr223=open(SP+'/lumrep223_teacher.js',encoding='utf-8').read() if int(ver.replace('v19-',''))>=223 else ''   # v19-223: 📘 루멘 리포트 독립 화면(진도·리포트) · 왼쪽 반별 학생 칸 · 체크 인쇄
+lr224=open(SP+'/lumrep224_teacher.js',encoding='utf-8').read() if int(ver.replace('v19-',''))>=224 else ''   # v19-224: 📘 루멘 리포트 여섯 칸 양호·보통·부족 색 · 리커버리 녹색 칸 · 플래너 «n일 중»
+lr225=open(SP+'/lumrep225_teacher.js',encoding='utf-8').read() if int(ver.replace('v19-',''))>=225 else ''   # v19-225: 🚑 리커버리 결산(학원 전체) · 학생 보고서 «학원이 따로 챙긴 보충» 상자
+lr226=open(SP+'/lumrep226_teacher.js',encoding='utf-8').read() if int(ver.replace('v19-',''))>=226 else ''   # v19-226: 📘 루멘 리포트 — 학생마다 PDF 파일 하나씩
+ps227=open(SP+'/paysend227_teacher.js',encoding='utf-8').read() if int(ver.replace('v19-',''))>=227 else ''   # v19-227: 💳 수강료 — 다음 달 재발송 · 지난 기록 보존 · 한국시
+pr228=open(SP+'/payrule228_teacher.js',encoding='utf-8').read() if int(ver.replace('v19-',''))>=228 else ''   # v19-228: 💳 수강료 기준 = 결제선생 청구액
+lk229=open(SP+'/lock229_teacher.js',encoding='utf-8').read() if int(ver.replace('v19-',''))>=229 else ''   # v19-229: 🔐 이 기기 자동 잠금 끄기 · 쓰는 동안은 유지
+st230=open(SP+'/settabs230_teacher.js',encoding='utf-8').read() if int(ver.replace('v19-',''))>=230 else ''   # v19-230: ⚙️ 설정 왼쪽 탭 · 자동 잠금·비밀번호를 설정 → 보안으로
+lf231=open(SP+'/lumfix231_teacher.js',encoding='utf-8').read() if int(ver.replace('v19-',''))>=231 else ''   # v19-231: 📘 루멘 리포트 — 고친 학교성적 바로 반영 · 홈 왼쪽 배너
+ei232=open(SP+'/esimport232_teacher.js',encoding='utf-8').read() if int(ver.replace('v19-',''))>=232 else ''   # v19-232: ✍️ 서술형 첨삭 — 📥 채팅 결과 넣기 · ⚠ 검산
+es233=open(SP+'/escore233_teacher.js',encoding='utf-8').read() if int(ver.replace('v19-',''))>=233 else ''   # v19-233: ✍️ 서술형 첨삭 — 검토 화면 점수 칸 소수 배점
+ps234=open(SP+'/pubstu234_teacher.js',encoding='utf-8').read() if int(ver.replace('v19-',''))>=234 else ''   # v19-234: 📤 발행 센터 — 학생별 보기(왼쪽 칸) · 지난 날짜 더 보기
+hf234=open(SP+'/hwfit234_teacher.js',encoding='utf-8').read() if int(ver.replace('v19-',''))>=234 else ''   # v19-234: 📋 숙제체크 한 달 표를 화면 너비에 맞춤
+ps235=open(SP+'/pubstu235_teacher.js',encoding='utf-8').read() if int(ver.replace('v19-',''))>=235 else ''   # v19-235: 📤 발행 센터 학생별 — 피드백 30건·펼쳐 보기 · 왼쪽 칸 학년별·검색
+s=s[:start]+risk+'\n'+cal+'\n'+xp+'\n'+codi+'\n'+ahs+'\n'+guard+'\n'+plsc+'\n'+plz+'\n'+pls+'\n'+sea+'\n'+nkt+'\n'+hit+'\n'+nfo+'\n'+cn+'\n'+plr+'\n'+nopt+'\n'+sgs+'\n'+sds+'\n'+wks+'\n'+sgv+'\n'+rcw+'\n'+bt2+'\n'+hsr+'\n'+(cn2+'\n' if cn2 else '')+(cn3+'\n' if cn3 else '')+(cn4+'\n' if cn4 else '')+(hs2+'\n' if hs2 else '')+(l3+'\n' if l3 else '')+(l3h+'\n' if l3h else '')+(l3b+'\n' if l3b else '')+(mst+'\n' if mst else '')+(msd+'\n' if msd else '')+(pcm+'\n' if pcm else '')+(pbs+'\n' if pbs else '')+(tbm+'\n' if tbm else '')+(h12+'\n' if h12 else '')+(sev+'\n' if sev else '')+(rkf+'\n' if rkf else '')+(wpp+'\n' if wpp else '')+(pwl+'\n' if pwl else '')+(pg6+'\n' if pg6 else '')+(wkg+'\n' if wkg else '')+(g19+'\n' if g19 else '')+(mqz+'\n' if mqz else '')+(rnx+'\n' if rnx else '')+(r123+'\n' if r123 else '')+(nbk+'\n' if nbk else '')+(nb5+'\n' if nb5 else '')+(nb6+'\n' if nb6 else '')+(nb7+'\n' if nb7 else '')+(hv8+'\n' if hv8 else '')+(sw9+'\n' if sw9 else '')+(cp0+'\n' if cp0 else '')+(mz1+'\n' if mz1 else '')+(mz2+'\n' if mz2 else '')+(ft3+'\n' if ft3 else '')+(gh4+'\n' if gh4 else '')+(vd5+'\n' if vd5 else '')+(vm6+'\n' if vm6 else '')+(rd7+'\n' if rd7 else '')+(rd8+'\n' if rd8 else '')+(xt9+'\n' if xt9 else '')+(pw0+'\n' if pw0 else '')+(st1+'\n' if st1 else '')+(tu2+'\n' if tu2 else '')+(a44+'\n' if a44 else '')+(r45+'\n' if r45 else '')+(tk0+'\n' if tk0 else '')+(ls1+'\n' if ls1 else '')+(rr2+'\n' if rr2 else '')+(rn3+'\n' if rn3 else '')+(rr4+'\n' if rr4 else '')+(rw5+'\n' if rw5 else '')+(mu7+'\n' if mu7 else '')+(op8+'\n' if op8 else '')+(oh9+'\n' if oh9 else '')+(pa0+'\n' if pa0 else '')+(cr1+'\n' if cr1 else '')+(cs2+'\n' if cs2 else '')+(pf3+'\n' if pf3 else '')+(cp3+'\n' if cp3 else '')+(rn4+'\n' if rn4 else '')+(wf6+'\n' if wf6 else '')+(wt9+'\n' if wt9 else '')+(mr0+'\n' if mr0 else '')+(hl1+'\n' if hl1 else '')+(dd2+'\n' if dd2 else '')+(hsf3+'\n' if hsf3 else '')+(rb4+'\n' if rb4 else '')+(ht5+'\n' if ht5 else '')+(hs6+'\n' if hs6 else '')+(hc7+'\n' if hc7 else '')+(hq8+'\n' if hq8 else '')+(rr9+'\n' if rr9 else '')+(ma0+'\n' if ma0 else '')+(rq1+'\n' if rq1 else '')+(dk2+'\n' if dk2 else '')+(as3+'\n' if as3 else '')+(mm4+'\n' if mm4 else '')+(so7+'\n' if so7 else '')+(sp8+'\n' if sp8 else '')+(ra8+'\n' if ra8 else '')+(rv9+'\n' if rv9 else '')+(rn0+'\n' if rn0 else '')+(ha1+'\n' if ha1 else '')+(ha2+'\n' if ha2 else '')+(rl3+'\n' if rl3 else '')+(bk5+'\n' if bk5 else '')+(ms6+'\n' if ms6 else '')+(rn200+'\n' if rn200 else '')+(vs201+'\n' if vs201 else '')+(cg202+'\n' if cg202 else '')+(hp203+'\n' if hp203 else '')+(pd204+'\n' if pd204 else '')+(ps205+'\n' if ps205 else '')+(ph206+'\n' if ph206 else '')+(ex207+'\n' if ex207 else '')+(vm207+'\n' if vm207 else '')+(gs208+'\n' if gs208 else '')+(rh209+'\n' if rh209 else '')+(rp210+'\n' if rp210 else '')+(pn211+'\n' if pn211 else '')+(hp212+'\n' if hp212 else '')+(pt213+'\n' if pt213 else '')+(ss214+'\n' if ss214 else '')+(bv215+'\n' if bv215 else '')+(vb216+'\n' if vb216 else '')+(sa218+'\n' if sa218 else '')+(rf218+'\n' if rf218 else '')+(sm219+'\n' if sm219 else '')+(ms221+'\n' if ms221 else '')+(lr222+'\n' if lr222 else '')+(lr223+'\n' if lr223 else '')+(lr224+'\n' if lr224 else '')+(lr225+'\n' if lr225 else '')+(lr226+'\n' if lr226 else '')+(ps227+'\n' if ps227 else '')+(pr228+'\n' if pr228 else '')+(lk229+'\n' if lk229 else '')+(st230+'\n' if st230 else '')+(lf231+'\n' if lf231 else '')+(ei232+'\n' if ei232 else '')+(es233+'\n' if es233 else '')+(ps234+'\n' if ps234 else '')+(hf234+'\n' if hf234 else '')+(ps235+'\n' if ps235 else '')+new.lstrip('\n')+'\n\n'+s[end:]
 def rep(a,b,n=1):
     global s
     assert s.count(a)==n,(a[:70],s.count(a)); s=s.replace(a,b)
@@ -1094,8 +1121,72 @@ if int(ver.replace('v19-',''))>=207:
 if int(ver.replace('v19-',''))>=208:
     # v19-208: mf_group_sync 는 켤 때 부품이 서버에서 바로 읽는다(이 기기 사본 없음)
     rep("'sx_', 'ox_', 'app_news', 'news_read_'];", "'sx_', 'ox_', 'app_news', 'news_read_', 'mf_group_sync'];")
+if int(ver.replace('v19-',''))>=210:
+    # v19-210: 중3 «주간테스트» 시험지(매쓰플랫 고등 시험 HIGH_TEST 로 들어옴 · 공통수학1 쌍둥이)도 주간 점수로 센다 (원장 12/4 「중3 어제 본 주간테스트 점수가 안 넘어왔다」)
+    #   제목에 «주간» 이 든 HIGH_TEST 는 학년과 상관없이 주간 점수 — 성적 한눈에(scoreov187)와 같은 잣대
+    rep("if(t.type!=='WEEKLY' && !(_hiStu && (t.type==='HIGH_TEST'||t.type==='CHAPTER'))) return;",
+        "if(t.type!=='WEEKLY' && !(_hiStu && (t.type==='HIGH_TEST'||t.type==='CHAPTER')) && !(t.type==='HIGH_TEST' && /주간/.test(String(t.title||'')))) return;   /* ★ v19-210 */")
+    rep("if (t.type !== 'WEEKLY' && !(hi && (t.type === 'HIGH_TEST' || t.type === 'CHAPTER'))) return;",
+        "if (t.type !== 'WEEKLY' && !(hi && (t.type === 'HIGH_TEST' || t.type === 'CHAPTER')) && !(t.type === 'HIGH_TEST' && /주간/.test(String(t.title || '')))) return;   /* ★ v19-210 */", 3)
+    rep("if (!t.ttype || t.ttype === 'WEEKLY') return '주간';", "if (!t.ttype || t.ttype === 'WEEKLY' || /주간/.test(String(t.title || ''))) return '주간';   /* ★ v19-210 */")
+    rep("kind:((t.ttype && t.ttype!=='WEEKLY')?'테스트':'주간테스트')", "kind:((t.ttype && t.ttype!=='WEEKLY' && !/주간/.test(String(t.title||'')))?'테스트':'주간테스트')")
+if int(ver.replace('v19-',''))>=212:
+    # v19-212: 📅 과제 계획 (메뉴 칸은 hwplan212_teacher.js 가 GROUPS 「수업·출결」 끝에 끼운다) — 가운데 그리기 · 제목 · 시작 다운로드 제외
+    a8="    else if(VIEW==='exmadmin'){ try{ C.innerHTML=rExmAdmin(); }"
+    assert s.count(a8)==2
+    s=s.replace(a8, "    else if(VIEW==='hwplan'){ try{ C.innerHTML=rHwPlan(); }catch(e){ console.error(e); C.innerHTML='<div style=\"padding:20px;color:#b91c1c;font-weight:800\">과제 계획 화면 오류: '+esc2(e.message)+'</div>'; } }\n"+a8)
+    rep("exmadmin:'📝 기말 대비 · 소식',", "exmadmin:'📝 기말 대비 · 소식',hwplan:'📅 과제 계획',")
+    #   bank_(책 번호표 · 한 권이 수십~수백 KB) · hwplan_(학생별 계획) — 화면이 서버에서 바로 읽는다(이 기기 사본 없음)
+    rep("'news_read_', 'mf_group_sync'];", "'news_read_', 'mf_group_sync', 'bank_', 'hwplan', 'rpm_rep_', 'course_plan_', 'mf_bookslow_'];")
+if int(ver.replace('v19-',''))>=222:
+    # v19-222: 📘 루멘 리포트 저장 칸(lumrep_<코드> · lumrep_log)은 화면이 서버에서 바로 읽는다 — 시작할 때 받지 않는다
+    rep("'course_plan_', 'mf_bookslow_'];", "'course_plan_', 'mf_bookslow_', 'lumrep_'];")
+if int(ver.replace('v19-',''))>=223:
+    # v19-223: 📘 루멘 리포트 독립 화면 (메뉴 칸은 lumrep223_teacher.js 가 GROUPS 「진도·리포트」 월간보고서 뒤에 끼운다) — 가운데 그리기 · 제목
+    a9="    else if(VIEW==='hwplan'){ try{ C.innerHTML=rHwPlan(); }"
+    assert s.count(a9)==2
+    s=s.replace(a9, "    else if(VIEW==='lumrep'){ try{ C.innerHTML=rLumRep(); }catch(e){ console.error(e); C.innerHTML='<div style=\"padding:20px;color:#b91c1c;font-weight:800\">루멘 리포트 화면 오류: '+esc2(e.message)+'</div>'; } }\n"+a9)
+    rep("hwplan:'📅 과제 계획',", "hwplan:'📅 과제 계획',lumrep:'📘 루멘 리포트',")
+if int(ver.replace('v19-',''))>=227:
+    # v19-227: 💳 수강료 — 시각은 읽을 때 한국시로(부품 paysend227_teacher.js 의 ps7Kst) · 특강과 정규는 서로 재발송이 아님 · 문구
+    rep("    PAY.bills=m.pay_bills||null;\n    PAY.pays=m.pay_payments||null;\n    PAY.monthly=m.pay_monthly||null;", "    PAY.bills=ps7Kst(m.pay_bills);\n    PAY.pays=ps7Kst(m.pay_payments);\n    PAY.monthly=ps7Kst(m.pay_monthly);   /* ★ v19-227 */")
+    rep("        if(String(live[i].billedAt)<=String(d.billedAt)) continue;", "        if(String(live[i].billedAt)<=String(d.billedAt)) continue;\n        if(ps7Kind(live[i])!==ps7Kind(d)) continue;   /* ★ v19-227 */")
+    rep("결제선생 청구·수납은 새벽 04:40 에 저절로 받아 옵니다 — 여기에", "결제선생 청구·수납은 <b>「💳 결제선생 자료 가져오기」를 누를 때</b> 들어옵니다 — 여기에")
+    rep("결제선생 · 새벽 04:40 자동 수집'", "결제선생 · 「자료 가져오기」로 반영'")
+    rep("깃허브가 <b>매일 새벽 04:40</b>에 결제선생에 들어가 최근 청구서·결제를 받아 옵니다. 그래서 <b>오늘 낮에 들어온 결제는 내일 새벽에</b> 보입니다. ", "저절로 들어오지 않습니다. <b>「💳 결제선생 자료 가져오기」</b>를 누르고 결제선생에서 즐겨찾기 <b>「💳 루멘 수납 보내기」</b>를 눌러야 최근 4개월이 새로 들어옵니다(그 앞 달 기록은 그대로 남습니다). ")
+if int(ver.replace('v19-',''))>=228:
+    # v19-228: 💳 수강료 기준 = 결제선생 (부품 payrule228_teacher.js) — 점검 «금액 바뀜» · 이름표 · 예상 · 시뮬레이션 · 설명
+    rep("""? finAlert('warn','금액 다름 '+c.diff.length+'명', c.diff.map(""", """? finAlert('info','금액 바뀜 '+c.diff.length+'명 (참고)', c.diff.map(""")
+    rep("""</b> 규칙 '+Number(x.want).toLocaleString()+'원 vs 청구 '+Number(x.billed).toLocaleString()+'원';
+      }).join(' · '), true)
+    : finAlert('ok','금액 다름 없음','청구액이 모두 규칙 금액과 같습니다(±1,000원 안)', false);""", """</b> '+Number(x.want).toLocaleString()+' → '+Number(x.billed).toLocaleString()+'원';
+      }).join(' · ')+' — 바로 앞 정규 청구서와 견준 것입니다', false)
+    : finAlert('ok','금액 바뀐 학생 없음','모두 지난 청구서와 같은 금액입니다', false);""")
+    rep("+' · 금액 다름 '+ck.diff.length+' · 연체 습관 '", "+' · 연체 습관 '")
+    rep("{ k:'rule', label:'⚙ 수강료 규칙' }", "{ k:'rule', label:'⚙ 학생별 수강료' }")
+    rep("예상 청구 (명단 '+activeStudents().length+'명 × 규칙)", "예상 청구 ('+ps8Count()+'명 · 결제선생 최근 금액)")
+    rep("규칙 금액은 「⚙ 수강료 규칙」 칸에서 고치십니다 · 비용은", "금액은 결제선생에서 가장 최근에 보낸 정규 청구서 기준입니다 · 비용은")
+    rep("  var rate=cnt?(sum/cnt):0;\n  var expect=Math.round(bill*rate);", "  var rate=cnt?Math.min(1,sum/cnt):0;   /* ★ v19-228 */\n  var expect=Math.round(bill*rate);")
+    rep("  var one=Number((finRule().base||{})[s.band])||0; ", "  var one=ps8BandAvg(s.band);   /* ★ v19-228 */ ")
+    rep("한 명 '+Number((finRule().base||{})[finSim().band]||0).toLocaleString()+'원 기준", "한 명 '+Number(ps8BandAvg(finSim().band)).toLocaleString()+'원 기준(지금 평균)")
+    rep("③ <b>금액 다름</b>(규칙 금액과 청구액이 1,000원 넘게 다름 — 두 금액을 함께 적어 드립니다)", "③ <b>금액 바뀜</b>(참고 — 바로 앞 정규 청구서와 금액이 달라진 학생. 점검 건수에는 안 넣습니다)")
+    rep("<b>④ ⚙ 수강료 규칙 칸</b> — 예상 매출과 「금액 다름」 점검에 쓰는 금액입니다. <b>초 280,000 · 중 320,000 · 고 450,000 · 형제 10% 할인</b>으로 미리 놓여 있으니 원장님 금액으로 고쳐 주세요. ", "<b>④ ⚙ 학생별 수강료 칸</b> — 예상 매출에 쓰는 금액입니다. <b>결제선생에서 가장 최근에 보낸 정규 청구서</b>를 그대로 따릅니다(특강·교재비는 뺌). ")
+    rep("형제는 학생 정보의 <b>👨‍👩‍👧 형제 연결</b>을 보고 자동으로 할인합니다. 한 명만 다른 금액이면 <b>「학생별 예외」</b>에서 학생을 고르고 금액을 적으시면 됩니다. ", "형제 할인도 청구 금액에 이미 들어 있어 따로 적으실 것이 없습니다. ")
 rep("var APP_VER = 'v19-42';","var APP_VER = '"+ver+"';")
 anchor="      {ver:'v19-42',date:'2026-09-24',stability:'ok',memo:'📘"; i=s.index(anchor)
+if int(ver.replace('v19-',''))>=231:   # v19-231: 홈 왼쪽 칸 «📘 루멘 리포트» 배너(성적 한눈에 아래)
+    _a="    </button>   <!-- ★ v19-188 -->\n  </div>`;"
+    assert s.count(_a)==1, '홈 왼쪽 배너 자리(v19-188)를 못 찾음'
+    s=s.replace(_a, "    </button>   <!-- ★ v19-188 -->\n"
+        "    <button onclick=\"lr3Go()\" style=\"display:flex;align-items:center;gap:10px;width:100%;margin-top:7px;background:linear-gradient(135deg,#ccfbf1,#99f6e4);border:none;border-radius:13px;padding:14px 15px;cursor:pointer;color:#0d2240;font-family:inherit;box-shadow:0 2px 8px rgba(13,148,136,0.22)\">\n"
+        "      <span style=\"font-size:24px\">📘</span>\n"
+        "      <span style=\"text-align:left\"><span style=\"display:block;font-size:15px;font-weight:900\">루멘 리포트</span>\n"
+        "      <span style=\"display:block;font-size:11px;font-weight:800;opacity:0.7;margin-top:1px\">학생별 종합 보고서 · 인쇄·PDF</span></span>\n"
+        "      <span style=\"margin-left:auto;font-size:14px;font-weight:900\">›</span>\n"
+        "    </button>   <!-- ★ v19-231 -->\n  </div>`;")
+if int(ver.replace('v19-',''))>=233:   # v19-233: ✍️ 서술형 첨삭 검토 화면 — 점수 칸이 소수 둘째 자리까지 받는다(부품 escore233)
+    rep("""value="\'+it.score+\'" onchange="esRvScoreSet(this.value)" style="width:64px;""",
+        """step="0.01" inputmode="decimal" value="\'+(Math.round(Number(it.score)*100)/100)+\'" onchange="esRvScoreSet(this.value)" style="width:76px;""")
 memos=''
 for f in sorted(os.listdir(MEMO)):
     if re.match(r'memo_19(4[3-9]|[5-9]\d|[1-9]\d\d)\.txt$', f): pass   # v19-100 부터 세 자리 (memo_19100)

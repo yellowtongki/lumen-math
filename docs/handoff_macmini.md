@@ -64,14 +64,21 @@ claude --version        # 버전이 나오면 성공
 
 ### ④ 저장소와 도구
 
+저장소는 **홈 폴더 바로 아래(`~/lumen-math`)** 에 받는다. 다른 데 받으면 다음에 또 찾아 헤맨다.
+
 ```bash
-git clone https://github.com/yellowtongki/lumen-math.git
+cd ~
+git clone --depth 1 https://github.com/yellowtongki/lumen-math.git
 cd lumen-math
-git checkout claude/gallant-ride-nddobc      # 블로그 도구가 있는 가지
 npm install                                   # Playwright 포함
 npx playwright install chromium
 claude                                        # ← 여기서 열면 맥미니에서 돈다
 ```
+
+⚠️ **가지를 바꾸지 않는다.** 블로그 도구·글 폴더는 2026-10-11 에 전부 `main` 으로 옮겼다.
+예전 안내에 있던 `git checkout claude/gallant-ride-nddobc` 는 **하면 안 된다** (낡은 가지라 최근 글이 없다).
+
+다음부터 받아올 때는 `cd ~/lumen-math && git pull` 만 하면 된다.
 
 폰트(Pretendard)와 수식 도구(MathJax)는 **처음 카드를 만들 때 자동으로 받는다.** 따로 할 일 없음.
 

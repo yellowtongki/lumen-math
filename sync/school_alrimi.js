@@ -130,7 +130,29 @@ function matchSchool(row, targets) {
 }
 
 /* ── 호출 ─────────────────────────────────────────────────── */
+/* 2026-12-04: 새로 발급한 인증키는 시·군·구(sidoCode · sggCode)가 필수 (학교알리미 안내) — 원장 키를 새로 받음.
+ *   부천 = 경기 41 · 2024 구 부활 뒤 원미구 41192 · 소사구 41194 · 오정구 41196 (옛 부천시 전체 41190 도 함께 시도).
+ *   코드마다 따로 불러 줄을 합친다(같은 줄은 한 번만). 바꾸려면 ALRIMI_SIDO · ALRIMI_SGG(쉼표로) 환경변수. */
+const SIDO = (process.env.ALRIMI_SIDO || '41').trim();
+const SGGS = (process.env.ALRIMI_SGG || '41192,41194,41196,41190').split(',').map((x) => x.trim()).filter(Boolean);
 async function callApi(base, type, year, extra) {
+  if (extra && extra.sggCode) return callApi1(base, type, year, extra);
+  let first = null; const seen = new Set();
+  for (const sgg of SGGS) {
+    const r = await callApi1(base, type, year, { sidoCode: SIDO, sggCode: sgg, ...(extra || {}) });
+    if (!first) { first = r; first.sgg = {}; }
+    first.sgg[sgg] = r.rows.length || (r.resultCode ? 'code ' + r.resultCode : r.kind);
+    if (first !== r) {
+      r.rows.forEach((row) => { const k = JSON.stringify(row); if (!seen.has(k)) { seen.add(k); first.rows.push(row); } });
+      if (!first.columns.length && r.columns.length) first.columns = r.columns;
+      if (!first.rows.length && r.http && !first.resultCode) { first.resultCode = r.resultCode; first.resultMsg = r.resultMsg; }
+    } else r.rows.forEach((row) => seen.add(JSON.stringify(row)));
+    await sleep(400);
+  }
+  first.url = mask(first.url).replace(/sggCode=[^&]+/, 'sggCode=' + SGGS.join('|'));
+  return first;
+}
+async function callApi1(base, type, year, extra) {
   const q = new URLSearchParams({ apiKey: KEY, apiType: String(type), pbanYr: String(year), schulKndCode: '04', ...(extra || {}) });
   const url = base + '?' + q.toString();
   const out = { url: mask(url), http: 0, kind: '', resultCode: '', resultMsg: '', rows: [], columns: [], raw: '' };
@@ -181,10 +203,10 @@ async function probe() {
       const hits = [];
       r.rows.forEach((row) => { const n = matchSchool(row, targets); if (n && hits.length < 3) hits.push({ school: n, row }); });
       const rec = { base: base.replace(/^https?:\/\/[^/]+/, ''), type, http: r.http, kind: r.kind, resultCode: r.resultCode, resultMsg: r.resultMsg,
-        count: r.rows.length, columns: r.columns.slice(0, 40), hits, note: r.raw };
+        count: r.rows.length, sgg: r.sgg || null, columns: r.columns.slice(0, 40), hits, note: r.raw };
       tried.push(rec);
       const tag = r.kind === 'json' ? `json ${r.resultCode || ''} ${r.rows.length}행` : `${r.kind} ${r.raw.slice(0, 50)}`;
-      log(`  ${rec.base}  apiType=${String(type).padStart(2)}  http ${r.http}  ${tag}${hits.length ? '  ★ 우리 학교 ' + hits.length + '건' : ''}`);
+      log(`  ${rec.base}  apiType=${String(type).padStart(2)}  http ${r.http}  ${tag}${hits.length ? '  ★ 우리 학교 ' + hits.length + '건' : ''}${r.sgg ? '  [구별 ' + Object.entries(r.sgg).map((e) => e[0] + ':' + e[1]).join(' ') + ']' : ''}`);
       await sleep(350);
     }
   }

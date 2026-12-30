@@ -2,7 +2,7 @@
 /**
  * sync/post_check.js — 검사기 (4단계 전 마지막 관문)
  *
- * 글 폴더의 post.md + cards.json + cards/*.png 를 docs/lumen_blog_profile.md 6번 규격대로 검사한다.
+ * 글 폴더의 post.md + cards.json + cards/ 그림(.png·.jpg·.webp)을 docs/lumen_blog_profile.md 6번 규격대로 검사한다.
  *
  *   node sync/post_check.js blog/2026-09-20-banten
  *
@@ -31,7 +31,9 @@ if (!m) { console.error('❌ post.md 맨 위에 --- 머리말이 없습니다');
 const meta = {}; m[1].split('\n').forEach(l => { const i = l.indexOf(':'); if (i > 0) meta[l.slice(0, i).trim()] = l.slice(i + 1).trim(); });
 const body = m[2];
 const spec = fs.existsSync(path.join(dir, 'cards.json')) ? JSON.parse(fs.readFileSync(path.join(dir, 'cards.json'), 'utf8')) : { cards: [] };
-const pngs = fs.existsSync(path.join(dir, 'cards')) ? fs.readdirSync(path.join(dir, 'cards')).filter(f => f.endsWith('.png')) : [];
+// 카드 그림 — 학원앱 카드뉴스는 .png 를 주지만, 설명회 화면 같은 사진은 .jpg 다. 둘 다 센다
+const IMG = /\.(png|jpe?g|webp)$/i;
+const pngs = fs.existsSync(path.join(dir, 'cards')) ? fs.readdirSync(path.join(dir, 'cards')).filter(f => IMG.test(f)) : [];
 
 // 글자수: 마크다운 기호·사진/지도 자리·해시태그 제외, 공백 제외
 const plain = body.replace(/\[(실사진|지도|톡톡)[^\]]*\]/g, '').replace(/[#*>`|_\-]/g, '').replace(/\s/g, '');
@@ -98,12 +100,12 @@ const checks = [
   // 6장은 하한이다. 학원앱 「적중 분석」 도구가 만든 카드뉴스는 12장이 나온다.
   [`카드 ${needCards}장 이상 (cards.json)`, (spec.cards || []).length >= needCards,
     `${(spec.cards || []).length}장${meta.cards !== undefined ? ` (머리말 cards: ${needCards})` : ''}`],
-  [`카드 PNG ${needCards}장 이상`, pngs.length >= needCards, `${pngs.length}장`],
+  [`카드 그림 ${needCards}장 이상`, pngs.length >= needCards, `${pngs.length}장`],
   ['본문에 카드 자리가 카드 수만큼 있음', slotFiles.length === pngs.length,
     slotFiles.length === pngs.length ? `${slotFiles.length}곳`
       : `본문 ${slotFiles.length}곳 / 카드 ${pngs.length}장 — 「[카드 1: 01_cover.png]」 처럼 본문에 적어야 올라갑니다`],
   ['카드 자리의 파일이 모두 있음', slotMissing.length === 0, slotMissing.join(', ')],
-  ['cards.json 과 PNG 수 일치', (spec.cards || []).length === pngs.length, `${(spec.cards || []).length} / ${pngs.length}`],
+  ['cards.json 과 그림 수 일치', (spec.cards || []).length === pngs.length, `${(spec.cards || []).length} / ${pngs.length}`],
   [`실사진 자리 ${needPhotos}곳 이상`, photoSlots >= needPhotos,
     `${photoSlots}곳${meta.photos !== undefined ? ` (머리말 photos: ${meta.photos})` : ''}`],
   ['지도 [지도: 루멘수학교습소]', /\[지도:\s*루멘수학교습소\]/.test(body), ''],

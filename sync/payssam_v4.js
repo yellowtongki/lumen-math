@@ -19,6 +19,12 @@
  * «미납»: 결제선생 새 화면에서 «보낸 청구서»별 납부 여부 목록은 아직 못 찾았다. 그래서 등록 청구서(학생마다 매달 청구하는 것)를
  *   달마다 한 장 «청구됨»으로 보고, 그 달에 같은 학생(학생번호 · 없으면 이름)의 취소 안 된 결제가 있으면 «납부»로 맞춘다.
  *   등록일 이전 달 · 사용 안 함(studentUseFlag false) 학생은 넣지 않는다. 이번 달은 1일부터 «청구됨».
+ * 2026-12-24: «보낸 청구서» 목록을 찾았다 — POST …/manager/api/v4/bills/list
+ *     {merchantCode, billSearchStatus:'ALL', createdFrom, createdTo, search:'', taxType:'ALL', rowNumber:100, currentPage}
+ *     → {info:[{billId, billSearchStatus:'PAID|UNPAID|DESTROYED|…', billSentAt, latestApprovedAt, billDestroyedAt, billTotalAmount,
+ *              hissamStudentName, hissamStudentSeq, billingReason, resendCount, latestPayment, …}], pageInfo}
+ *   이 목록(billRows)을 주면 청구·미납·파기는 추정이 아니라 실제 값이다. 위 «등록 청구서 × 달» 추정은 목록이 없을 때만 쓴다.
+ *   ⚠ 결제선생은 요청이 틀려도 HTTP 200 에 code '9999' 를 준다 — 부르는 쪽은 code '0000' 인지 꼭 본다.
  * 브라우저(즐겨찾기)와 Node(검사 sync/test_payssam_v4.js) 둘 다에서 돈다. 개인정보는 전화 뒤 4자리만 남긴다.
  * ═══════════════════════════════════════════════════════════════════ */
 (function (root) {
@@ -87,17 +93,35 @@
     });
     return out;
   }
+  /* 보낸 청구서 목록 → 청구 줄 (실제 값). 다 낸 청구서는 txID = billId 로 두고, 그 청구서의 결제도 같은 txID 로 맞춰
+   * 학원앱이 «같은 결제»를 한 번만 세게 한다(나눠서 결제는 결제가 여러 줄). 일부만 낸 청구서는 미납으로 두고 낸 결제는 따로 센다. */
+  function buildSentBills(billRows, payments) {
+    var full = {}, out = (billRows || []).map(function (b) {
+      var st = String(b.billSearchStatus || ''), id = String(b.billId), cancelled = /CANCEL/i.test(st);
+      var destroyed = !!b.billDestroyedAt || /DESTROY/i.test(st), paidAt = st === 'PAID' ? toIso(b.latestApprovedAt) : null, lp = b.latestPayment || {};
+      if (paidAt) full[id] = 1;
+      return { billId: id, txID: paidAt ? id : null, name: String(b.hissamStudentName || b.customerName || '').trim(), phone4: phone4(b.hissamStudentPhoneNumber || b.customerPhone),
+        amount: num(b.billTotalAmount), billedAt: toIso(b.billSentAt), paidAt: paidAt, state: st, approvalState: paidAt ? 'APPROVAL' : (cancelled ? 'CANCEL' : null),
+        reason: String(b.billingReason || ''), payType: paidAt && lp.paymentSearchType ? String(lp.paymentSearchType) : null,
+        studentSeq: b.hissamStudentSeq == null ? null : b.hissamStudentSeq, resendCount: num(b.resendCount),
+        destroyedAt: (destroyed || cancelled) ? (toIso(b.billDestroyedAt) || toIso(lp.canceledAt) || toIso(b.billSentAt)) : null   /* 취소도 파기처럼 «다시 보내야 함»(옛 수집기와 같음) */, src: 'sent' };
+    }).filter(function (b) { return b.billedAt; });
+    payments.forEach(function (p) { if (!p.cancelledAt && p.billId && full[p.billId]) p.txID = p.billId; });
+    return out;
+  }
   function buildMonthly(payments, bills, months) {
     var byMonth = {};
     months.forEach(function (m) {
       var mb = bills.filter(function (b) { return monthOf(b.billedAt) === m; }), mp = payments.filter(function (p) { return monthOf(p.approvedAt || p.cancelledAt) === m; });
       var sum = function (a) { return a.reduce(function (s, x) { return s + num(x.amount); }, 0); };
-      var paidB = mb.filter(function (b) { return b.paidAt; }), unpaidB = mb.filter(function (b) { return !b.paidAt; });
+      var paidB = mb.filter(function (b) { return b.paidAt; }), deadB = mb.filter(function (b) { return b.destroyedAt && !b.paidAt && b.approvalState !== 'CANCEL'; });
+      var unpaidB = mb.filter(function (b) { return !b.paidAt && !b.destroyedAt && b.approvalState !== 'CANCEL'; });
       var okP = mp.filter(function (p) { return !p.cancelledAt; }), cxP = mp.filter(function (p) { return p.cancelledAt; });
-      var billed = { count: mb.length, amount: sum(mb) }, paid = { count: okP.length, amount: sum(okP), pct: 0 };
+      var liveB = mb.filter(function (b) { return (b.paidAt || !b.destroyedAt) && b.approvalState !== 'CANCEL'; });   /* 파기·취소는 청구 합계에서 뺀다 — 학원앱이 «재발송 안 된 파기»를 따로 얹는다 */
+      var billed = { count: liveB.length, amount: sum(liveB) }, paid = { count: okP.length, amount: sum(okP), pct: 0 };
       paid.pct = billed.amount ? Math.min(100, round1(sum(paidB) / billed.amount * 100)) : 0;
       byMonth[m] = { billed: billed, paid: paid, unpaid: { count: unpaidB.length, amount: sum(unpaidB) }, cancelled: { count: cxP.length, amount: sum(cxP) },
-        destroyed: { count: 0, amount: 0 }, sales: { approval: sum(okP) + sum(cxP), cancel: sum(cxP), total: sum(okP), count: mp.length, byMethod: [] } };
+        destroyed: { count: deadB.length, amount: sum(deadB) }, sales: { approval: sum(okP) + sum(cxP), cancel: sum(cxP), total: sum(okP), count: mp.length, byMethod: [] } };
     });
     return byMonth;
   }
@@ -111,18 +135,18 @@
     return by;
   }
   /* 한 번에: 원본 두 목록 → 학원앱 네 칸 */
-  function transform(payRows, regRows, nowIso, nMonths) {
+  function transform(payRows, regRows, nowIso, nMonths, billRows) {
     nowIso = nowIso || new Date().toISOString(); nMonths = nMonths || 4;
     var months = monthsBack(nowIso, nMonths), payments = parsePayments(payRows).filter(function (p) { return p.approvedAt || p.cancelledAt; });
-    var bills = buildBills(regRows, payments, months, nowIso), from = firstOfMonthIso(months[0]);
+    var sent = Array.isArray(billRows), bills = sent ? buildSentBills(billRows, payments) : buildBills(regRows, payments, months, nowIso), from = firstOfMonthIso(months[0]);
     var meta = { updated: nowIso, from: from, to: nowIso, src: 'payssam-v4-bookmarklet' };
     return {
       pay_payments: Object.assign({}, meta, { items: payments }),
-      pay_bills: Object.assign({}, meta, { items: bills, note: '등록 청구서 × 달 (보낸 청구서 목록 대신)' }),
+      pay_bills: Object.assign({}, meta, { items: bills, note: sent ? '보낸 청구서 목록 (실제)' : '등록 청구서 × 달 (보낸 청구서 목록 대신)' }),
       pay_monthly: { updated: nowIso, byMonth: buildMonthly(payments, bills, months), src: meta.src },
       pay_students: { updated: nowIso, byName: buildStudents(payments, bills), src: meta.src },
     };
   }
-  var api = { transform: transform, parsePayments: parsePayments, buildBills: buildBills, buildMonthly: buildMonthly, toIso: toIso, monthOf: monthOf, monthsBack: monthsBack };
+  var api = { transform: transform, parsePayments: parsePayments, buildBills: buildBills, buildSentBills: buildSentBills, buildMonthly: buildMonthly, toIso: toIso, monthOf: monthOf, monthsBack: monthsBack };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PSV4 = api;
 })(typeof window !== 'undefined' ? window : this);

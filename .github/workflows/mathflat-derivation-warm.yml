@@ -49,6 +49,8 @@ jobs:
           MATHFLAT_PASSWORD: ${{ secrets.MATHFLAT_PASSWORD }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          MF_ALLOW_TWIN_WS: '1'     # 2026-12-05 원장 「17번 켜」 — 쌍둥이 주소만 통과 · 3초 간격 · 막히면 멈춤(mf_login_guard)
+          MFG_REUSE_MS: '300000'
         run: |
           node sync/mf_derivation_warm.js \
             --days "${{ github.event.inputs.days || '35' }}" \
